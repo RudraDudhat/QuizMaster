@@ -110,7 +110,8 @@ export default function StudentDetail() {
     const student = response?.data;
 
     const resetMutation = useMutation({
-        mutationFn: ({ quizUuid }) => resetAttempts(userUuid, { quizUuid }),
+        // Reset is keyed by the student's email in the microservices API.
+        mutationFn: ({ quizUuid }) => resetAttempts(student?.email, { quizUuid }),
         onSuccess: (result) => {
             toast.success(`${result?.data?.resetCount ?? 0} attempt(s) reset for ${result?.data?.quizTitle ?? ''}`);
             refetch();

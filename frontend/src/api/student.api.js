@@ -17,11 +17,15 @@ export const updateStudentStatus = async (userUuid, { isActive, reason }) => {
     return data;
 };
 
-export const resetStudentAttempts = async (userUuid, { quizUuid }) => {
-    const { data } = await api.post(`/admin/students/${userUuid}/reset-attempts`, { quizUuid });
+// Microservices: reset moved to attempt-service (it owns the attempt rows) and is
+// keyed by the student's EMAIL (denormalized on each attempt), not their uuid.
+//   POST /api/v1/admin/attempts/reset  { studentEmail, quizUuid }
+export const resetStudentAttempts = async (studentEmail, { quizUuid }) => {
+    const { data } = await api.post('/admin/attempts/reset', { studentEmail, quizUuid });
     return data;
 };
 
 // Admin Student Management API (preferred names used by pages)
 export const suspendStudent = async (userUuid, payload) => updateStudentStatus(userUuid, payload);
-export const resetAttempts = async (userUuid, payload) => resetStudentAttempts(userUuid, payload);
+// NOTE: pass the student's EMAIL (not uuid) — the reset endpoint keys by email.
+export const resetAttempts = async (studentEmail, payload) => resetStudentAttempts(studentEmail, payload);
