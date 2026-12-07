@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -12,8 +12,14 @@ import Tabs from '../../../components/ui/Tabs';
 import EmptyState from '../../../components/common/EmptyState';
 import Button from '../../../components/common/Button';
 import Spinner from '../../../components/common/Spinner';
+import Pagination from '../../../components/common/Pagination';
+import useClientPagination from '../../../hooks/useClientPagination';
 
-function QuestionCard({ q, index, expanded, onToggle }) {
+const REVIEW_PAGE_SIZE = 10;
+
+// Memoised: expanding one card re-renders that card (and the one that
+// collapses), not the whole list.
+const QuestionCard = memo(function QuestionCard({ q, index, expanded, onToggle }) {
     const isCorrect = q.isCorrect;
     const isSkipped = q.isSkipped;
     const isEssay = q.questionType === 'ESSAY';
@@ -42,7 +48,7 @@ function QuestionCard({ q, index, expanded, onToggle }) {
         <div style={{ background: 'var(--color-bg-card)', borderRadius: 14, border: `1.5px solid ${cardBorderColor}`, boxShadow: 'var(--shadow-sm)', overflow: 'hidden', transition: 'box-shadow 0.2s' }}>
             {/* Header */}
             <button
-                onClick={onToggle}
+                onClick={() => onToggle(q.questionUuid)}
                 style={{ width: '100%', display: 'flex', alignItems: 'flex-start', gap: 14, padding: '16px 18px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
             >
                 {/* Number badge */}
@@ -119,7 +125,7 @@ function QuestionCard({ q, index, expanded, onToggle }) {
                     {/* Media / Image */}
                     {q.mediaUrl && q.questionType !== 'CODE_SNIPPET' && (
                         <div style={{ marginBottom: 16 }}>
-                            <img src={q.mediaUrl} alt="Question media" style={{ maxWidth: '100%', borderRadius: 12, border: '1px solid var(--color-border-muted)' }} />
+                            <img src={q.mediaUrl} alt="Question media" loading="lazy" decoding="async" style={{ maxWidth: '100%', borderRadius: 12, border: '1px solid var(--color-border-muted)' }} />
                         </div>
                     )}
 
@@ -247,7 +253,7 @@ function QuestionCard({ q, index, expanded, onToggle }) {
             </div>
         </div>
     );
-}
+});
 
 export default function AttemptReview() {
     const { attemptUuid } = useParams();
@@ -263,18 +269,46 @@ export default function AttemptReview() {
     });
 
     const review = response?.data;
-    const questions = review?.questions ?? [];
+    const questions = useMemo(() => review?.questions ?? [], [review]);
 
-    const filteredQuestions = questions.filter(q => {
+    const filteredQuestions = useMemo(() => questions.filter(q => {
         if (filter === 'correct') return q.isCorrect === true;
         if (filter === 'wrong') return q.isCorrect === false && !q.isSkipped;
         if (filter === 'skipped') return q.isSkipped === true;
         return true;
-    });
+    }), [questions, filter]);
 
-    const correctCount = questions.filter(q => q.isCorrect).length;
-    const wrongCount = questions.filter(q => !q.isCorrect && !q.isSkipped).length;
-    const skippedCount = questions.filter(q => q.isSkipped).length;
+    const { correctCount, wrongCount, skippedCount, numberByUuid } = useMemo(() => {
+        const numbers = new Map();
+        let correct = 0;
+        let wrong = 0;
+        let skipped = 0;
+        questions.forEach((q, i) => {
+            numbers.set(q.questionUuid, i);
+            if (q.isCorrect) correct += 1;
+            if (!q.isCorrect && !q.isSkipped) wrong += 1;
+            if (q.isSkipped) skipped += 1;
+        });
+        return { correctCount: correct, wrongCount: wrong, skippedCount: skipped, numberByUuid: numbers };
+    }, [questions]);
+
+    // Render one page of cards at a time so a long quiz stays responsive.
+    const { page, setPage, totalPages, totalElements, pageItems } =
+        useClientPagination(filteredQuestions, REVIEW_PAGE_SIZE);
+
+    const handleFilterChange = useCallback((next) => {
+        setFilter(next);
+        setPage(0);
+    }, [setPage]);
+
+    const handleToggle = useCallback((uuid) => {
+        setExpandedQuestion(prev => (prev === uuid ? null : uuid));
+    }, []);
+
+    const handlePageChange = useCallback((next) => {
+        setPage(next);
+        window.scrollTo({ top: 0 });
+    }, [setPage]);
 
     if (isLoading) {
         return (
@@ -350,7 +384,7 @@ export default function AttemptReview() {
                             { key: 'skipped', label: '⏭️ Skipped', count: skippedCount },
                         ]}
                         activeTab={filter}
-                        onChange={setFilter}
+                        onChange={handleFilterChange}
                         variant="pill"
                     />
                 </div>
@@ -366,16 +400,22 @@ export default function AttemptReview() {
                     </div>
                 ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                        {filteredQuestions.map((q, i) => (
+                        {pageItems.map((q, i) => (
                             <div key={q.questionUuid} style={{ animation: `fadeUp 0.3s ease ${i * 40}ms both` }}>
                                 <QuestionCard
                                     q={q}
-                                    index={questions.indexOf(q)}
+                                    index={numberByUuid.get(q.questionUuid)}
                                     expanded={expandedQuestion === q.questionUuid}
-                                    onToggle={() => setExpandedQuestion(expandedQuestion === q.questionUuid ? null : q.questionUuid)}
+                                    onToggle={handleToggle}
                                 />
                             </div>
                         ))}
+                        <Pagination
+                            currentPage={page}
+                            totalPages={totalPages}
+                            totalElements={totalElements}
+                            onPageChange={handlePageChange}
+                        />
                     </div>
                 )}
             </div>

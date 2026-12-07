@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { GripVertical, ChevronUp, ChevronDown } from 'lucide-react';
 
 /* ─── Shared inline style builders ──────────────────────── */
@@ -129,6 +129,8 @@ function MCQSingle({ question, ans, setAns }) {
                                 <img
                                     src={opt.mediaUrl}
                                     alt=""
+                                    loading="lazy"
+                                    decoding="async"
                                     style={{ marginTop: 8, maxWidth: 240, borderRadius: 8 }}
                                 />
                             )}
@@ -192,6 +194,8 @@ function MCQMulti({ question, ans, setAns }) {
                                 <img
                                     src={opt.mediaUrl}
                                     alt=""
+                                    loading="lazy"
+                                    decoding="async"
                                     style={{ marginTop: 8, maxWidth: 240, borderRadius: 8 }}
                                 />
                             )}
@@ -566,7 +570,7 @@ function MatchQuestion({ question, ans, setAns }) {
  * in other surfaces (e.g. attempt review, admin previews) by passing a
  * read-only `setAns` (no-op).
  */
-export default function QuestionRenderer({ question, ans, setAns }) {
+function QuestionRenderer({ question, ans, setAns }) {
     if (!question) return null;
     const type = String(question.questionType ?? '');
     switch (type) {
@@ -594,6 +598,7 @@ export default function QuestionRenderer({ question, ans, setAns }) {
                         <img
                             src={question.mediaUrl}
                             alt="Question"
+                            decoding="async"
                             style={{
                                 maxWidth: '100%',
                                 borderRadius: 12,
@@ -609,3 +614,7 @@ export default function QuestionRenderer({ question, ans, setAns }) {
             return <TextAnswer ans={ans} setAns={setAns} rows={3} />;
     }
 }
+
+// Memoised: re-renders only when the question or its own answer changes,
+// not when unrelated quiz-screen state (save indicator, navigator) updates.
+export default memo(QuestionRenderer);

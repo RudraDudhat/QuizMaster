@@ -18,6 +18,8 @@ import Textarea from '../../../components/common/Textarea';
 import Badge from '../../../components/common/Badge';
 import EmptyState from '../../../components/common/EmptyState';
 import Modal from '../../../components/common/Modal';
+import Pagination from '../../../components/common/Pagination';
+import useClientPagination from '../../../hooks/useClientPagination';
 
 const categorySchema = z.object({
     name: z.string().min(2, 'Name must be at least 2 characters').max(100, 'Name must be at most 100 characters'),
@@ -107,6 +109,10 @@ export default function Settings() {
                 ),
         [allTags, showUnusedOnly, tagSearch]
     );
+
+    // Both lists arrive in one response; show them a page at a time.
+    const catPager = useClientPagination(categories, 10);
+    const tagPager = useClientPagination(filteredTags, 15);
 
     const createCategoryMut = useMutation({
         mutationFn: ({ name, description }) => createCategory({ name, description }),
@@ -332,7 +338,7 @@ export default function Settings() {
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {categories.map((category) => (
+                                            {catPager.pageItems.map((category) => (
                                                 <tr
                                                     key={category.uuid}
                                                     className="border-b border-gray-50 last:border-0"
@@ -411,6 +417,12 @@ export default function Settings() {
                                             ))}
                                         </tbody>
                                     </table>
+                                    <Pagination
+                                        currentPage={catPager.page}
+                                        totalPages={catPager.totalPages}
+                                        totalElements={catPager.totalElements}
+                                        onPageChange={catPager.setPage}
+                                    />
                                 </div>
                             )}
                         </Card>
@@ -538,7 +550,7 @@ export default function Settings() {
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {filteredTags.map((tag) => (
+                                            {tagPager.pageItems.map((tag) => (
                                                 <tr
                                                     key={tag.uuid}
                                                     className="border-b border-gray-50 last:border-0"
@@ -613,6 +625,12 @@ export default function Settings() {
                                             ))}
                                         </tbody>
                                     </table>
+                                    <Pagination
+                                        currentPage={tagPager.page}
+                                        totalPages={tagPager.totalPages}
+                                        totalElements={tagPager.totalElements}
+                                        onPageChange={tagPager.setPage}
+                                    />
                                 </div>
                             )}
                         </Card>

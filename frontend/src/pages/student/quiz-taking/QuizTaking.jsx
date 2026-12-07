@@ -1,8 +1,8 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
-    Clock, Grid3X3, Send, ChevronLeft, ChevronRight,
+    Grid3X3, Send, ChevronLeft, ChevronRight,
     Lightbulb, X, AlertTriangle, CheckCircle,
     Save,
 } from 'lucide-react';
@@ -12,29 +12,16 @@ import Modal from '../../../components/common/Modal';
 import Button from '../../../components/common/Button';
 import Spinner from '../../../components/common/Spinner';
 import QuestionRenderer from '../../../components/quiz-taking/QuestionRenderer';
+import CountdownTimer from '../../../components/quiz-taking/CountdownTimer';
+import QuestionCountdown from '../../../components/quiz-taking/QuestionCountdown';
+import QuestionNavigator from '../../../components/quiz-taking/QuestionNavigator';
+import { getNavState, isAnswered } from '../../../components/quiz-taking/answerState';
 
 // ─── Helpers ──────────────────────────────────────────────
-function formatTimeLeft(secs) {
-    if (secs === null || secs === undefined) return '--:--';
-    const s = Math.max(0, Math.floor(secs));
-    const h = Math.floor(s / 3600);
-    const m = Math.floor((s % 3600) / 60);
-    const ss = s % 60;
-    const pad = (n) => String(n).padStart(2, '0');
-    if (h > 0) return `${pad(h)}:${pad(m)}:${pad(ss)}`;
-    return `${pad(m)}:${pad(ss)}`;
-}
-
-// Key fix: use selectedOptionUuids (not selectedOptionIds)
-function isAnswered(ans) {
-    if (!ans) return false;
-    if (ans.selectedOptionUuids?.length > 0) return true;
-    if (ans.textAnswer?.trim()) return true;
-    if (ans.orderedOptionUuids?.length > 0) return true;
-    if (ans.matchPairs && Object.keys(ans.matchPairs).length > 0) return true;
-    if (ans.booleanAnswer !== undefined && ans.booleanAnswer !== null) return true;
-    return false;
-}
+// Stable reference for "no answer yet" so memoised children do not see a
+// new object on every render.
+const EMPTY_ANS = Object.freeze({});
+const EMPTY_QUESTIONS = Object.freeze([]);
 
 function getDifficultyColor(d) {
     if (!d) return 'var(--color-text-subtle)';
@@ -48,30 +35,14 @@ function getDifficultyColor(d) {
 
 // ─── Styles ───────────────────────────────────────────────
 // Question-type rendering (option buttons, drag/drop, etc.) lives in
-// components/quiz-taking/QuestionRenderer.jsx — only top-bar and the
-// navigator-grid styles remain here.
+// components/quiz-taking/QuestionRenderer.jsx and the navigator grid in
+// QuestionNavigator.jsx — only the top-bar style remains here.
 const css = {
     topBar: {
         position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100,
         height: 56, background: 'var(--color-bg-card)', borderBottom: '2px solid var(--color-border)',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '0 20px', gap: 12,
-    },
-    navBtn: (state) => {
-        const colors = {
-            current:         { bg: 'var(--color-primary)', color: 'var(--color-text-inverse)', border: 'var(--color-primary)' },
-            answered_flagged:{ bg: 'var(--color-warning)', color: 'var(--color-text-inverse)', border: 'var(--color-warning)' },
-            answered:        { bg: 'var(--color-success)', color: 'var(--color-text-inverse)', border: 'var(--color-success)' },
-            flagged:         { bg: 'var(--color-warning-soft)', color: 'var(--color-warning)', border: 'var(--color-warning)' },
-            empty:           { bg: 'var(--color-bg-card)', color: 'var(--color-text-subtle)', border: 'var(--color-border-soft)' },
-        }[state] || { bg: 'var(--color-bg-card)', color: 'var(--color-text-subtle)', border: 'var(--color-border-soft)' };
-        return {
-            width: 40, height: 40, borderRadius: 10, cursor: 'pointer',
-            border: `2px solid ${colors.border}`, background: colors.bg,
-            color: colors.color, fontSize: 13, fontWeight: 600,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            transition: 'all 0.15s',
-        };
     },
 };
 
@@ -87,7 +58,7 @@ export default function QuizTaking() {
     const location        = useLocation();
     const navigate        = useNavigate();
     const attemptData     = location.state?.attemptData;
-    const questions       = attemptData?.questions ?? [];
+    const questions       = attemptData?.questions ?? EMPTY_QUESTIONS;
 
     // ── Local persistence keys ───────────────────────────
     // We mirror in-progress answers to localStorage so a refresh or crash
@@ -109,7 +80,6 @@ export default function QuizTaking() {
             return raw ? JSON.parse(raw) : {};
         } catch { return {}; }
     });
-    const [questionTimeSpent,  setQuestionTimeSpent]  = useState(0);
     const [showHint,           setShowHint]           = useState(false);
     const [showNavigator,      setShowNavigator]      = useState(false);
     const [submitModal,        setSubmitModal]        = useState(false);
@@ -121,27 +91,24 @@ export default function QuizTaking() {
     const [tabSwitchCount,     setTabSwitchCount]     = useState(0);
     const [warningModal,       setWarningModal]       = useState({ open: false, message: '' });
 
-    // ── Timer ─────────────────────────────────────────────
-    const [timeLeft, setTimeLeft] = useState(() => {
-        if (!attemptData?.deadlineAt) return null;
-        const deadline = new Date(attemptData.deadlineAt);
-        const now      = new Date();
-        return Math.max(0, Math.floor((deadline - now) / 1000));
-    });
+    // The countdown state is NOT kept here. It lives in <CountdownTimer> and
+    // <QuestionCountdown>, so the once-a-second tick re-renders only those
+    // small components instead of the whole quiz screen.
 
     // BUG FIX: use quizQuestionUuid as the answers map key
     const currentQuestion = questions[currentIndex];
     const qKey            = currentQuestion?.quizQuestionUuid;   // ← was quizQuestionId
-    const currentAns      = answers[qKey] ?? {};
+    const currentAns      = answers[qKey] ?? EMPTY_ANS;
 
     // Stable refs for use inside callbacks/intervals
     const answersRef      = useRef(answers);
-    const questionTimeRef = useRef(questionTimeSpent);
+    const questionStartRef = useRef(0);   // when the current question was opened (ms)
+    const qKeyRef         = useRef(qKey);
     const currentIdxRef   = useRef(currentIndex);
     const questionsRef    = useRef(questions);
     const attemptRef      = useRef(attemptUuid);
     answersRef.current    = answers;
-    questionTimeRef.current = questionTimeSpent;
+    qKeyRef.current       = qKey;
     currentIdxRef.current   = currentIndex;
     questionsRef.current    = questions;
     attemptRef.current      = attemptUuid;
@@ -168,7 +135,9 @@ export default function QuizTaking() {
                 booleanAnswer:       ans?.booleanAnswer !== undefined && ans?.booleanAnswer !== null
                                        ? ans.booleanAnswer : null,
                 hintUsed:            ans?.hintUsed   ?? false,
-                timeSpentSeconds:    questionTimeRef.current,
+                timeSpentSeconds:    questionStartRef.current
+                                       ? Math.max(0, Math.floor((Date.now() - questionStartRef.current) / 1000))
+                                       : 0,
                 isFlagged:           ans?.isFlagged  ?? false,
             });
             setLastSaved(new Date().toISOString());
@@ -201,47 +170,21 @@ export default function QuizTaking() {
         }
     }, [navigate, saveCurrentAnswer]);
 
-    // ── Global countdown ──────────────────────────────────
-    // Recompute from the server-issued deadline on every tick instead of
-    // decrementing by 1. Background tabs throttle setInterval, so the old
-    // approach drifted by tens of seconds — students could lose time while
-    // a tab was inactive. This stays in lockstep with wall-clock time.
-    useEffect(() => {
-        if (!attemptData?.deadlineAt) return;
-        const deadlineMs = new Date(attemptData.deadlineAt).getTime();
-        const tick = () => {
-            const secs = Math.max(0, Math.floor((deadlineMs - Date.now()) / 1000));
-            setTimeLeft(secs);
-            if (secs <= 0) {
-                clearInterval(id);
-                handleAutoSubmit();
-            }
-        };
-        tick();
-        const id = setInterval(tick, 1000);
-        return () => clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [attemptData?.deadlineAt]);
-
     // ── Per-question time spent ───────────────────────────
-    useEffect(() => { setQuestionTimeSpent(0); }, [currentIndex]);
-    useEffect(() => {
-        const id = setInterval(() => setQuestionTimeSpent(p => p + 1), 1000);
-        return () => clearInterval(id);
-    }, [currentIndex]);
+    // Kept as a start timestamp in a ref rather than a counter in state:
+    // nothing on screen depends on it, so it must not cause a render.
+    useEffect(() => { questionStartRef.current = Date.now(); }, [currentIndex]);
 
     // Per-question auto-advance when perQuestionSecs expires
-    useEffect(() => {
-        if (!currentQuestion?.perQuestionSecs) return;
-        if (questionTimeSpent >= currentQuestion.perQuestionSecs) {
-            saveCurrentAnswer(true);
-            toast('⏱ Time up for this question!', { icon: '⚡' });
-            if (currentIndex < questions.length - 1) {
-                setCurrentIndex(p => p + 1);
-                setShowHint(false);
-            }
+    // (called once by <QuestionCountdown>).
+    const handleQuestionTimeUp = useCallback(() => {
+        saveCurrentAnswer(true);
+        toast('⏱ Time up for this question!', { icon: '⚡' });
+        if (currentIdxRef.current < questionsRef.current.length - 1) {
+            setCurrentIndex(p => p + 1);
+            setShowHint(false);
         }
-    }, [questionTimeSpent]);
+    }, [saveCurrentAnswer]);
 
     // ── Auto-save every 30 s ──────────────────────────────
     useEffect(() => {
@@ -297,10 +240,54 @@ export default function QuizTaking() {
         };
     }, []);
 
+    // ── Answer setter for current question only ───────────
+    // Stable identity (reads the current key from a ref) so the memoised
+    // <QuestionRenderer> re-renders only when its own answer changes.
+    const setCurrentAns = useCallback((updater) => {
+        const key = qKeyRef.current;
+        if (!key) return;
+        setAnswers(prev => {
+            const cur  = prev[key] ?? {};
+            const next = typeof updater === 'function' ? updater(cur) : updater;
+            return { ...prev, [key]: next };
+        });
+    }, []);
+
+    // ── Navigation ────────────────────────────────────────
+    const goTo = useCallback(async (idx) => {
+        await saveCurrentAnswer(true);
+        setCurrentIndex(idx);
+        setShowHint(false);
+    }, [saveCurrentAnswer]);
+
+    const handleNavSelect = useCallback((idx) => {
+        goTo(idx);
+        if (window.innerWidth < 768) setShowNavigator(false);
+    }, [goTo]);
+
+    const closeNavigator = useCallback(() => setShowNavigator(false), []);
+
+    // ── Answered / flagged summary (navigator + submit modal) ──
+    // One pass over the questions, recomputed only when answers change.
+    const { answeredCount, flaggedCount, firstFlagged } = useMemo(() => {
+        let answered = 0;
+        let flagged = 0;
+        let first = -1;
+        questions.forEach((q, i) => {
+            const a = answers[q.quizQuestionUuid];
+            if (isAnswered(a)) answered += 1;
+            if (a?.isFlagged) {
+                flagged += 1;
+                if (first === -1) first = i;
+            }
+        });
+        return { answeredCount: answered, flaggedCount: flagged, firstFlagged: first };
+    }, [questions, answers]);
+
     // ── Invalid session guard ─────────────────────────────
     // Must come AFTER all hooks to satisfy the rules-of-hooks. The hooks
     // above tolerate missing attemptData (refs default to safe values,
-    // questions[] is empty, timeLeft is null).
+    // questions[] is empty, the timers render nothing).
     if (!attemptData) {
         return (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', gap: 16, background: 'var(--color-bg-page)' }}>
@@ -316,26 +303,6 @@ export default function QuizTaking() {
         );
     }
 
-    // ── Answer setter for current question only ───────────
-    // BUG FIX: setCurrentAns now closes over the CURRENT qKey via a fresh function each render
-    // — no useCallback here so it always uses the latest qKey
-    const setCurrentAns = (updater) => {
-        if (!qKey) return;
-        setAnswers(prev => {
-            const cur  = prev[qKey] ?? {};
-            const next = typeof updater === 'function' ? updater(cur) : updater;
-            return { ...prev, [qKey]: next };
-        });
-    };
-
-    // ── Navigation ────────────────────────────────────────
-    const goTo = async (idx) => {
-        await saveCurrentAnswer(true);
-        setCurrentIndex(idx);
-        setShowHint(false);
-        setQuestionTimeSpent(0);
-    };
-
     const handleSaveAndNext = async () => {
         setSaveNextLoading(true);
         await saveCurrentAnswer(false);  // visible save indicator
@@ -343,7 +310,6 @@ export default function QuizTaking() {
         if (currentIndex < questions.length - 1) {
             setCurrentIndex(p => p + 1);
             setShowHint(false);
-            setQuestionTimeSpent(0);
         }
     };
 
@@ -378,31 +344,7 @@ export default function QuizTaking() {
         }
     };
 
-    // ── Timer colors ──────────────────────────────────────
-    const timerColor = timeLeft === null  ? 'var(--color-text-secondary)'
-        : timeLeft > 60  ? 'var(--color-text-primary)'
-        : timeLeft > 30  ? 'var(--color-warning)'
-        : 'var(--color-danger)';
-    const timerAnim  = timeLeft !== null && timeLeft <= 10 ? 'shake 0.5s infinite'
-        : timeLeft !== null && timeLeft <= 30 ? 'pulse 1s infinite' : 'none';
-
-    // ── Submit modal summary ──────────────────────────────
-    const answeredCount  = questions.filter(q => isAnswered(answers[q.quizQuestionUuid])).length;
-    const unanswered     = questions.length - answeredCount;
-    const flaggedCount   = questions.filter(q => answers[q.quizQuestionUuid]?.isFlagged).length;
-    const firstFlagged   = questions.findIndex(q => answers[q.quizQuestionUuid]?.isFlagged);
-
-    // ── Navigator state for a question index ─────────────
-    const getNavState = (idx) => {
-        if (idx === currentIndex) return 'current';
-        const a = answers[questions[idx]?.quizQuestionUuid];
-        const f = a?.isFlagged;
-        const d = isAnswered(a);
-        if (d && f) return 'answered_flagged';
-        if (d)      return 'answered';
-        if (f)      return 'flagged';
-        return 'empty';
-    };
+    const unanswered = questions.length - answeredCount;
 
     // ─────────────────────────────────────────────────────
     // RENDER
@@ -448,17 +390,8 @@ export default function QuizTaking() {
                         </span>
                     </div>
 
-                    {/* Center – timer */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-                        <Clock size={16} style={{ color: timerColor }} />
-                        {timeLeft !== null ? (
-                            <span style={{ fontFamily: 'monospace', fontSize: 20, fontWeight: 700, color: timerColor, animation: timerAnim, letterSpacing: '0.05em' }}>
-                                {formatTimeLeft(timeLeft)}
-                            </span>
-                        ) : (
-                            <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>No time limit</span>
-                        )}
-                    </div>
+                    {/* Center – timer (owns its own ticking state) */}
+                    <CountdownTimer deadlineAt={attemptData?.deadlineAt} onExpire={handleAutoSubmit} />
 
                     {/* Right */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -515,12 +448,13 @@ export default function QuizTaking() {
                                 </div>
 
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                    {currentQuestion?.perQuestionSecs && (
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '4px 10px', borderRadius: 20, background: 'var(--color-warning-soft)', color: 'var(--color-warning)', fontSize: 12, fontWeight: 600 }}>
-                                            <Clock size={12} />
-                                            {Math.max(0, currentQuestion.perQuestionSecs - questionTimeSpent)}s
-                                        </div>
-                                    )}
+                                    {currentQuestion?.perQuestionSecs ? (
+                                        <QuestionCountdown
+                                            key={qKey}
+                                            seconds={currentQuestion.perQuestionSecs}
+                                            onExpire={handleQuestionTimeUp}
+                                        />
+                                    ) : null}
                                     <button
                                         onClick={toggleFlag}
                                         title={currentAns?.isFlagged ? 'Remove flag' : 'Flag for review'}
@@ -557,7 +491,7 @@ export default function QuizTaking() {
                                 <div style={{ fontSize: 18, fontWeight: 500, color: 'var(--color-text-primary)', lineHeight: 1.7, marginBottom: 24, padding: '20px 24px', background: 'var(--color-bg-card)', borderRadius: 14, border: '1px solid var(--color-border-soft)', boxShadow: 'var(--shadow-soft)' }}>
                                     {currentQuestion?.questionText}
                                     {currentQuestion?.mediaUrl && currentQuestion.questionType !== 'CODE_SNIPPET' && (
-                                        <img src={currentQuestion.mediaUrl} alt="Question media" style={{ display: 'block', marginTop: 16, maxWidth: '100%', borderRadius: 10, border: '1px solid var(--color-border-soft)' }} />
+                                        <img src={currentQuestion.mediaUrl} alt="Question media" decoding="async" style={{ display: 'block', marginTop: 16, maxWidth: '100%', borderRadius: 10, border: '1px solid var(--color-border-soft)' }} />
                                     )}
                                 </div>
                             )}
@@ -599,7 +533,7 @@ export default function QuizTaking() {
                                 {/* Mini dots */}
                                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center', flex: 1 }}>
                                     {questions.slice(0, 10).map((_, idx) => {
-                                        const state = getNavState(idx);
+                                        const state = getNavState(answers, questions, idx, currentIndex);
                                         const dotColor = {
                                             current: 'var(--color-primary)',
                                             answered_flagged: 'var(--color-warning)',
@@ -657,56 +591,15 @@ export default function QuizTaking() {
 
                     {/* ══ NAVIGATOR PANEL ══ */}
                     {showNavigator && (
-                        <div className="qt-navigator" style={{ width: 300, background: 'var(--color-bg-card)', borderLeft: '1px solid var(--color-border-soft)', overflowY: 'auto', padding: '20px', flexShrink: 0, boxShadow: '-4px 0 12px rgba(0,0,0,0.06)' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
-                                <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700 }}>Question Navigator</h3>
-                                <button onClick={() => setShowNavigator(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text-subtle)' }}>
-                                    <X size={16} />
-                                </button>
-                            </div>
-
-                            {/* Stats */}
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 18 }}>
-                                {[
-                                    { label: 'Answered',  val: answeredCount,            color: 'var(--color-success)' },
-                                    { label: 'Flagged',   val: flaggedCount,              color: 'var(--color-warning)' },
-                                    { label: 'Remaining', val: questions.length - answeredCount, color: 'var(--color-text-subtle)' },
-                                ].map(({ label, val, color }) => (
-                                    <div key={label} style={{ textAlign: 'center', padding: '8px 4px', background: 'var(--color-bg-muted)', borderRadius: 8, border: '1px solid var(--color-border-soft)' }}>
-                                        <div style={{ fontSize: 18, fontWeight: 700, color }}>{val}</div>
-                                        <div style={{ fontSize: 10, color: 'var(--color-text-secondary)', fontWeight: 500 }}>{label}</div>
-                                    </div>
-                                ))}
-                            </div>
-
-                            {/* Legend */}
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16, fontSize: 11, color: 'var(--color-text-secondary)' }}>
-                                {[
-                                    { color: 'var(--color-success)', label: 'Answered' },
-                                    { color: 'var(--color-primary)', label: 'Current' },
-                                    { color: 'var(--color-warning)', label: 'Flagged' },
-                                    { color: 'var(--color-border-soft)', label: 'Not answered' },
-                                ].map(({ color, label }) => (
-                                    <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                                        <div style={{ width: 12, height: 12, borderRadius: 3, background: color, border: color === 'var(--color-border-soft)' ? '1px solid var(--color-border-muted)' : 'none' }} />
-                                        {label}
-                                    </div>
-                                ))}
-                            </div>
-
-                            {/* Grid */}
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8 }}>
-                                {questions.map((_, idx) => (
-                                    <button
-                                        key={idx}
-                                        onClick={() => { goTo(idx); if (window.innerWidth < 768) setShowNavigator(false); }}
-                                        style={css.navBtn(getNavState(idx))}
-                                    >
-                                        {idx + 1}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
+                        <QuestionNavigator
+                            questions={questions}
+                            answers={answers}
+                            currentIndex={currentIndex}
+                            answeredCount={answeredCount}
+                            flaggedCount={flaggedCount}
+                            onSelect={handleNavSelect}
+                            onClose={closeNavigator}
+                        />
                     )}
                 </div>
 

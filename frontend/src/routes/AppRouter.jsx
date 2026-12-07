@@ -3,9 +3,12 @@ import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import Spinner from '../components/common/Spinner';
 import ErrorBoundary from '../components/common/ErrorBoundary';
-import AdminLayout from '../components/layout/AdminLayout';
-import StudentLayout from '../components/layout/StudentLayout';
 import { ROLES } from '../utils/constants';
+
+// Layouts — lazy, so the admin shell is never downloaded by students
+// (and vice versa), and neither is downloaded on the public pages.
+const AdminLayout = lazy(() => import('../components/layout/AdminLayout'));
+const StudentLayout = lazy(() => import('../components/layout/StudentLayout'));
 
 // Pages — Public
 const Landing = lazy(() => import('../pages/Landing'));
@@ -73,7 +76,9 @@ function AdminRoute() {
     return (
         <AdminLayout>
             <ErrorBoundary>
-                <Outlet />
+                <Suspense fallback={<FullscreenSpinner />}>
+                    <Outlet />
+                </Suspense>
             </ErrorBoundary>
         </AdminLayout>
     );
@@ -88,7 +93,9 @@ function StudentRoute() {
     return (
         <StudentLayout>
             <ErrorBoundary>
-                <Outlet />
+                <Suspense fallback={<FullscreenSpinner />}>
+                    <Outlet />
+                </Suspense>
             </ErrorBoundary>
         </StudentLayout>
     );

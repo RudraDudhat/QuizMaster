@@ -31,6 +31,8 @@ import Badge from '../../../components/common/Badge';
 import Card from '../../../components/ui/Card';
 import Tabs from '../../../components/ui/Tabs';
 import Table from '../../../components/ui/Table';
+import Pagination from '../../../components/common/Pagination';
+import useClientPagination from '../../../hooks/useClientPagination';
 import Dropdown from '../../../components/ui/Dropdown';
 import Avatar from '../../../components/ui/Avatar';
 import EmptyState from '../../../components/common/EmptyState';
@@ -295,6 +297,7 @@ export default function StudentDetail() {
         }
         return attempts;
     }, [isLoading, attempts]);
+    const attemptPager = useClientPagination(attemptTableData, 10);
 
     const groups = student?.groupMemberships ?? [];
 
@@ -518,9 +521,17 @@ export default function StudentDetail() {
                                 description="This student hasn't taken any quizzes yet"
                             />
                         ) : (
-                            <div className="w-full overflow-x-auto">
-                                <Table columns={attemptColumns} data={attemptTableData} loading={false} />
-                            </div>
+                            <>
+                                <div className="w-full overflow-x-auto">
+                                    <Table columns={attemptColumns} data={attemptPager.pageItems} loading={false} />
+                                </div>
+                                <Pagination
+                                    currentPage={attemptPager.page}
+                                    totalPages={attemptPager.totalPages}
+                                    totalElements={attemptPager.totalElements}
+                                    onPageChange={attemptPager.setPage}
+                                />
+                            </>
                         )
                     ) : groups.length === 0 ? (
                         <EmptyState

@@ -72,6 +72,8 @@ export default function Avatar({
                 <img
                     src={src}
                     alt={decorative ? '' : name || 'Avatar'}
+                    loading="lazy"
+                    decoding="async"
                     className={`rounded-full object-cover ${sizeClasses[size]}`}
                 />
             ) : (
