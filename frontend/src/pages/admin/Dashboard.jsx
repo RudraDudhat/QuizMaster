@@ -33,16 +33,22 @@ const iconBgs = {
 };
 
 // eslint-disable-next-line no-unused-vars -- `Icon` is the destructured rename used as <Icon /> in JSX
-function StatCard({ icon: Icon, label, value, trend, color = 'indigo', toneClass = '' }) {
+function StatCard({ icon: Icon, label, value, color = 'indigo', toneClass = '', onClick }) {
+    // One number and one label. Cards that lead somewhere are clickable;
+    // the rest stay still on hover.
     return (
-        <Card padding="md" className={`flex flex-col sm:flex-row items-start gap-3 sm:gap-4 ${toneClass}`}>
-            <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)] ${iconBgs[color]}`}>
-                <Icon size={22} />
+        <Card
+            padding="sm"
+            onClick={onClick}
+            ariaLabel={onClick ? `${label}: ${value}. Open` : undefined}
+            className={`h-full flex items-center gap-2.5 sm:gap-3 focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${toneClass}`}
+        >
+            <div className={`w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${iconBgs[color]}`}>
+                <Icon size={20} />
             </div>
-            <div className="min-w-0 max-w-full">
-                <p className="text-xs font-semibold text-[var(--color-text-secondary)] mb-0.5">{label}</p>
-                <p className="text-xl sm:text-2xl font-extrabold text-[var(--color-text-primary)] leading-none mb-1 break-words">{value?.toLocaleString?.() ?? value}</p>
-                <p className="text-[11px] text-[var(--color-text-muted)]">{trend}</p>
+            <div className="min-w-0">
+                <p className="text-lg sm:text-2xl font-extrabold text-[var(--color-text-primary)] leading-tight">{value?.toLocaleString?.() ?? value}</p>
+                <p className="text-xs font-semibold text-[var(--color-text-secondary)]">{label}</p>
             </div>
         </Card>
     );
@@ -167,11 +173,11 @@ export default function AdminDashboard() {
                 </div>
             ) : response.data && (
                 <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
-                    <StatCard icon={Users} label="Total Students" value={response.data.totalStudents} trend="Active learners on the platform" color="indigo" toneClass="bg-[var(--color-block-blue)]" />
-                    <StatCard icon={BookOpen} label="Total Quizzes" value={response.data.totalQuizzes} trend="All quizzes ever created" color="emerald" toneClass="bg-[var(--color-block-green)]" />
-                    <StatCard icon={PlayCircle} label="Active Quizzes" value={response.data.activeQuizzes} trend="Currently published" color="amber" toneClass="bg-[var(--color-block-amber)]" />
-                    <StatCard icon={ClipboardList} label="Total Attempts" value={response.data.totalAttempts} trend="Across all quizzes" color="blue" toneClass="bg-[var(--color-block-sky)]" />
-                    <StatCard icon={TrendingUp} label="Attempts Today" value={response.data.attemptsToday} trend="Submissions today" color="rose" toneClass="bg-[var(--color-block-red)]" />
+                    <StatCard icon={Users} label="Total Students" value={response.data.totalStudents} onClick={() => navigate('/admin/students')} color="indigo" toneClass="bg-[var(--color-block-blue)]" />
+                    <StatCard icon={BookOpen} label="Total Quizzes" value={response.data.totalQuizzes} onClick={() => navigate('/admin/quizzes')} color="emerald" toneClass="bg-[var(--color-block-green)]" />
+                    <StatCard icon={PlayCircle} label="Active Quizzes" value={response.data.activeQuizzes} onClick={() => navigate('/admin/quizzes')} color="amber" toneClass="bg-[var(--color-block-amber)]" />
+                    <StatCard icon={ClipboardList} label="Total Attempts" value={response.data.totalAttempts} onClick={() => navigate('/admin/analytics?tab=quizzes')} color="blue" toneClass="bg-[var(--color-block-sky)]" />
+                    <StatCard icon={TrendingUp} label="Attempts Today" value={response.data.attemptsToday} onClick={() => navigate('/admin/analytics')} color="rose" toneClass="bg-[var(--color-block-red)]" />
                 </div>
             )}
 

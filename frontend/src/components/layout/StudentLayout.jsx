@@ -65,7 +65,7 @@ export default function StudentLayout({ children }) {
                     <Dropdown
                         trigger={
                             <div className="flex items-center gap-2 p-1.5 rounded-full border-2 border-[var(--color-border)] hover:bg-[var(--color-primary-soft)] transition-colors">
-                                <Avatar name={user?.fullName} size="sm" />
+                                <Avatar src={user?.profilePictureUrl || undefined} name={user?.fullName} size="sm" />
                             </div>
                         }
                         items={[

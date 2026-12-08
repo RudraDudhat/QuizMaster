@@ -30,7 +30,7 @@ function SidebarContent({ collapsed, user, location: loc, onNavigate }) {
             {!collapsed && (
                 <div className="px-4 py-5 border-b-2 border-[var(--color-border)]">
                     <div className="flex items-center gap-3">
-                        <Avatar name={user?.fullName} size="sm" />
+                        <Avatar src={user?.profilePictureUrl || undefined} name={user?.fullName} size="sm" />
                         <div className="min-w-0">
                             <p className="text-sm font-extrabold text-[var(--color-text-primary)] truncate">{user?.fullName}</p>
                             <Badge variant="info" size="sm">{user?.role}</Badge>
@@ -128,7 +128,7 @@ export default function AdminLayout({ children }) {
                     <Dropdown
                         trigger={
                             <div className="flex items-center gap-2 p-1.5 rounded-full border-2 border-[var(--color-border)] hover:bg-[var(--color-primary-soft)] transition-colors">
-                                <Avatar name={user?.fullName} size="sm" />
+                                <Avatar src={user?.profilePictureUrl || undefined} name={user?.fullName} size="sm" />
                             </div>
                         }
                         items={[

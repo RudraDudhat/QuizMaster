@@ -434,7 +434,7 @@ export default function StudentDetail() {
                                     <div>
                                         Last login:{' '}
                                         <span className="font-medium text-gray-800">
-                                            {student?.lastLoginAt ? formatDate(student?.lastLoginAt) : 'Never logged in'}
+                                            {formatDate(student?.lastLoginAt ?? student?.createdAt)}
                                         </span>
                                     </div>
                                 </div>

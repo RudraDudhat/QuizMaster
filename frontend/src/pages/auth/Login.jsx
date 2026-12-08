@@ -54,6 +54,7 @@ export default function Login() {
             const authData = response.data;
             const user = { fullName: authData.fullName, email: authData.email, role: authData.role };
             setAuth(user, authData.accessToken, authData.refreshToken);
+            useAuthStore.getState().refreshUser();
             toast.success(`Welcome back, ${authData.fullName}!`);
             // Back to where they were before the session ended, else the dashboard.
             navigate(consumeLandingPath(authData.role, authData.email, from), { replace: true });

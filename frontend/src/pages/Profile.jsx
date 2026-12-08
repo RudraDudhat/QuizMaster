@@ -127,7 +127,7 @@ export default function Profile() {
 
     const updateMut = useMutation({
         mutationFn: (payload) => updateMyProfile(payload),
-        onSuccess: (data) => {
+        onSuccess: (data, variables) => {
             toast.success('Profile updated');
             setEditing(false);
             queryClient.invalidateQueries({ queryKey: ['my-profile'] });
@@ -135,7 +135,14 @@ export default function Profile() {
             const updated = data?.data;
             if (updated) {
                 setAuth(
-                    { ...storeUser, fullName: updated.fullName, email: updated.email, role: updated.role },
+                    {
+                        ...storeUser,
+                        fullName: updated.fullName,
+                        email: updated.email,
+                        role: updated.role,
+                        displayName: updated.displayName ?? variables.displayName,
+                        profilePictureUrl: updated.profilePictureUrl ?? variables.profilePictureUrl ?? '',
+                    },
                     accessToken,
                     localStorage.getItem('refreshToken')
                 );

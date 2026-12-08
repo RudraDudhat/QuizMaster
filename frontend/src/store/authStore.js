@@ -24,6 +24,18 @@ const useAuthStore = create((set, get) => ({
         set({ accessToken });
     },
 
+    // Login and register return only name, email and role. This fetches the
+    // rest of the profile (picture, display name, XP) without touching tokens.
+    refreshUser: async () => {
+        try {
+            const { data } = await api.get('/auth/me');
+            if (data?.data && get().isAuthenticated) {
+                localStorage.setItem('user', JSON.stringify(data.data));
+                set({ user: data.data });
+            }
+        } catch { /* the header falls back to initials */ }
+    },
+
     clearAuth: () => {
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');

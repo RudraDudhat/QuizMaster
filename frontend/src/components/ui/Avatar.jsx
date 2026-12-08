@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 const sizeClasses = {
     xs: 'w-6 h-6 text-[10px]',
     sm: 'w-8 h-8 text-xs',
@@ -55,6 +57,9 @@ export default function Avatar({
     online = false,
     decorative = true,
 }) {
+    // A broken or blocked image link falls back to the initials.
+    const [failedSrc, setFailedSrc] = useState(null);
+    const showImage = Boolean(src) && failedSrc !== src;
     const initials = getInitials(name);
     const bg = bgColors[hashName(name)];
     const ariaHidden = decorative ? 'true' : undefined;
@@ -68,12 +73,13 @@ export default function Avatar({
             aria-label={ariaLabel}
             aria-hidden={ariaHidden}
         >
-            {src ? (
+            {showImage ? (
                 <img
                     src={src}
                     alt={decorative ? '' : name || 'Avatar'}
                     loading="lazy"
                     decoding="async"
+                    onError={() => setFailedSrc(src)}
                     className={`rounded-full object-cover ${sizeClasses[size]}`}
                 />
             ) : (

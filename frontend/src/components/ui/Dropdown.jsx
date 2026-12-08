@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 // eslint-disable-next-line no-unused-vars -- `motion` is used as <motion.div> in JSX
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -8,13 +9,50 @@ export default function Dropdown({ trigger, items = [], align = 'right' }) {
     const triggerRef = useRef(null);
     const menuRef = useRef(null);
     const menuId = useId();
+    // The menu is drawn on top of the page (in <body>) at a fixed position, so
+    // a scrolling table or card around the trigger can never cut it off.
+    const [pos, setPos] = useState(null);
+
+    useLayoutEffect(() => {
+        if (!open) return;
+        const MENU_WIDTH = 208; // w-52
+        const GAP = 8;
+        const place = () => {
+            const t = triggerRef.current?.getBoundingClientRect();
+            if (!t) return;
+            const menuHeight = Math.min(menuRef.current?.offsetHeight ?? 288, 288);
+            const spaceBelow = window.innerHeight - t.bottom;
+            // Open upward when there is no room below but there is above.
+            const openUp = spaceBelow < menuHeight + GAP && t.top > spaceBelow;
+            let left = align === 'right' ? t.right - MENU_WIDTH : t.left;
+            left = Math.max(8, Math.min(left, window.innerWidth - MENU_WIDTH - 8));
+            setPos(openUp
+                ? { left, bottom: window.innerHeight - t.top + GAP }
+                : { left, top: t.bottom + GAP });
+        };
+        place();
+        // Measure again once the menu has rendered and its real height is known.
+        const frame = requestAnimationFrame(place);
+        // The menu does not follow its trigger, so close it when the page moves.
+        const close = (e) => {
+            if (menuRef.current && e?.target instanceof Node && menuRef.current.contains(e.target)) return;
+            setOpen(false);
+        };
+        window.addEventListener('scroll', close, true);
+        window.addEventListener('resize', close);
+        return () => {
+            cancelAnimationFrame(frame);
+            window.removeEventListener('scroll', close, true);
+            window.removeEventListener('resize', close);
+        };
+    }, [open, align]);
 
     // Close on outside click
     useEffect(() => {
         const onDown = (e) => {
-            if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
-                setOpen(false);
-            }
+            const inTrigger = wrapperRef.current?.contains(e.target);
+            const inMenu = menuRef.current?.contains(e.target);
+            if (!inTrigger && !inMenu) setOpen(false);
         };
         document.addEventListener('mousedown', onDown);
         return () => document.removeEventListener('mousedown', onDown);
@@ -83,6 +121,7 @@ export default function Dropdown({ trigger, items = [], align = 'right' }) {
                 {trigger}
             </button>
 
+            {createPortal(
             <AnimatePresence>
                 {open && (
                     <motion.div
@@ -94,9 +133,9 @@ export default function Dropdown({ trigger, items = [], align = 'right' }) {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 4, scale: 0.95 }}
                         transition={{ duration: 0.15, ease: 'easeOut' }}
-                        style={{ zIndex: 'var(--z-dropdown)' }}
-                        className={`absolute mt-2 w-52 bg-[var(--color-bg-card)] rounded-xl border border-[color:var(--color-border)]/20 shadow-lg py-1.5 max-h-72 overflow-y-auto overscroll-contain ${align === 'right' ? 'right-0' : 'left-0'
-                            }`}
+                        style={{ position: 'fixed', zIndex: 'var(--z-dropdown, 1000)', visibility: pos ? 'visible' : 'hidden', ...(pos ?? { top: 0, left: 0 }) }}
+                        className="w-52 bg-[var(--color-bg-card)] rounded-xl border border-[color:var(--color-border)]/20 shadow-lg py-1.5 max-h-72 overflow-y-auto overscroll-contain"
+                        onClick={(e) => e.stopPropagation()}
                     >
                         {items.map((item, idx) => {
                             if (item.divider) {
@@ -136,7 +175,9 @@ export default function Dropdown({ trigger, items = [], align = 'right' }) {
                         })}
                     </motion.div>
                 )}
-            </AnimatePresence>
+            </AnimatePresence>,
+            document.body
+            )}
         </div>
     );
 }
