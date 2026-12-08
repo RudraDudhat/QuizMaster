@@ -295,7 +295,7 @@ export default function Analytics() {
             return {
                 ...q,
                 wrongCount: wrong,
-                accuracyRate: Number(q.accuracyPct) || 0,
+                accuracyRate: Number(q.accuracyRate ?? q.accuracyPct) || 0,
             };
         })
         .sort((a, b) => a.accuracyRate - b.accuracyRate);

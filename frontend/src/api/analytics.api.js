@@ -96,9 +96,17 @@ export const getAdminDashboard = async () => {
     };
 };
 
+// Totals come from analytics-service; the per-question breakdown comes from
+// attempt-service, which owns the answer rows. The breakdown is optional: if
+// that call fails the rest of the page still loads.
 export const getQuizAnalytics = async (quizUuid) => {
-    const { data } = await api.get(`/admin/analytics/quiz/${quizUuid}`);
-    return data;
+    const [{ data }, questionsRes] = await Promise.all([
+        api.get(`/admin/analytics/quiz/${quizUuid}`),
+        api.get(`/admin/attempts/quiz/${quizUuid}/question-stats`).catch(() => null),
+    ]);
+    const questionAccuracies = questionsRes?.data?.data;
+    if (!Array.isArray(questionAccuracies) || !data?.data) return data;
+    return { ...data, data: { ...data.data, questionAccuracies } };
 };
 
 // GET /admin/analytics/students → per-student aggregate (percentages).
