@@ -38,13 +38,27 @@ const withStudent = (row, byEmail) => {
     };
 };
 
+// Status of a quiz that the "selectable" list leaves out (it only returns
+// draft and published quizzes). Archived quizzes still load by uuid; a quiz
+// that was deleted does not, so a not-found answer means DELETED.
+async function lookupQuizStatus(quizUuid) {
+    try {
+        const { data } = await api.get(`/admin/quizzes/${quizUuid}`);
+        return data?.data?.status ?? null;
+    } catch (err) {
+        const code = err?.response?.status;
+        return code === 400 || code === 404 ? 'DELETED' : null;
+    }
+}
+
 export const getAdminDashboard = async () => {
-    const [dashRes, studentsRes, quizzesRes, activeRes, selectableRes] = await Promise.allSettled([
+    const [dashRes, studentsRes, quizzesRes, activeRes, selectableRes, directoryRes] = await Promise.allSettled([
         api.get('/admin/analytics/dashboard'),
         api.get('/admin/students', { params: { page: 0, size: 1 } }),
         api.get('/admin/quizzes', { params: { page: 0, size: 1 } }),
         api.get('/admin/quizzes/status/PUBLISHED', { params: { page: 0, size: 1 } }),
         api.get('/admin/quizzes/selectable'),
+        getStudentDirectory(),
     ]);
     if (dashRes.status !== 'fulfilled') throw dashRes.reason;
 
@@ -52,6 +66,14 @@ export const getAdminDashboard = async () => {
     const dash = envelope?.data ?? {};
     const selectable = selectableRes.status === 'fulfilled' ? (selectableRes.value?.data?.data ?? []) : [];
     const statusByUuid = new Map(selectable.map((q) => [String(q.quizUuid), q.status]));
+
+    // Analytics keeps history for quizzes that were later archived or deleted.
+    const missing = (dash.topQuizzes ?? [])
+        .filter((q) => !q.status && q.quizUuid && !statusByUuid.has(String(q.quizUuid)));
+    await Promise.all(missing.map(async (q) => {
+        const status = await lookupQuizStatus(q.quizUuid);
+        if (status) statusByUuid.set(String(q.quizUuid), status);
+    }));
 
     return {
         ...envelope,
@@ -61,6 +83,9 @@ export const getAdminDashboard = async () => {
             totalStudents: totalOf(studentsRes) ?? dash.distinctStudents ?? 0,
             totalQuizzes: totalOf(quizzesRes) ?? dash.distinctQuizzes ?? 0,
             activeQuizzes: totalOf(activeRes) ?? 0,
+            // Who made each attempt: analytics only stores the email.
+            recentAttempts: (dash.recentAttempts ?? []).map((a) =>
+                withStudent(a, directoryRes.status === 'fulfilled' ? directoryRes.value : new Map())),
             topQuizzes: (dash.topQuizzes ?? []).map((q) => ({
                 ...q,
                 title: q.title ?? q.quizTitle ?? '',

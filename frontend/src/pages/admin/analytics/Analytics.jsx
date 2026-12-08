@@ -1,11 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
     Users, BookOpen, PlayCircle, ClipboardList, TrendingUp,
     TrendingDown, RefreshCw, Search, HelpCircle, BarChart2,
-    ChevronRight,
+    ChevronRight, X,
 } from 'lucide-react';
 import {
     PieChart, Pie, Cell,
@@ -29,6 +29,7 @@ import Badge from '../../../components/common/Badge';
 import Button from '../../../components/common/Button';
 import EmptyState from '../../../components/common/EmptyState';
 import Pagination from '../../../components/common/Pagination';
+import useClientPagination from '../../../hooks/useClientPagination';
 
 // ─── CSS variable helper ─────────────────────────────────
 const getCSSVar = (name) =>
@@ -69,7 +70,7 @@ function PassRateBar({ value }) {
 
 // ─── Stat card ───────────────────────────────────────────
 // eslint-disable-next-line no-unused-vars -- `Icon` is the destructured rename used as <Icon /> in JSX
-function StatCard({ icon: Icon, label, value, iconBg, iconColor, loading, toneClass = '' }) {
+function StatCard({ icon: Icon, label, value, iconBg, iconColor, loading, toneClass = '', onClick, hint }) {
     if (loading) {
         return (
             <Card padding="md" shadow="sm">
@@ -84,13 +85,19 @@ function StatCard({ icon: Icon, label, value, iconBg, iconColor, loading, toneCl
         );
     }
     return (
-        <Card padding="md" shadow="sm" hover className={toneClass}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        // Only cards that lead somewhere lift on hover and take keyboard focus.
+        <Card
+            padding="sm" shadow="sm"
+            onClick={onClick}
+            ariaLabel={onClick ? `${label}: ${value}. ${hint ?? 'Open'}` : undefined}
+            className={`${toneClass} h-full flex flex-col justify-center focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]`}
+        >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }} title={onClick ? hint : undefined}>
                 <div style={{ width: 44, height: 44, borderRadius: 10, background: iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <Icon size={20} style={{ color: iconColor }} />
                 </div>
-                <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 26, fontWeight: 700, color: 'var(--color-text-primary)', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{typeof value === 'number' ? value.toLocaleString() : value}</div>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--color-text-primary)', lineHeight: 1.15, overflowWrap: 'normal', wordBreak: 'keep-all' }}>{typeof value === 'number' ? value.toLocaleString() : value}</div>
                     <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 3, fontWeight: 500 }}>{label}</div>
                 </div>
             </div>
@@ -162,10 +169,16 @@ const TD = ({ children, style = {} }) => (
 export default function Analytics() {
     const navigate = useNavigate();
 
-    const [activeTab, setActiveTab]             = useState('overview');
+    // The tab lives in the URL so refresh, back and shared links keep it.
+    const [searchParams, setSearchParams] = useSearchParams();
+    const tabParam  = searchParams.get('tab');
+    const activeTab = ['overview', 'quizzes', 'students'].includes(tabParam) ? tabParam : 'overview';
+    const setActiveTab = (tab) => setSearchParams(tab === 'overview' ? {} : { tab }, { replace: true });
+    const [studentSearch, setStudentSearch] = useState('');
+    const [studentFilter, setStudentFilter] = useState('ALL');
+    const [studentSort, setStudentSort]     = useState('RECENT');
     const [selectedQuizUuid, setSelectedQuizUuid] = useState(null);
     const [attemptsPage, setAttemptsPage]        = useState(0);
-    const [studentsPage, setStudentsPage]        = useState(0);
     const [quizSearch, setQuizSearch]            = useState('');
 
     const successColor = getCSSVar('--color-success');
@@ -215,16 +228,40 @@ export default function Analytics() {
     const attemptsTotalElements = attemptsResponse?.data?.totalElements ?? 0;
 
     const { data: studentsResponse, isLoading: studentsLoading, refetch: refetchStudents } = useQuery({
-        queryKey: ['analytics-students', studentsPage],
-        queryFn: () => getAllStudentsPerformance({ page: studentsPage, size: 20 }),
+        // The API has no search, so load the list once (up to 500 students)
+        // and search, filter, sort and paginate it here.
+        queryKey: ['analytics-students'],
+        queryFn: () => getAllStudentsPerformance({ page: 0, size: 500 }),
         enabled: activeTab === 'students',
         staleTime: 60_000,
         keepPreviousData: true,
         onError: () => toast.error('Failed to load student data'),
     });
-    const students              = studentsResponse?.data?.content ?? [];
-    const studentsTotalPages    = studentsResponse?.data?.totalPages ?? 0;
+    const allStudents           = studentsResponse?.data?.content;
     const studentsTotalElements = studentsResponse?.data?.totalElements ?? 0;
+    const filteredStudents = useMemo(() => {
+        const q = studentSearch.trim().toLowerCase();
+        const rows = (allStudents ?? []).filter((s) => {
+            if (q && !`${s.fullName ?? ''} ${s.email ?? ''}`.toLowerCase().includes(q)) return false;
+            const rate = s.passRate ?? 0;
+            if (studentFilter === 'STRONG')   return rate >= 70;
+            if (studentFilter === 'AVERAGE')  return rate >= 40 && rate < 70;
+            if (studentFilter === 'AT_RISK')  return rate < 40;
+            return true;
+        });
+        const by = {
+            RECENT:   (s) => new Date(s.lastAttemptAt ?? 0).getTime(),
+            ATTEMPTS: (s) => s.totalAttempts ?? 0,
+            AVG_HIGH: (s) => s.averageScore ?? 0,
+            AVG_LOW:  (s) => -(s.averageScore ?? 0),
+        }[studentSort];
+        return [...rows].sort((x, y) => by(y) - by(x));
+    }, [allStudents, studentSearch, studentFilter, studentSort]);
+    const {
+        page: studentsPage, setPage: setStudentsPage,
+        totalPages: studentsTotalPages, pageItems: students,
+    } = useClientPagination(filteredStudents, 20);
+    const studentFiltersActive = studentSearch.trim() !== '' || studentFilter !== 'ALL';
 
     // ── Helpers ───────────────────────────────────────────
     const handleRefresh = () => {
@@ -299,11 +336,11 @@ export default function Analytics() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
 
                     {/* Stats Row */}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 14 }}>
-                        <StatCard loading={overviewLoading} icon={Users}        label="Total Students"  value={overview?.totalStudents  ?? 0} iconBg="var(--color-primary-light)" iconColor={primaryColor} toneClass="bg-[var(--color-block-blue)]" />
-                        <StatCard loading={overviewLoading} icon={BookOpen}     label="Total Quizzes"   value={overview?.totalQuizzes   ?? 0} iconBg="var(--color-success-soft)" iconColor={successColor} toneClass="bg-[var(--color-block-green)]" />
-                        <StatCard loading={overviewLoading} icon={PlayCircle}   label="Active Quizzes"  value={overview?.activeQuizzes  ?? 0} iconBg="var(--color-warning-soft)" iconColor={warningColor} toneClass="bg-[var(--color-block-amber)]" />
-                        <StatCard loading={overviewLoading} icon={ClipboardList} label="Total Attempts" value={overview?.totalAttempts  ?? 0} iconBg="var(--color-info-soft)" iconColor={infoColor} toneClass="bg-[var(--color-block-sky)]" />
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 14 }}>
+                        <StatCard loading={overviewLoading} icon={Users}        label="Total Students"  value={overview?.totalStudents  ?? 0} iconBg="var(--color-primary-light)" iconColor={primaryColor} toneClass="bg-[var(--color-block-blue)]" onClick={() => navigate('/admin/students')} hint="Open the students list" />
+                        <StatCard loading={overviewLoading} icon={BookOpen}     label="Total Quizzes"   value={overview?.totalQuizzes   ?? 0} iconBg="var(--color-success-soft)" iconColor={successColor} toneClass="bg-[var(--color-block-green)]" onClick={() => navigate('/admin/quizzes')} hint="Open the quizzes list" />
+                        <StatCard loading={overviewLoading} icon={PlayCircle}   label="Active Quizzes"  value={overview?.activeQuizzes  ?? 0} iconBg="var(--color-warning-soft)" iconColor={warningColor} toneClass="bg-[var(--color-block-amber)]" onClick={() => navigate('/admin/quizzes')} hint="Open the quizzes list" />
+                        <StatCard loading={overviewLoading} icon={ClipboardList} label="Total Attempts" value={overview?.totalAttempts  ?? 0} iconBg="var(--color-info-soft)" iconColor={infoColor} toneClass="bg-[var(--color-block-sky)]" onClick={() => setActiveTab('quizzes')} hint="See attempts per quiz" />
                         <StatCard loading={overviewLoading} icon={TrendingUp}   label="Attempts Today"  value={overview?.attemptsToday  ?? 0} iconBg="var(--color-danger-soft)" iconColor={dangerColor} toneClass="bg-[var(--color-block-red)]" />
                     </div>
 
@@ -386,7 +423,7 @@ export default function Analytics() {
                                                     <div>{formatPercentage(quiz.passRate)}</div>
                                                     <MiniBar value={quiz.passRate ?? 0} />
                                                 </TD>
-                                                <TD>{quiz.status ? <Badge variant={getStatusColor(quiz.status)} size="sm">{quiz.status}</Badge> : '—'}</TD>
+                                                <TD>{quiz.status ? <Badge variant={quiz.status === 'DELETED' ? 'danger' : getStatusColor(quiz.status)} size="sm">{quiz.status}</Badge> : <span title="Status could not be loaded">Unknown</span>}</TD>
                                             </TR>
                                         ))}
                                     </tbody>
@@ -407,19 +444,35 @@ export default function Analytics() {
                             }
                         />
                         {overviewLoading ? (
-                            <table style={{ width: '100%', borderCollapse: 'collapse' }}><tbody><ShimmerRows cols={7} rows={10} /></tbody></table>
+                            <table style={{ width: '100%', borderCollapse: 'collapse' }}><tbody><ShimmerRows cols={8} rows={10} /></tbody></table>
                         ) : (overview?.recentAttempts ?? []).length === 0 ? (
                             <EmptyState icon={<ClipboardList size={36} />} title="No attempts yet" />
                         ) : (
                             <div style={{ overflowX: 'auto' }}>
                                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                                    <thead><tr style={{ borderBottom: '1px solid var(--color-border)' }}>{['Quiz','Attempt #','Score','Percentage','Result','Time Taken','Submitted'].map(h => <TH key={h}>{h}</TH>)}</tr></thead>
+                                    <thead><tr style={{ borderBottom: '1px solid var(--color-border)' }}>{['Student','Quiz','Attempt #','Score','Percentage','Result','Time Taken','Submitted'].map(h => <TH key={h}>{h}</TH>)}</tr></thead>
                                     <tbody>
                                         {(overview?.recentAttempts ?? []).map((a, i) => (
                                             <TR key={a.attemptUuid ?? i}>
-                                                <TD style={{ maxWidth: 200 }}>{truncateText(a.quizTitle, 35)}</TD>
+                                                <TD>
+                                                    <button
+                                                        onClick={() => a.studentUuid && navigate(`/admin/students/${a.studentUuid}`)}
+                                                        disabled={!a.studentUuid}
+                                                        title={a.studentUuid ? 'Open student profile' : undefined}
+                                                        style={{ background: 'none', border: 'none', cursor: a.studentUuid ? 'pointer' : 'default', display: 'flex', alignItems: 'center', gap: 10, padding: 0 }}
+                                                    >
+                                                        <Avatar name={a.studentName} size="sm" />
+                                                        <div style={{ textAlign: 'left', minWidth: 0, maxWidth: 220 }}>
+                                                            <div title={a.studentName} style={{ fontWeight: 600, color: 'var(--color-text-primary)', fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.studentName}</div>
+                                                            {a.studentEmail && a.studentEmail !== a.studentName && (
+                                                                <div title={a.studentEmail} style={{ fontSize: 11, color: 'var(--color-text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 220 }}>{a.studentEmail}</div>
+                                                            )}
+                                                        </div>
+                                                    </button>
+                                                </TD>
+                                                <TD style={{ minWidth: 160, maxWidth: 240 }}>{truncateText(a.quizTitle, 35)}</TD>
                                                 <TD style={{ color: 'var(--color-text-secondary)' }}>{a.attemptNumber != null ? `#${a.attemptNumber}` : '—'}</TD>
-                                                <TD style={{ fontWeight: 600 }}>{formatScore(a.marksObtained, a.totalMarksPossible)}</TD>
+                                                <TD style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{formatScore(a.marksObtained, a.totalMarksPossible)}</TD>
                                                 <TD>{formatPercentage(a.percentage)}</TD>
                                                 <TD><Badge variant={a.isPassed ? 'success' : 'danger'} size="sm">{a.isPassed ? 'Passed' : 'Failed'}</Badge></TD>
                                                 <TD style={{ color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>{a.timeTakenSeconds != null ? formatDuration(a.timeTakenSeconds) : '—'}</TD>
@@ -461,12 +514,12 @@ export default function Analytics() {
                                 return (
                                     <div key={quiz.quizUuid}
                                         onClick={() => { setSelectedQuizUuid(quiz.quizUuid); setAttemptsPage(0); }}
-                                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '11px 16px', cursor: 'pointer', borderBottom: i < filteredQuizList.length - 1 ? '1px solid var(--color-border)' : 'none', background: isSel ? 'var(--color-primary-light)' : 'transparent', borderLeft: isSel ? '3px solid var(--color-primary)' : '3px solid transparent', transition: 'all 0.15s' }}
+                                        style={{ display: 'flex', flexWrap: 'wrap', rowGap: 6, alignItems: 'center', justifyContent: 'space-between', padding: '11px 16px', cursor: 'pointer', borderBottom: i < filteredQuizList.length - 1 ? '1px solid var(--color-border)' : 'none', background: isSel ? 'var(--color-primary-light)' : 'transparent', borderLeft: isSel ? '3px solid var(--color-primary)' : '3px solid transparent', transition: 'all 0.15s' }}
                                         onMouseEnter={e => { if (!isSel) e.currentTarget.style.background = 'var(--color-bg-muted-2)'; }}
                                         onMouseLeave={e => { if (!isSel) e.currentTarget.style.background = 'transparent'; }}
                                     >
-                                        <div style={{ fontWeight: 600, fontSize: 13, color: isSel ? 'var(--color-primary)' : 'var(--color-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>{quiz.title}</div>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0, marginLeft: 12 }}>
+                                        <div style={{ fontWeight: 600, fontSize: 13, color: isSel ? 'var(--color-primary)' : 'var(--color-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: '1 1 150px', minWidth: 0 }}>{quiz.title}</div>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
                                             <Badge variant={getStatusColor(quiz.status)} size="sm">{quiz.status}</Badge>
                                             <span style={{ fontSize: 12, color: 'var(--color-primary)', fontWeight: 600 }}>{isSel ? '✓ Selected' : 'Analyze →'}</span>
                                         </div>
@@ -490,10 +543,10 @@ export default function Analytics() {
                             )}
 
                             {/* A. Stats Cards */}
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 14 }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 14 }}>
                                 <StatCard loading={quizAnalyticsLoading} icon={ClipboardList} label="Total Attempts" value={quizAnalytics?.totalAttempts ?? 0}                  iconBg="var(--color-info-soft)" iconColor={infoColor} toneClass="bg-[var(--color-block-sky)]" />
                                 <StatCard loading={quizAnalyticsLoading} icon={TrendingUp}    label="Pass Rate"      value={formatPercentage(quizAnalytics?.passRate)}            iconBg="var(--color-success-soft)" iconColor={successColor} toneClass="bg-[var(--color-block-green)]" />
-                                <StatCard loading={quizAnalyticsLoading} icon={BarChart2}     label="Average Score"  value={formatPercentage(quizAnalytics?.averageScore)}        iconBg="var(--color-primary-light)" iconColor={primaryColor} toneClass="bg-[var(--color-block-blue)]" />
+                                <StatCard loading={quizAnalyticsLoading} icon={BarChart2}     label="Average Score"  value={formatPercentage(quizAnalytics?.averagePercentage ?? quizAnalytics?.averageScore)}        iconBg="var(--color-primary-light)" iconColor={primaryColor} toneClass="bg-[var(--color-block-blue)]" />
                                 <StatCard loading={quizAnalyticsLoading} icon={PlayCircle}    label="Avg Time"       value={quizAnalytics?.averageDurationSeconds != null ? formatDuration(quizAnalytics.averageDurationSeconds) : '—'} iconBg="var(--color-warning-soft)" iconColor={warningColor} toneClass="bg-[var(--color-block-amber)]" />
                             </div>
 
@@ -593,11 +646,11 @@ export default function Analytics() {
                                                             <TD>
                                                                 <button onClick={() => a.studentUuid && navigate(`/admin/students/${a.studentUuid}`)} style={{ background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', padding: 0 }}>
                                                                     <div style={{ fontWeight: 600, color: 'var(--color-text-primary)', fontSize: 13 }}>{a.studentName}</div>
-                                                                    <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>{a.studentEmail}</div>
+                                                                    <div title={a.studentEmail} style={{ fontSize: 11, color: 'var(--color-text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 220 }}>{a.studentEmail}</div>
                                                                 </button>
                                                             </TD>
                                                             <TD style={{ color: 'var(--color-text-secondary)' }}>{a.attemptNumber != null ? `#${a.attemptNumber}` : '—'}</TD>
-                                                            <TD style={{ fontWeight: 600 }}>{formatScore(a.marksObtained, a.totalMarksPossible)}</TD>
+                                                            <TD style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{formatScore(a.marksObtained, a.totalMarksPossible)}</TD>
                                                             <TD>{formatPercentage(a.percentage)}</TD>
                                                             <TD><Badge variant={a.isPassed ? 'success' : 'danger'} size="sm">{a.isPassed ? 'Passed' : 'Failed'}</Badge></TD>
                                                             <TD style={{ whiteSpace: 'nowrap', color: 'var(--color-text-secondary)' }}>{a.timeTakenSeconds != null ? formatDuration(a.timeTakenSeconds) : '—'}</TD>
@@ -631,19 +684,65 @@ export default function Analytics() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
 
                     {/* Summary */}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 14 }}>
-                        <StatCard loading={studentsLoading || overviewLoading} icon={Users}         label="Total Students"    value={studentsTotalElements}                       iconBg="var(--color-primary-light)" iconColor={primaryColor} toneClass="bg-[var(--color-block-blue)]" />
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                        <StatCard loading={studentsLoading || overviewLoading} icon={Users}         label="Total Students"    value={overview?.totalStudents ?? studentsTotalElements} onClick={() => navigate('/admin/students')} hint="Open the students list"                       iconBg="var(--color-primary-light)" iconColor={primaryColor} toneClass="bg-[var(--color-block-blue)]" />
                         <StatCard loading={studentsLoading || overviewLoading} icon={TrendingUp}    label="Platform Pass Rate" value={formatPercentage(overview?.platformPassRate)} iconBg="var(--color-success-soft)" iconColor={successColor} toneClass="bg-[var(--color-block-green)]" />
                         <StatCard loading={studentsLoading || overviewLoading} icon={ClipboardList} label="Total Attempts"     value={overview?.totalAttempts ?? 0}                iconBg="var(--color-info-soft)" iconColor={infoColor} toneClass="bg-[var(--color-block-sky)]" />
                     </div>
 
                     {/* Table */}
                     <Card padding="lg" shadow="sm" className="bg-[var(--color-block-mint)]">
-                        <SectionHead title="Student Performance" subtitle={`${studentsTotalElements} students total`} />
+                        <SectionHead
+                            title="Student Performance"
+                            subtitle={studentFiltersActive
+                                ? `${filteredStudents.length} of ${studentsTotalElements} students match`
+                                : `${studentsTotalElements} students have taken at least one quiz`}
+                        />
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 16, alignItems: 'center' }}>
+                            <div style={{ position: 'relative', flex: '1 1 240px', minWidth: 0 }}>
+                                <Search size={15} aria-hidden="true" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-secondary)', pointerEvents: 'none' }} />
+                                <input
+                                    value={studentSearch}
+                                    onChange={(e) => { setStudentSearch(e.target.value); setStudentsPage(0); }}
+                                    placeholder="Search by name or email..."
+                                    aria-label="Search students"
+                                    style={{ width: '100%', height: 40, paddingLeft: 36, paddingRight: 12, border: '2px solid var(--color-border)', borderRadius: 10, fontSize: 14, outline: 'none', background: 'var(--color-bg-card)', color: 'var(--color-text-primary)' }}
+                                />
+                            </div>
+                            <select
+                                value={studentFilter}
+                                onChange={(e) => { setStudentFilter(e.target.value); setStudentsPage(0); }}
+                                aria-label="Filter by pass rate"
+                                style={{ height: 40, padding: '0 12px', border: '2px solid var(--color-border)', borderRadius: 10, fontSize: 14, background: 'var(--color-bg-card)', color: 'var(--color-text-primary)', cursor: 'pointer', flex: '1 1 170px', maxWidth: 260 }}
+                            >
+                                <option value="ALL">All students</option>
+                                <option value="STRONG">Strong (pass rate 70%+)</option>
+                                <option value="AVERAGE">Average (40–69%)</option>
+                                <option value="AT_RISK">Needs help (below 40%)</option>
+                            </select>
+                            <select
+                                value={studentSort}
+                                onChange={(e) => { setStudentSort(e.target.value); setStudentsPage(0); }}
+                                aria-label="Sort students"
+                                style={{ height: 40, padding: '0 12px', border: '2px solid var(--color-border)', borderRadius: 10, fontSize: 14, background: 'var(--color-bg-card)', color: 'var(--color-text-primary)', cursor: 'pointer', flex: '1 1 170px', maxWidth: 260 }}
+                            >
+                                <option value="RECENT">Sort: latest activity</option>
+                                <option value="ATTEMPTS">Sort: most attempts</option>
+                                <option value="AVG_HIGH">Sort: highest average</option>
+                                <option value="AVG_LOW">Sort: lowest average</option>
+                            </select>
+                            {studentFiltersActive && (
+                                <Button variant="ghost" size="sm" icon={<X size={14} />} onClick={() => { setStudentSearch(''); setStudentFilter('ALL'); setStudentsPage(0); }}>
+                                    Clear
+                                </Button>
+                            )}
+                        </div>
                         {studentsLoading ? (
                             <table style={{ width: '100%', borderCollapse: 'collapse' }}><tbody><ShimmerRows cols={8} rows={10} /></tbody></table>
                         ) : students.length === 0 ? (
-                            <EmptyState icon={<Users size={36} />} title="No student data yet" description="Performance data appears once students start taking quizzes" />
+                            studentFiltersActive
+                                ? <EmptyState icon={<Search size={36} />} title="No students match" description="Try a different name, email or filter." />
+                                : <EmptyState icon={<Users size={36} />} title="No student data yet" description="Performance data appears once students start taking quizzes" />
                         ) : (
                             <>
                                 <div style={{ overflowX: 'auto' }}>
@@ -689,7 +788,7 @@ export default function Analytics() {
                                     </table>
                                 </div>
                                 <div style={{ marginTop: 16 }}>
-                                    <Pagination currentPage={studentsPage} totalPages={studentsTotalPages} totalElements={studentsTotalElements} onPageChange={p => setStudentsPage(p)} />
+                                    <Pagination currentPage={studentsPage} totalPages={studentsTotalPages} totalElements={filteredStudents.length} onPageChange={p => setStudentsPage(p)} />
                                 </div>
                             </>
                         )}
