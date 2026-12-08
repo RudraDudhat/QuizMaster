@@ -6,7 +6,7 @@ const sizes = {
 
 export default function Spinner({ size = 'md', fullScreen = false, label }) {
     const wrapperClass = fullScreen
-        ? 'fixed inset-0 bg-[color:var(--color-bg-card)]/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3'
+        ? 'fixed inset-0 bg-[var(--color-bg-card)] backdrop-blur-sm flex flex-col items-center justify-center gap-3'
         : 'inline-flex flex-col items-center justify-center gap-3';
 
     return (
@@ -17,7 +17,7 @@ export default function Spinner({ size = 'md', fullScreen = false, label }) {
             aria-live="polite"
         >
             <div
-                className={`${sizes[size]} rounded-full border-[color:var(--color-border)]/15 border-t-[var(--color-primary)] animate-spin`}
+                className={`${sizes[size]} rounded-full border-[var(--color-border-subtle)] border-t-[var(--color-primary)] animate-spin`}
                 aria-hidden="true"
             />
             {label && (

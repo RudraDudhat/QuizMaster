@@ -51,7 +51,7 @@ class ErrorBoundary extends Component {
                     <div className="flex gap-3 justify-center">
                         <button
                             onClick={this.handleReset}
-                            className="px-4 py-2 text-sm font-medium rounded-md border border-gray-300 hover:bg-gray-50"
+                            className="px-4 py-2 text-sm font-medium rounded-md border border-gray-300 hover:bg-[var(--color-primary-soft)]"
                         >
                             Try again
                         </button>

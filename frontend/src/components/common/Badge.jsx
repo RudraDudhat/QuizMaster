@@ -1,10 +1,10 @@
 const variantClasses = {
-    primary: 'bg-[var(--color-primary-light)] text-[var(--color-primary)] border-[color:var(--color-primary)]/20',
-    success: 'bg-[color:var(--color-accent-green)]/15 text-[var(--color-success)] border-[color:var(--color-success)]/20',
-    warning: 'bg-[color:var(--color-accent-orange)]/15 text-[var(--color-warning)] border-[color:var(--color-warning)]/20',
-    danger: 'bg-[color:var(--color-danger)]/15 text-[var(--color-danger)] border-[color:var(--color-danger)]/20',
-    info: 'bg-[color:var(--color-info)]/15 text-[var(--color-info)] border-[color:var(--color-info)]/20',
-    default: 'bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)] border-[color:var(--color-border)]/10',
+    primary: 'bg-[var(--color-primary-light)] text-[var(--color-primary)] border-[var(--color-primary-soft)]',
+    success: 'bg-[var(--color-success-soft)] text-[var(--color-success)] border-[var(--color-success-soft)]',
+    warning: 'bg-[var(--color-warning-soft)] text-[var(--color-warning)] border-[var(--color-warning-soft)]',
+    danger: 'bg-[var(--color-danger-soft)] text-[var(--color-danger)] border-[var(--color-danger-soft)]',
+    info: 'bg-[var(--color-info-soft)] text-[var(--color-info)] border-[var(--color-info-soft)]',
+    default: 'bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)] border-[var(--color-border-subtle)]',
 };
 
 const dotColors = {

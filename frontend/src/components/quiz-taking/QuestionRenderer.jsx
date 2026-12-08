@@ -9,7 +9,7 @@ const styles = {
         alignItems: 'flex-start',
         gap: 14,
         padding: '14px 18px',
-        borderRadius: 14,
+        borderRadius: 12,
         cursor: 'pointer',
         border: '2px solid var(--color-border)',
         background: selected ? 'var(--color-primary)' : 'var(--color-bg-card)',
@@ -75,6 +75,7 @@ const styles = {
         background: isDragging
             ? 'var(--color-primary-light)'
             : 'var(--color-bg-card)',
+        boxShadow: '2px 2px 0 var(--color-border)',
         opacity: isDragging ? 0.7 : 1,
         cursor: 'grab',
         transition: 'all 0.15s',
@@ -102,7 +103,7 @@ function MCQSingle({ question, ans, setAns }) {
             {opts.map((opt) => {
                 const selected = sel.includes(opt.uuid);
                 return (
-                    <button
+                    <button className={selected ? undefined : 'qm-row'}
                         key={opt.uuid}
                         type="button"
                         role="radio"
@@ -167,7 +168,7 @@ function MCQMulti({ question, ans, setAns }) {
             {opts.map((opt) => {
                 const selected = sel.includes(opt.uuid);
                 return (
-                    <button
+                    <button className={selected ? undefined : 'qm-row'}
                         key={opt.uuid}
                         type="button"
                         role="checkbox"
@@ -230,7 +231,7 @@ function TrueFalse({ question, ans, setAns }) {
             aria-label="True or False"
             style={{ display: 'flex', gap: 16, marginTop: 8 }}
         >
-            <button
+            <button className={val === true ? undefined : 'qm-row'}
                 type="button"
                 role="radio"
                 aria-checked={val === true}
@@ -239,7 +240,7 @@ function TrueFalse({ question, ans, setAns }) {
             >
                 ✓ True
             </button>
-            <button
+            <button className={val === false ? undefined : 'qm-row'}
                 type="button"
                 role="radio"
                 aria-checked={val === false}
@@ -390,7 +391,7 @@ function OrderingQuestion({ question, ans, setAns }) {
                         </div>
                         <span style={{ flex: 1, fontSize: 15 }}>{opt.optionText}</span>
                         <span style={{ display: 'inline-flex', gap: 4 }}>
-                            <button
+                            <button className="qm-icon-btn"
                                 type="button"
                                 style={styles.reorderBtn}
                                 onClick={() => move(i, i - 1)}
@@ -399,7 +400,7 @@ function OrderingQuestion({ question, ans, setAns }) {
                             >
                                 <ChevronUp size={14} aria-hidden="true" />
                             </button>
-                            <button
+                            <button className="qm-icon-btn"
                                 type="button"
                                 style={styles.reorderBtn}
                                 onClick={() => move(i, i + 1)}

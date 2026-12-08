@@ -151,7 +151,7 @@ export default function Landing() {
         <div className="min-h-screen overflow-x-clip bg-[var(--color-bg-page)] text-[var(--color-text-primary)]">
             {/* ─── NAVBAR ─── */}
             <nav
-                className={`fixed top-0 left-0 right-0 z-50 h-16 flex items-center justify-between px-5 lg:px-10 transition-all duration-300 ${scrolled ? 'bg-[color:var(--color-bg-card)]/90 backdrop-blur-lg border-b-2 border-[var(--color-border)]' : 'bg-transparent'
+                className={`fixed top-0 left-0 right-0 z-50 h-16 flex items-center justify-between px-5 lg:px-10 transition-all duration-300 ${scrolled ? 'bg-[var(--color-bg-card)] backdrop-blur-lg border-b-2 border-[var(--color-border)]' : 'bg-transparent'
                     }`}
             >
                 <div className="flex items-center gap-2.5">
@@ -224,9 +224,9 @@ export default function Landing() {
                     <div className="relative">
                         <SparkleIcon className="absolute -top-6 -left-6" />
                         <SparkleIcon className="absolute -bottom-6 -right-6" color="var(--color-primary)" />
-                        <div className="relative bg-[var(--color-bg-card)] border-2 border-[var(--color-border)] rounded-[24px] shadow-[6px_6px_0_var(--color-border)] p-6">
+                        <div className="relative bg-[var(--color-bg-card)] box-card p-6">
                             {/* Mock quiz-card preview */}
-                            <div className="rounded-[18px] bg-gradient-to-br from-[var(--color-primary-grad-1)] via-[var(--color-primary-grad-2)] to-[var(--color-primary-grad-3)] border-2 border-[var(--color-border)] p-5">
+                            <div className="box-tile bg-gradient-to-br from-[var(--color-primary-grad-1)] via-[var(--color-primary-grad-2)] to-[var(--color-primary-grad-3)] border-2 border-[var(--color-border)] p-5">
                                 <div className="flex items-center justify-between mb-4">
                                     <span className="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[var(--color-bg-card)] border-2 border-[var(--color-border)]">
                                         Question 3 of 10
@@ -247,7 +247,7 @@ export default function Landing() {
                                     ].map(({ letter, label, selected }) => (
                                         <div
                                             key={letter}
-                                            className={`flex items-center gap-3 px-3 py-2 rounded-lg border-2 border-[var(--color-border)] ${selected ? 'bg-[var(--color-primary)] text-[var(--color-text-inverse)] shadow-[2px_2px_0_var(--color-border)]' : 'bg-[var(--color-bg-card)] text-[var(--color-text-primary)]'}`}
+                                            className={`flex items-center gap-3 px-3 py-2 box-tile ${selected ? 'bg-[var(--color-primary)] text-[var(--color-text-inverse)] shadow-[2px_2px_0_var(--color-border)]' : 'bg-[var(--color-bg-card)] text-[var(--color-text-primary)]'}`}
                                         >
                                             <span className={`w-6 h-6 rounded-md flex items-center justify-center text-[11px] font-extrabold border-2 border-[var(--color-border)] ${selected ? 'bg-[var(--color-bg-card)] text-[var(--color-text-primary)]' : 'bg-[var(--color-bg-subtle)]'}`}>
                                                 {letter}
@@ -282,7 +282,7 @@ export default function Landing() {
                             const Icon = item.icon;
                             return (
                                 <Reveal key={item.title} delay={i * 80}>
-                                    <div className={`border-2 border-[var(--color-border)] rounded-[22px] p-7 min-h-[220px] flex flex-col justify-between transition-all duration-150 ${item.tileBg}`}>
+                                    <div className={`box-card p-7 min-h-[220px] flex flex-col justify-between transition-all duration-150 ${item.tileBg}`}>
                                         <div className="flex items-center justify-between">
                                             <div className={`w-12 h-12 ${item.color} rounded-xl flex items-center justify-center text-[var(--color-text-inverse)] border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)]`}>
                                             <Icon size={20} />
@@ -308,9 +308,9 @@ export default function Landing() {
                 <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-10 items-center">
                     <div className="relative">
                         <SparkleIcon className="absolute -top-4 -left-4" />
-                        <div className="bg-[var(--color-bg-card)] border-2 border-[var(--color-border)] rounded-[24px] shadow-[6px_6px_0_var(--color-border)] p-6">
+                        <div className="bg-[var(--color-bg-card)] box-card p-6">
                             {/* Mock dashboard preview */}
-                            <div className="rounded-[18px] bg-gradient-to-br from-[var(--color-primary-grad-1)] to-[var(--color-primary-grad-3)] border-2 border-[var(--color-border)] p-4">
+                            <div className="box-tile bg-gradient-to-br from-[var(--color-primary-grad-1)] to-[var(--color-primary-grad-3)] border-2 border-[var(--color-border)] p-4">
                                 {/* Stat row */}
                                 <div className="grid grid-cols-3 gap-2 mb-3">
                                     {[
@@ -320,7 +320,7 @@ export default function Landing() {
                                     ].map((s) => (
                                         <div
                                             key={s.l}
-                                            className={`${s.bg} rounded-lg border-2 border-[var(--color-border)] px-2 py-2 text-center`}
+                                            className={`${s.bg} box-tile px-2 py-2 text-center`}
                                         >
                                             <div className="text-base font-extrabold text-[var(--color-text-primary)] leading-tight">
                                                 {s.v}
@@ -332,7 +332,7 @@ export default function Landing() {
                                     ))}
                                 </div>
                                 {/* Bar chart */}
-                                <div className="bg-[var(--color-bg-card)] rounded-lg border-2 border-[var(--color-border)] p-3">
+                                <div className="bg-[var(--color-bg-card)] box-tile p-3">
                                     <div className="flex items-center justify-between mb-2">
                                         <span className="text-[11px] font-extrabold uppercase tracking-wide text-[var(--color-text-primary)]">
                                             Score distribution
@@ -400,11 +400,11 @@ export default function Landing() {
                     </div>
                     <div className="relative">
                         <SparkleIcon className="absolute -top-5 -right-5" color="var(--color-accent-yellow)" />
-                        <div className="bg-[var(--color-bg-card)] border-2 border-[var(--color-border)] rounded-[24px] shadow-[6px_6px_0_var(--color-border)] p-6">
+                        <div className="bg-[var(--color-bg-card)] box-card p-6">
                             {/* Mock quiz-builder preview */}
-                            <div className="rounded-[18px] bg-gradient-to-br from-[var(--color-warm-grad-1)] via-[var(--color-warm-grad-2)] to-[var(--color-warm-grad-3)] border-2 border-[var(--color-border)] p-4">
+                            <div className="box-tile bg-gradient-to-br from-[var(--color-warm-grad-1)] via-[var(--color-warm-grad-2)] to-[var(--color-warm-grad-3)] border-2 border-[var(--color-border)] p-4">
                                 {/* Title input row */}
-                                <div className="bg-[var(--color-bg-card)] rounded-lg border-2 border-[var(--color-border)] px-3 py-2 mb-2">
+                                <div className="bg-[var(--color-bg-card)] box-tile px-3 py-2 mb-2">
                                     <div className="text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-wide mb-1">
                                         Quiz title
                                     </div>
@@ -428,7 +428,7 @@ export default function Landing() {
                                     ))}
                                 </div>
                                 {/* Question list */}
-                                <div className="bg-[var(--color-bg-card)] rounded-lg border-2 border-[var(--color-border)] p-2 space-y-1.5">
+                                <div className="bg-[var(--color-bg-card)] box-tile p-2 space-y-1.5">
                                     {[
                                         { n: 1, t: 'What is hoisting?', type: 'MCQ' },
                                         { n: 2, t: 'Explain closures', type: 'Essay' },
@@ -464,7 +464,7 @@ export default function Landing() {
             {/* ─── FAQ ─── */}
             <section id="faq" className="py-16 px-5">
                 <div className="max-w-6xl mx-auto">
-                    <div className="bg-[var(--color-bg-card)] border-2 border-[var(--color-border)] rounded-[24px] shadow-[6px_6px_0_var(--color-border)] p-8 relative overflow-hidden">
+                    <div className="bg-[var(--color-bg-card)] box-card p-8 relative overflow-hidden">
                         <div className="text-center">
                             <h2 className="text-3xl sm:text-4xl font-extrabold">Frequently asked questions</h2>
                         </div>
@@ -473,6 +473,7 @@ export default function Landing() {
                                 <button
                                     key={tab}
                                     onClick={() => setActiveFaqTab(tab)}
+                                    aria-pressed={activeFaqTab === tab}
                                     className={`px-4 py-2 rounded-full text-sm font-semibold border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)] transition-all ${activeFaqTab === tab
                                             ? 'bg-[var(--color-primary)] text-[var(--color-text-inverse)]'
                                             : 'bg-[var(--color-bg-card)] text-[var(--color-text-primary)] hover:bg-[var(--color-primary-soft)]'
@@ -488,10 +489,10 @@ export default function Landing() {
                                 return (
                                     <div
                                         key={item.question}
-                                        className="border-2 border-[var(--color-border)] rounded-[18px] p-5 bg-[var(--color-bg-card)] shadow-[3px_3px_0_var(--color-border)]"
+                                        className="box-tile p-5 bg-[var(--color-bg-card)]"
                                     >
                                         <button
-                                            className="w-full flex items-center justify-between text-left"
+                                            className="w-full flex items-center justify-between text-left qm-row rounded-lg"
                                             onClick={() => setOpenFaq(open ? null : index)}
                                         >
                                             <div className="flex items-center gap-4">
@@ -521,11 +522,11 @@ export default function Landing() {
             {/* ─── CTA ─── */}
             <section className="py-16 px-5">
                 <div className="max-w-6xl mx-auto">
-                    <div className="relative bg-[var(--color-block-black)] text-[var(--color-text-inverse)] rounded-[26px] border-2 border-[var(--color-border)] shadow-[6px_6px_0_var(--color-border)] px-6 py-12 text-center">
+                    <div className="relative bg-[var(--color-block-black)] text-[var(--color-text-inverse)] box-card px-6 py-12 text-center">
                         <SparkleIcon className="absolute -top-4 -left-4" color="var(--color-accent-yellow)" />
                         <SparkleIcon className="absolute -bottom-4 -right-4" color="var(--color-accent-yellow)" />
                         <h2 className="text-3xl sm:text-4xl font-extrabold">Build your first quiz today</h2>
-                        <p className="text-[color:var(--color-text-inverse)]/90 mt-3 max-w-md mx-auto">
+                        <p className="text-white/90 mt-3 max-w-md mx-auto">
                             Create an account in 30 seconds. Free for instructors and students — no credit card needed.
                         </p>
                         <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -535,7 +536,7 @@ export default function Landing() {
                             <Button
                                 variant="outline"
                                 size="lg"
-                                className="!text-[var(--color-text-inverse)] !border-[color:var(--color-text-inverse)]/60 !bg-transparent"
+                                className="!text-[var(--color-text-inverse)] !border-white/60 !bg-transparent"
                                 onClick={() => navigate('/login')}
                             >
                                 I already have one
@@ -560,17 +561,17 @@ export default function Landing() {
                     <div>
                         <h4 className="font-extrabold text-[var(--color-text-primary)] mb-3">Product</h4>
                         <div className="space-y-2">
-                            <a href="#features">Features</a>
-                            <a href="#faq">FAQ</a>
-                            <a href="#">Changelog</a>
+                            <a href="#features" className="qm-link">Features</a>
+                            <a href="#faq" className="qm-link">FAQ</a>
+                            <a href="#" className="qm-link">Changelog</a>
                         </div>
                     </div>
                     <div>
                         <h4 className="font-extrabold text-[var(--color-text-primary)] mb-3">Company</h4>
                         <div className="space-y-2">
-                            <a href="#">About</a>
-                            <a href="#">Support</a>
-                            <a href="#">Contact</a>
+                            <a href="#" className="qm-link">About</a>
+                            <a href="#" className="qm-link">Support</a>
+                            <a href="#" className="qm-link">Contact</a>
                         </div>
                     </div>
                     <div>

@@ -20,7 +20,8 @@ function getGreeting(name) {
 }
 
 // Shared look for the rows inside the dashboard list cards.
-const ROW_CLASS = 'w-full flex items-center gap-3 text-left rounded-xl bg-[var(--color-bg-card)] border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)] px-3 py-2.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_var(--color-border)] transition-all cursor-pointer';
+const ROW_CLASS = 'box-tile w-full flex items-center gap-3 text-left bg-[var(--color-bg-card)] px-3 py-2.5';
+const CLICK_ROW_CLASS = ROW_CLASS + ' qm-tile cursor-pointer';
 
 // ─── Stat card ────────────────────────────────────────────
 // eslint-disable-next-line no-unused-vars -- `Icon` is the destructured rename used as <Icon /> in JSX
@@ -125,7 +126,7 @@ export default function StudentDashboard() {
                         </div>
                     </div>
                     {/* Right — XP & Streak */}
-                    <div style={{
+                    <div className="box-tile" style={{
                         display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6,
                         padding: '12px 18px', borderRadius: 14,
                         background: 'var(--color-bg-card)',
@@ -215,6 +216,7 @@ export default function StudentDashboard() {
                                 key={g.groupUuid}
                                 onClick={() => navigate(`/student/quizzes?group=${encodeURIComponent(g.groupUuid)}`)}
                                 title={`Browse quizzes assigned to ${g.name}`}
+                                className="qm-tile box-tile"
                                 style={{
                                     textAlign: 'left',
                                     padding: '12px 14px',
@@ -222,20 +224,11 @@ export default function StudentDashboard() {
                                     border: '2px solid var(--color-border)',
                                     background: 'var(--color-bg-card)',
                                     boxShadow: '2px 2px 0 var(--color-border)',
-                                    cursor: 'pointer',
-                                    transition: 'transform 0.15s, box-shadow 0.15s',
+                                    cursor: 'pointer',
                                     display: 'flex',
                                     alignItems: 'center',
                                     gap: 12,
                                     minWidth: 0,
-                                }}
-                                onMouseEnter={(e) => {
-                                    e.currentTarget.style.transform = 'translate(-1px, -1px)';
-                                    e.currentTarget.style.boxShadow = '3px 3px 0 var(--color-border)';
-                                }}
-                                onMouseLeave={(e) => {
-                                    e.currentTarget.style.transform = 'translate(0, 0)';
-                                    e.currentTarget.style.boxShadow = '2px 2px 0 var(--color-border)';
                                 }}
                             >
                                 <div style={{
@@ -283,7 +276,7 @@ export default function StudentDashboard() {
                 <Card padding="lg" shadow="sm" className="bg-[var(--color-block-sky)] order-2 lg:order-1">
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
                         <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-text-primary)', margin: 0 }}>Recent Attempts</h3>
-                        <button onClick={() => navigate('/student/history')}
+                        <button className="qm-link" onClick={() => navigate('/student/history')}
                             style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-primary)', fontWeight: 600, fontSize: 13, display: 'flex', alignItems: 'center', gap: 2 }}>
                             View all <ChevronRight size={14} />
                         </button>
@@ -323,7 +316,7 @@ export default function StudentDashboard() {
                                         key={a.attemptUuid ?? i}
                                         type="button"
                                         onClick={() => navigate(`/student/results/${a.attemptUuid}`)}
-                                        className={ROW_CLASS}
+                                        className={CLICK_ROW_CLASS}
                                     >
                                         <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 10, background: soft, color: tone, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                             <ResultIcon size={16} strokeWidth={3} />
@@ -352,7 +345,7 @@ export default function StudentDashboard() {
                 <Card padding="lg" shadow="sm" className="bg-[var(--color-block-mint)] order-1 lg:order-2">
                     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 16 }}>
                         <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-text-primary)', margin: 0 }}>Upcoming Quizzes</h3>
-                        <button onClick={() => navigate('/student/quizzes')}
+                        <button className="qm-link" onClick={() => navigate('/student/quizzes')}
                             style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-primary)', fontWeight: 600, fontSize: 13, display: 'flex', alignItems: 'center', gap: 2 }}>
                             Browse all <ChevronRight size={14} />
                         </button>
@@ -386,10 +379,8 @@ export default function StudentDashboard() {
                                     quiz.timeLimitSeconds ? formatDuration(quiz.timeLimitSeconds) : 'No time limit',
                                 ].filter(Boolean).join(' · ');
                                 return (
-                                    <button
+                                    <div
                                         key={quiz.uuid ?? i}
-                                        type="button"
-                                        onClick={() => navigate(`/student/quizzes/${quiz.uuid}`)}
                                         className={ROW_CLASS}
                                     >
                                         <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 9999, background: dot, flexShrink: 0, marginLeft: 2 }} />
@@ -402,10 +393,15 @@ export default function StudentDashboard() {
                                                 </span>
                                             )}
                                         </span>
-                                        <span className="flex-shrink-0 inline-flex items-center gap-1 rounded-full bg-[var(--color-primary)] text-[var(--color-text-inverse)] text-xs font-bold px-3.5 py-1.5 border-2 border-[var(--color-border)]">
+                                        <Button
+                                            size="sm"
+                                            onClick={() => navigate(`/student/quizzes/${quiz.uuid}`)}
+                                            aria-label={`Start ${quiz.title}`}
+                                            className="flex-shrink-0"
+                                        >
                                             Start <ChevronRight size={13} aria-hidden="true" />
-                                        </span>
-                                    </button>
+                                        </Button>
+                                    </div>
                                 );
                             })}
                         </div>

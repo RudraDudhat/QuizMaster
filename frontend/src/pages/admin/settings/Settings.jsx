@@ -225,7 +225,7 @@ export default function Settings() {
         <div className="space-y-6">
             <div className="flex items-start justify-between gap-3 flex-wrap">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-xl bg-[var(--color-primary-light)] flex items-center justify-center">
                         <SettingsIcon size={20} className="text-primary" />
                     </div>
                     <div>
@@ -398,7 +398,7 @@ export default function Settings() {
                                                             <Button
                                                                 size="sm"
                                                                 variant="outline"
-                                                                className="text-xs h-8 px-3 border-red-200 text-red-600 hover:bg-red-50"
+                                                                className="text-xs h-8 px-3 border-red-200 text-red-600 hover:bg-[var(--color-danger-soft)]"
                                                                 onClick={() =>
                                                                     setCatDeleteModal({
                                                                         open: true,
@@ -488,7 +488,7 @@ export default function Settings() {
                                                 showUnusedOnly
                                                     ? 'bg-primary border-primary'
                                                     : 'bg-gray-200 border-gray-300'
-                                            }`}
+                                            } hover:ring-2 hover:ring-[var(--color-primary-soft)]`}
                                         >
                                             <span
                                                 className={`inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform ${
@@ -605,7 +605,7 @@ export default function Settings() {
                                                         <Button
                                                             size="sm"
                                                             variant="outline"
-                                                            className="text-xs h-8 px-3 border-red-200 text-red-600 hover:bg-red-50"
+                                                            className="text-xs h-8 px-3 border-red-200 text-red-600 hover:bg-[var(--color-danger-soft)]"
                                                             onClick={() =>
                                                                 setTagDeleteModal({
                                                                     open: true,

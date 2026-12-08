@@ -51,7 +51,7 @@ export default function Table({
                         Array.from({ length: 5 }).map((_, i) => (
                             <tr
                                 key={i}
-                                className="border-b border-[color:var(--color-border)]/10"
+                                className="border-b border-[var(--color-border-soft)]"
                             >
                                 {columns.map((col) => (
                                     <td key={col.key} className="px-4 py-3.5">
@@ -88,9 +88,9 @@ export default function Table({
                                     }
                                     role={interactive ? 'button' : undefined}
                                     tabIndex={interactive ? 0 : undefined}
-                                    className={`border-b border-[color:var(--color-border)]/10 last:border-b-0 transition-colors ${interactive
-                                        ? 'cursor-pointer hover:bg-[color:var(--color-primary-light)]/40 focus:bg-[color:var(--color-primary-light)]/60 focus:outline-none'
-                                        : 'hover:bg-[color:var(--color-primary-light)]/40'
+                                    className={`border-b border-[var(--color-border-soft)] last:border-b-0 transition-colors ${interactive
+                                        ? 'cursor-pointer qm-row'
+                                        : 'hover:bg-[var(--color-bg-hover)]'
                                         }`}
                                 >
                                     {columns.map((col) => (

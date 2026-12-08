@@ -8,7 +8,7 @@ const variantClasses = {
     danger:
         'bg-[var(--color-danger)] text-[var(--color-text-inverse)] border-2 border-[var(--color-border)] shadow-[3px_3px_0_var(--color-border)] hover:brightness-95 hover:-translate-x-[1px] hover:-translate-y-[1px] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none',
     ghost:
-        'bg-transparent text-[var(--color-text-primary)] hover:bg-[var(--color-primary-light)] active:scale-95',
+        'bg-transparent text-[var(--color-text-primary)] hover:bg-[var(--color-primary-soft)] active:scale-95',
     outline:
         'bg-[var(--color-bg-card)] text-[var(--color-text-primary)] border-2 border-[var(--color-border)] shadow-[3px_3px_0_var(--color-border)] hover:-translate-x-[1px] hover:-translate-y-[1px] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none',
 };

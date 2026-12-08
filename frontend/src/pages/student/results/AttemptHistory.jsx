@@ -1,9 +1,9 @@
 import { useState } from 'react';
+import pressable from '../../../utils/pressable';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-    ArrowLeft, Search, X, ClipboardList, Eye, FileText,
-    CheckCircle2, XCircle, MoreVertical,
+    Search, X, ClipboardList, CheckCircle2, XCircle, ChevronRight,
 } from 'lucide-react';
 import { getAttemptHistory } from '../../../api/attempt.api';
 import {
@@ -18,21 +18,11 @@ import Pagination from '../../../components/common/Pagination';
 import EmptyState from '../../../components/common/EmptyState';
 
 const STATUS_OPTIONS = [
-    { value: '', label: 'All Statuses' },
-    { value: 'SUBMITTED', label: 'Submitted' },
-    { value: 'AUTO_SUBMITTED', label: 'Auto Submitted' },
-    { value: 'IN_PROGRESS', label: 'In Progress' },
-    { value: 'INVALIDATED', label: 'Invalidated' },
+    { value: '', label: 'Any result' },
+    { value: 'PASSED', label: 'Passed' },
+    { value: 'FAILED', label: 'Failed' },
+    { value: 'PENDING', label: 'Awaiting grade' },
 ];
-
-function MiniProgressBar({ pct }) {
-    const color = pct >= 70 ? 'var(--color-success)' : pct >= 50 ? 'var(--color-warning)' : 'var(--color-danger)';
-    return (
-        <div style={{ height: 4, background: 'var(--color-bg-muted)', borderRadius: 4, overflow: 'hidden', width: 80, marginTop: 4 }}>
-            <div style={{ height: '100%', width: `${Math.min(pct, 100)}%`, background: color, borderRadius: 4, transition: 'width 0.5s ease' }} />
-        </div>
-    );
-}
 
 export default function AttemptHistory() {
     const navigate = useNavigate();
@@ -52,7 +42,12 @@ export default function AttemptHistory() {
     const totalElements = response?.data?.totalElements ?? 0;
 
     const filteredAttempts = attempts
-        .filter(a => statusFilter ? a.status === statusFilter : true)
+        .filter(a => {
+            if (statusFilter === 'PENDING') return a.hasPendingReview;
+            if (statusFilter === 'PASSED') return !a.hasPendingReview && a.isPassed;
+            if (statusFilter === 'FAILED') return !a.hasPendingReview && !a.isPassed;
+            return true;
+        })
         .filter(a => search ? a.quizTitle?.toLowerCase().includes(search.toLowerCase()) : true);
 
     // Exclude pending-review attempts from pass/fail counters — their result
@@ -63,29 +58,28 @@ export default function AttemptHistory() {
     const hasFilters = statusFilter || search;
 
     const resultBadge = (row) => row.hasPendingReview
-        ? <Badge variant="primary">⏳ Pending review</Badge>
+        ? <Badge variant="primary">Awaiting grade</Badge>
         : row.isPassed
-            ? <Badge variant="success">✅ Passed</Badge>
-            : <Badge variant="danger">❌ Failed</Badge>;
+            ? <Badge variant="success">Passed</Badge>
+            : <Badge variant="danger">Failed</Badge>;
     const pctColor = (row) => row.hasPendingReview
         ? 'var(--color-text-secondary)'
         : row.isPassed ? 'var(--color-success)' : 'var(--color-danger)';
     const attemptLine = (row) =>
         `Attempt #${row.attemptNumber ?? '—'}${row.status === 'AUTO_SUBMITTED' ? ' · Auto-submitted' : ''}`;
 
+    // One click target per attempt: the whole row opens its result page,
+    // which links on to the answer review.
     const columns = [
         {
             key: 'quiz',
             label: 'Quiz',
             render: (row) => (
-                <div
-                    style={{ cursor: 'pointer', minWidth: 220 }}
-                    onClick={() => navigate(`/student/results/${row.attemptUuid}`)}
-                >
-                    <div title={row.quizTitle} style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-primary)', marginBottom: 2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                <div style={{ minWidth: 200 }}>
+                    <div title={row.quizTitle} style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                         {row.quizTitle}
                     </div>
-                    <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{attemptLine(row)}</div>
+                    <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 2 }}>{attemptLine(row)}</div>
                 </div>
             ),
         },
@@ -94,11 +88,8 @@ export default function AttemptHistory() {
             label: 'Score',
             render: (row) => (
                 <div style={{ whiteSpace: 'nowrap' }}>
-                    <span style={{ fontSize: 14, fontWeight: 700, color: pctColor(row) }}>{formatPercentage(row.percentage ?? 0)}</span>
-                    <span style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginLeft: 8 }}>
-                        {formatScore(row.marksObtained, row.totalMarksPossible)}
-                    </span>
-                    <MiniProgressBar pct={row.percentage ?? 0} />
+                    <div style={{ fontSize: 14, fontWeight: 700, color: pctColor(row) }}>{formatPercentage(row.percentage ?? 0)}</div>
+                    <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{formatScore(row.marksObtained, row.totalMarksPossible)} marks</div>
                 </div>
             ),
         },
@@ -128,34 +119,11 @@ export default function AttemptHistory() {
             ),
         },
         {
-            key: 'actions',
+            key: 'open',
             label: '',
-            align: 'center',
-            width: 48,
-            render: (row) => {
-                const canReview = row.status === 'SUBMITTED' || row.status === 'AUTO_SUBMITTED';
-                return (
-                    <Dropdown
-                        trigger={
-                            <button style={{ width: 32, height: 32, borderRadius: 8, border: '1.5px solid var(--color-border)', background: 'var(--color-bg-card)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--color-text-secondary)' }}>
-                                <MoreVertical size={15} />
-                            </button>
-                        }
-                        items={[
-                            {
-                                label: 'View Result',
-                                icon: <Eye size={14} />,
-                                onClick: () => navigate(`/student/results/${row.attemptUuid}`),
-                            },
-                            ...(canReview ? [{
-                                label: 'Review Answers',
-                                icon: <FileText size={14} />,
-                                onClick: () => navigate(`/student/results/${row.attemptUuid}/review`),
-                            }] : []),
-                        ]}
-                    />
-                );
-            },
+            align: 'right',
+            width: 40,
+            render: () => <ChevronRight size={16} aria-hidden="true" style={{ color: 'var(--color-text-secondary)' }} />,
         },
     ];
 
@@ -166,17 +134,12 @@ export default function AttemptHistory() {
             {/* ── Header ── */}
             <div>
                 <div style={{ maxWidth: 1100, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <button onClick={() => navigate('/student/dashboard')} style={{ width: 36, height: 36, borderRadius: 10, border: '1.5px solid var(--color-border)', background: 'var(--color-bg-card)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--color-text-secondary)', flexShrink: 0 }}>
-                            <ArrowLeft size={16} />
-                        </button>
-                        <div>
-                            <h1 style={{ fontSize: 18, fontWeight: 700, color: 'var(--color-text-primary)' }}>My History</h1>
+                    <div>
+                            <h1 style={{ fontSize: 22, fontWeight: 800, color: 'var(--color-text-primary)', margin: 0 }}>History</h1>
                             <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 1 }}>
                                 {totalElements} total attempt{totalElements !== 1 ? 's' : ''}
                             </p>
                         </div>
-                    </div>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 12px', borderRadius: 20, background: 'var(--color-success-soft)', fontSize: 12, fontWeight: 700, color: 'var(--color-success)' }}>
                             <CheckCircle2 size={13} /> {passedCount} Passed
@@ -198,15 +161,14 @@ export default function AttemptHistory() {
                 {/* ── Filters ── */}
                 <div style={{ display: 'flex', gap: 10, marginBottom: 20, flexWrap: 'wrap', alignItems: 'center' }}>
                     {/* Search */}
-                    <div style={{ position: 'relative', flex: '1 1 220px' }}>
+                    <div style={{ position: 'relative', flex: '1 1 220px', maxWidth: 320 }}>
                         <Search size={15} style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-secondary)', pointerEvents: 'none' }} />
                         <input
                             value={search}
                             onChange={e => setSearch(e.target.value)}
-                            placeholder="Search by quiz name..."
-                            style={{ width: '100%', height: 40, paddingLeft: 34, paddingRight: 12, border: '1.5px solid var(--color-border)', borderRadius: 10, fontSize: 14, outline: 'none', background: 'var(--color-bg-card)', color: 'var(--color-text-primary)', transition: 'border-color 0.15s' }}
-                            onFocus={e => e.target.style.borderColor = 'var(--color-primary)'}
-                            onBlur={e => e.target.style.borderColor = 'var(--color-border)'}
+                            placeholder="Search by quiz name"
+                            aria-label="Search by quiz name"
+                            style={{ width: '100%', height: 36, paddingLeft: 34, paddingRight: 12, border: '2px solid var(--color-border)', borderRadius: 9999, fontSize: 13, background: 'var(--color-bg-card)', color: 'var(--color-text-primary)', transition: 'border-color 0.15s' }}
                         />
                     </div>
 
@@ -214,8 +176,8 @@ export default function AttemptHistory() {
                     <select
                         value={statusFilter}
                         onChange={e => setStatusFilter(e.target.value)}
-                        aria-label="Filter by status"
-                        style={{ height: 40, padding: '0 12px', border: '1.5px solid var(--color-border)', borderRadius: 10, fontSize: 14, outline: 'none', background: 'var(--color-bg-card)', color: 'var(--color-text-primary)', cursor: 'pointer', flex: '1 1 160px', minWidth: 140 }}
+                        aria-label="Filter by result"
+                        style={{ height: 36, padding: '0 12px', border: '2px solid var(--color-border)', borderRadius: 9999, fontSize: 13, background: 'var(--color-bg-card)', color: 'var(--color-text-primary)', cursor: 'pointer', flex: '0 0 auto' }}
                     >
                         {STATUS_OPTIONS.map(o => (
                             <option key={o.value} value={o.value}>{o.label}</option>
@@ -248,6 +210,7 @@ export default function AttemptHistory() {
                                 columns={columns}
                                 data={filteredAttempts}
                                 loading={isLoading}
+                                onRowClick={(row) => navigate(`/student/results/${row.attemptUuid}`)}
                             />
                         </div>
                         {/* Cards on phones */}
@@ -255,7 +218,7 @@ export default function AttemptHistory() {
                             {isLoading
                                 ? [1, 2, 3].map(i => <div key={i} className="skeleton" style={{ height: 112, borderRadius: 16 }} />)
                                 : filteredAttempts.map(row => (
-                                    <button
+                                    <button className="qm-tile"
                                         key={row.attemptUuid}
                                         onClick={() => navigate(`/student/results/${row.attemptUuid}`)}
                                         style={{ textAlign: 'left', width: '100%', background: 'var(--color-bg-card)', border: '2px solid var(--color-border)', borderRadius: 16, boxShadow: '3px 3px 0 var(--color-border)', padding: 14, cursor: 'pointer' }}

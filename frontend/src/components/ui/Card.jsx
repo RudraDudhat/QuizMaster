@@ -8,11 +8,13 @@ const paddingClasses = {
     lg: 'p-8',
 };
 
+// One elevation for every card (see "Box standard" in index.css). The
+// md / lg values are kept so existing callers keep working.
 const shadowClasses = {
-    none: '',
-    sm: 'shadow-[5px_5px_0_var(--color-border)]',
-    md: 'shadow-[6px_6px_0_var(--color-border)]',
-    lg: 'shadow-[7px_7px_0_var(--color-border)]',
+    none: 'shadow-none',
+    sm: '',
+    md: '',
+    lg: '',
 };
 
 /**
@@ -33,11 +35,15 @@ export default function Card({
     className = '',
 }) {
     const interactive = typeof onClick === 'function';
-    const Component = hover || interactive ? motion.div : 'div';
+    // Only a card that does something on click lifts on hover. A lifting
+    // card that cannot be clicked tells the user something false.
+    // (`hover` is kept in the signature for older callers but no longer used.)
+    void hover;
+    const Component = interactive ? motion.div : 'div';
     const motionProps =
-        hover || interactive
+        interactive
             ? {
-                whileHover: { y: -4, boxShadow: '7px 7px 0px var(--color-border)' },
+                whileHover: { y: -3 },
                 transition: { duration: 0.15 },
             }
             : {};
@@ -60,10 +66,10 @@ export default function Card({
     return (
         <Component
             className={`
-                bg-[var(--color-bg-card)] rounded-[20px] border-2 border-[var(--color-border)]
+                box-card bg-[var(--color-bg-card)]
                 ${paddingClasses[padding]}
                 ${shadowClasses[shadow]}
-                ${interactive ? 'cursor-pointer focus:outline-none' : ''}
+                ${interactive ? 'cursor-pointer qm-tile' : ''}
                 ${className}
             `}
             {...motionProps}

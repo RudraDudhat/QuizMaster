@@ -81,14 +81,14 @@ export default function ForgotPassword() {
             <div className="hidden md:flex md:w-[40%] bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-primary-hover)] flex-col items-center justify-center p-10 text-[var(--color-text-inverse)] relative overflow-hidden">
                 <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle, var(--color-text-inverse) 1px, transparent 1px)', backgroundSize: '20px 20px' }} />
                 <div className="relative z-10 text-center max-w-xs">
-                    <div className="w-16 h-16 rounded-2xl bg-[color:var(--color-text-inverse)]/20 backdrop-blur-sm flex items-center justify-center mx-auto mb-6">
+                    <div className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center mx-auto mb-6">
                         <BookOpen size={32} className="text-[var(--color-text-inverse)]" />
                     </div>
                     <h2 className="text-3xl font-bold mb-2">QuizMaster Pro</h2>
-                    <p className="text-[color:var(--color-text-inverse)]/80 mb-8">We'll help you get back in.</p>
+                    <p className="text-white/80 mb-8">We'll help you get back in.</p>
                     <div className="space-y-3 text-left">
                         {['Reset link sent instantly', 'Secure one-time token', 'Back to learning in minutes'].map((t) => (
-                            <div key={t} className="flex items-center gap-2.5 text-sm text-[color:var(--color-text-inverse)]/80">
+                            <div key={t} className="flex items-center gap-2.5 text-sm text-white/80">
                                 <CheckCircle2 size={16} className="text-[var(--color-success)] flex-shrink-0" />
                                 <span>{t}</span>
                             </div>

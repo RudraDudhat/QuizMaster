@@ -107,14 +107,14 @@ export default function Register() {
                 <SparkleIcon className="absolute top-8 left-8" color="var(--color-accent-yellow)" />
                 <SparkleIcon className="absolute bottom-10 right-10" color="var(--color-accent-yellow)" />
                 <div className="relative z-10 text-center max-w-xs">
-                    <div className="w-16 h-16 rounded-2xl border-2 border-[var(--color-text-inverse)] bg-[color:var(--color-text-inverse)]/20 flex items-center justify-center mx-auto mb-6">
+                    <div className="w-16 h-16 rounded-2xl border-2 border-[var(--color-text-inverse)] bg-white/20 flex items-center justify-center mx-auto mb-6">
                         <BookOpen size={32} className="text-[var(--color-text-inverse)]" />
                     </div>
                     <h2 className="text-3xl font-extrabold mb-2">Join QuizMaster</h2>
-                    <p className="text-[color:var(--color-text-inverse)]/80 mb-8">Create playful quizzes with real-time results.</p>
+                    <p className="text-white/80 mb-8">Create playful quizzes with real-time results.</p>
                     <div className="space-y-3 text-left">
                         {['Free to get started', '10 powerful question types', 'Real-time analytics and reports'].map((t) => (
-                            <div key={t} className="flex items-center gap-2.5 text-sm text-[color:var(--color-text-inverse)]/90">
+                            <div key={t} className="flex items-center gap-2.5 text-sm text-white/90">
                                 <CheckCircle2 size={16} className="text-[var(--color-accent-yellow)] flex-shrink-0" />
                                 <span>{t}</span>
                             </div>
@@ -170,7 +170,7 @@ export default function Register() {
                                         onClick={() => setShowPw((p) => !p)}
                                         aria-label={showPw ? 'Hide password' : 'Show password'}
                                         aria-pressed={showPw}
-                                        className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] p-0.5 -mr-0.5"
+                                        className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] p-0.5 -mr-0.5"
                                     >
                                         {showPw ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                                     </button>
@@ -193,7 +193,7 @@ export default function Register() {
                                     onClick={() => setShowConfirm((p) => !p)}
                                     aria-label={showConfirm ? 'Hide password' : 'Show password'}
                                     aria-pressed={showConfirm}
-                                    className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] p-0.5 -mr-0.5"
+                                    className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] p-0.5 -mr-0.5"
                                 >
                                     {showConfirm ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                                 </button>

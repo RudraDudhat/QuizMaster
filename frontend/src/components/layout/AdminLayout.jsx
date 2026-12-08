@@ -228,7 +228,7 @@ export default function AdminLayout({ children }) {
                     <div className="bg-[var(--color-bg-card)] border-b-2 border-[var(--color-border)] px-6 py-3">
                         <p className="text-sm text-[var(--color-text-muted)]">
                             <span className="text-[var(--color-text-muted)]">Admin</span>
-                            <span className="mx-2 text-[color:var(--color-text-muted)]/70">/</span>
+                            <span className="mx-2 text-[var(--color-text-muted)]">/</span>
                             <span className="font-semibold text-[var(--color-text-primary)]">{currentSection.label}</span>
                         </p>
                     </div>

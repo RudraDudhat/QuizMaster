@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import pressable from '../../../utils/pressable';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
@@ -297,7 +298,7 @@ export default function QuestionBank() {
                         Array.from({ length: 6 }).map((_, idx) => (
                             <div
                                 key={`question-row-skeleton-${idx}`}
-                                className="rounded-[26px] border-2 border-[var(--color-border)] bg-[var(--color-block-sky)] shadow-[6px_6px_0_var(--color-border)] p-4"
+                                className="box-card bg-[var(--color-block-sky)] p-4"
                             >
                                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-[minmax(220px,2.2fr)_0.9fr_0.7fr_1.2fr_0.9fr_1.2fr_0.9fr_0.7fr_0.4fr]">
                                     {Array.from({ length: 9 }).map((__, cellIdx) => (
@@ -317,16 +318,17 @@ export default function QuestionBank() {
                             return (
                                 <div
                                     key={qId}
-                                    className={`rounded-[26px] border-2 border-[var(--color-border)] bg-[var(--color-block-sky)] shadow-[6px_6px_0_var(--color-border)] p-3 sm:p-4 transition-colors ${
+                                    className={`box-card bg-[var(--color-block-sky)] p-3 sm:p-4 transition-colors ${
                                         isSelected ? 'bg-[var(--color-primary-light)] ring-2 ring-[var(--color-primary)]' : ''
-                                    }`}
+                                    } ${isSelectMode ? 'qm-row cursor-pointer' : ''}`}
                                     onTouchStart={(event) => startLongPress(q, event)}
                                     onTouchEnd={cancelLongPress}
                                     onTouchCancel={cancelLongPress}
-                                    onClick={(event) => {
+                                    {...(isSelectMode ? pressable((event) => {
+                                        // A click on a button inside the card belongs to that button.
                                         if (event?.target?.closest?.('button')) return;
-                                        if (isSelectMode) toggleSelectQuestion(q);
-                                    }}
+                                        toggleSelectQuestion(q);
+                                    }, `Select question: ${truncateText(q.questionText, 60)}`) : {})}
                                 >
                                     <div className="grid gap-2 items-center sm:gap-3 grid-cols-[minmax(0,1fr)_auto_auto] lg:grid-cols-[minmax(0,2.4fr)_0.8fr_0.7fr_0.5fr] xl:grid-cols-[minmax(220px,2.2fr)_0.9fr_0.7fr_0.4fr_1.2fr_0.9fr_1.2fr_0.9fr]">
                                         <div className="col-span-3 lg:col-span-1 w-full bg-[var(--color-block-white)] rounded-2xl px-2.5 py-2 sm:px-3">
@@ -357,7 +359,7 @@ export default function QuestionBank() {
 
                                         <div className="w-full bg-[var(--color-block-white)] rounded-2xl px-2.5 py-2 text-right flex flex-col items-end sm:px-3 sm:text-center sm:items-center">
                                             <Dropdown
-                                                trigger={<button className="p-1.5 rounded-full text-[var(--color-text-primary)] bg-[var(--color-block-white)] hover:bg-[var(--color-primary-light)] transition-colors"><MoreVertical size={16} /></button>}
+                                                trigger={<button className="p-1.5 rounded-full text-[var(--color-text-primary)] bg-[var(--color-block-white)] hover:bg-[var(--color-primary-soft)] transition-colors"><MoreVertical size={16} /></button>}
                                                 items={[
                                                     { label: 'View', icon: <Eye size={14} />, onClick: () => setModalState({ mode: 'view', question: q }) },
                                                     { label: 'Edit', icon: <Edit3 size={14} />, onClick: () => setModalState({ mode: 'edit', question: q }) },
@@ -401,7 +403,7 @@ export default function QuestionBank() {
                                                 <span className="text-[var(--color-text-muted)]">—</span>
                                             ) : quizzes.length === 1 ? (
                                                 <button onClick={() => navigate(`/admin/quizzes/${quizzes[0].quizUuid}/questions`)}
-                                                    className="text-xs px-2.5 py-1 rounded-full bg-[var(--color-primary-light)] text-[var(--color-primary)] font-medium hover:bg-[var(--color-bg-muted)] transition-colors truncate max-w-[140px]">
+                                                    className="text-xs px-2.5 py-1 rounded-full bg-[var(--color-primary-light)] text-[var(--color-primary)] font-medium hover:bg-[var(--color-primary-soft)] transition-colors truncate max-w-[140px]">
                                                     {quizzes[0].quizTitle}
                                                 </button>
                                             ) : (
@@ -414,7 +416,7 @@ export default function QuestionBank() {
                                                             {quizzes.map((qz) => (
                                                                 <button key={qz.quizUuid}
                                                                     onClick={() => navigate(`/admin/quizzes/${qz.quizUuid}/questions`)}
-                                                                    className="w-full text-left text-xs px-3 py-2 rounded-lg hover:bg-[var(--color-primary-light)] text-[var(--color-text-secondary)] hover:text-[var(--color-primary)] transition-colors truncate">
+                                                                    className="w-full text-left text-xs px-3 py-2 rounded-lg hover:bg-[var(--color-primary-soft)] text-[var(--color-text-secondary)] hover:text-[var(--color-primary)] transition-colors truncate">
                                                                     {qz.quizTitle}
                                                                 </button>
                                                             ))}
@@ -485,7 +487,7 @@ export default function QuestionBank() {
                                     <button key={qz.quizUuid}
                                         onClick={() => bulkAddMut.mutate({ quizUuid: qz.quizUuid, questionUuids: selectedQuestions })}
                                         disabled={bulkAddMut.isPending}
-                                        className="w-full text-left text-sm px-3 py-2.5 rounded-lg hover:bg-[var(--color-primary-light)] hover:text-[var(--color-text-primary)] transition-colors flex items-center justify-between gap-2 disabled:opacity-50">
+                                        className="w-full text-left text-sm px-3 py-2.5 rounded-lg hover:bg-[var(--color-primary-soft)] hover:text-[var(--color-text-primary)] transition-colors flex items-center justify-between gap-2 disabled:opacity-50">
                                         <span className="truncate">{qz.title}</span>
                                         <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold shrink-0 ${qz.status === 'DRAFT' ? 'bg-[var(--color-warning-soft)] text-[var(--color-warning)]' : 'bg-[var(--color-success-soft)] text-[var(--color-success)]'}`}>{qz.status}</span>
                                     </button>
@@ -765,7 +767,7 @@ function QuestionFormModal({ modalState, closeModal, createMut, updateMut, tags,
                                         Edit Anyway
                                     </button>
                                     <button type="button" onClick={() => { closeModal(); openDuplicate(modalState.question); }}
-                                        className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[var(--color-bg-card)] text-[var(--color-text-secondary)] border border-[var(--color-border-soft)] hover:bg-[var(--color-bg-muted)] transition-colors">
+                                        className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[var(--color-bg-card)] text-[var(--color-text-secondary)] border border-[var(--color-border-soft)] hover:bg-[var(--color-primary-soft)] transition-colors">
                                         Duplicate Instead
                                     </button>
                                 </div>
@@ -822,7 +824,7 @@ function QuestionFormModal({ modalState, closeModal, createMut, updateMut, tags,
                                 ) : null;
                             })}
                         </div>
-                        <select className="w-full h-10 rounded-lg border border-[var(--color-border-soft)] bg-[var(--color-bg-card)] pl-3 pr-10 text-sm text-[var(--color-text-primary)] appearance-none cursor-pointer transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-primary)]/20 focus:border-[var(--color-primary)]"
+                        <select className="w-full h-10 rounded-lg border border-[var(--color-border-soft)] bg-[var(--color-bg-card)] pl-3 pr-10 text-sm text-[var(--color-text-primary)] appearance-none cursor-pointer transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-soft)] focus:border-[var(--color-primary)]"
                             value="" onChange={(e) => {
                                 const v = e.target.value;
                                 if (v && !selectedTags?.includes(v)) setValue('tagUuids', [...(selectedTags || []), v]);
@@ -845,7 +847,7 @@ function QuestionFormModal({ modalState, closeModal, createMut, updateMut, tags,
                         <div>
                             <label className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1.5">Code Block</label>
                             <textarea rows={5} placeholder="// Paste your code snippet here"
-                                className="w-full rounded-lg border border-[var(--color-border-soft)] bg-[var(--color-bg-muted)] px-3 py-2.5 text-sm text-[var(--color-text-primary)] font-mono placeholder:text-[var(--color-text-muted)] resize-y transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-primary)]/20 focus:border-[var(--color-primary)]"
+                                className="w-full rounded-lg border border-[var(--color-border-soft)] bg-[var(--color-bg-muted)] px-3 py-2.5 text-sm text-[var(--color-text-primary)] font-mono placeholder:text-[var(--color-text-muted)] resize-y transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-soft)] focus:border-[var(--color-primary)]"
                                 {...register('codeSnippet')} />
                         </div>
                     )}
@@ -863,7 +865,7 @@ function QuestionFormModal({ modalState, closeModal, createMut, updateMut, tags,
                                             onChange={() => handleRadioCorrect(idx)}
                                             className="w-4 h-4 text-primary accent-primary cursor-pointer" />
                                         <input type="text" placeholder={`Option ${idx + 1}`}
-                                            className="flex-1 h-10 rounded-lg border border-[var(--color-border-soft)] bg-[var(--color-bg-card)] px-3 text-sm transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-primary)]/20 focus:border-[var(--color-primary)]"
+                                            className="flex-1 h-10 rounded-lg border border-[var(--color-border-soft)] bg-[var(--color-bg-card)] px-3 text-sm transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-soft)] focus:border-[var(--color-primary)]"
                                             {...register(`options.${idx}.optionText`, { required: 'Required' })} />
                                         <button type="button" disabled={optFields.length <= 2}
                                             onClick={() => removeOpt(idx)}
@@ -890,7 +892,7 @@ function QuestionFormModal({ modalState, closeModal, createMut, updateMut, tags,
                                             onChange={(e) => setValue(`options.${idx}.isCorrect`, e.target.checked)}
                                             className="w-4 h-4 text-primary accent-primary rounded cursor-pointer" />
                                         <input type="text" placeholder={`Option ${idx + 1}`}
-                                            className="flex-1 h-10 rounded-lg border border-[var(--color-border-soft)] bg-[var(--color-bg-card)] px-3 text-sm transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-primary)]/20 focus:border-[var(--color-primary)]"
+                                            className="flex-1 h-10 rounded-lg border border-[var(--color-border-soft)] bg-[var(--color-bg-card)] px-3 text-sm transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-soft)] focus:border-[var(--color-primary)]"
                                             {...register(`options.${idx}.optionText`, { required: 'Required' })} />
                                         <button type="button" disabled={optFields.length <= 2}
                                             onClick={() => removeOpt(idx)}
@@ -912,7 +914,7 @@ function QuestionFormModal({ modalState, closeModal, createMut, updateMut, tags,
                         {questionType === 'TRUE_FALSE' && (
                             <div className="flex gap-4">
                                 {['True', 'False'].map(val => (
-                                    <label key={val} className={`flex items-center gap-2.5 px-5 py-3 rounded-xl border-2 cursor-pointer transition-all duration-200 ${watch('trueFalseAnswer') === val ? 'border-primary bg-primary-light text-primary font-semibold' : 'border-gray-200 hover:border-gray-300'}`}>
+                                    <label key={val} className={`flex items-center gap-2.5 px-5 py-3 rounded-xl border-2 cursor-pointer transition-all duration-200 ${watch('trueFalseAnswer') === val ? 'border-primary bg-primary-light text-primary font-semibold' : 'border-gray-200 hover:border-[var(--color-primary)]'}`}>
                                         <input type="radio" value={val} {...register('trueFalseAnswer')}
                                             className="w-4 h-4 accent-primary" />
                                         {val}
@@ -947,11 +949,11 @@ function QuestionFormModal({ modalState, closeModal, createMut, updateMut, tags,
                                         </span>
                                         <GripVertical size={16} className="text-gray-300 flex-shrink-0" />
                                         <input type="text" placeholder={`Item ${idx + 1}`}
-                                            className="flex-1 h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                                            className="flex-1 h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-soft)] focus:border-primary"
                                             {...register(`options.${idx}.optionText`, { required: 'Required' })} />
                                         <button type="button" disabled={optFields.length <= 2}
                                             onClick={() => removeOpt(idx)}
-                                            className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
+                                            className="p-1.5 rounded-lg text-gray-400 hover:text-[var(--color-danger)] hover:bg-[var(--color-danger-soft)] disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
                                             <X size={16} />
                                         </button>
                                     </div>
@@ -994,13 +996,13 @@ function MatchPairsSection({ control, register }) {
             {fields.map((f, idx) => (
                 <div key={f.id} className="grid grid-cols-[1fr_1fr_40px] gap-2">
                     <input type="text" placeholder={`Term ${idx + 1}`}
-                        className="h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                        className="h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-soft)] focus:border-primary"
                         {...register(`matchPairs.${idx}.term`, { required: true })} />
                     <input type="text" placeholder={`Definition ${idx + 1}`}
-                        className="h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                        className="h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-soft)] focus:border-primary"
                         {...register(`matchPairs.${idx}.definition`, { required: true })} />
                     <button type="button" disabled={fields.length <= 2} onClick={() => remove(idx)}
-                        className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors self-center">
+                        className="p-1.5 rounded-lg text-gray-400 hover:text-[var(--color-danger)] hover:bg-[var(--color-danger-soft)] disabled:opacity-30 disabled:cursor-not-allowed transition-colors self-center">
                         <X size={16} />
                     </button>
                 </div>
@@ -1142,7 +1144,7 @@ function ViewQuestionModal({ modalState, closeModal, setModalState, navigate }) 
                             {q.usedInQuizzes.map(qz => (
                                 <button key={qz.quizUuid}
                                     onClick={() => { closeModal(); navigate(`/admin/quizzes/${qz.quizUuid}/questions`); }}
-                                    className="text-xs px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-600 font-medium hover:bg-indigo-100 transition-colors">
+                                    className="text-xs px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-600 font-medium hover:bg-[var(--color-primary-soft)] transition-colors">
                                     {qz.quizTitle}
                                 </button>
                             ))}
@@ -1214,11 +1216,11 @@ function ImportModal({ modalState, closeModal, importMut }) {
                 <div>
                     <h4 className="text-sm font-semibold text-gray-800 mb-2">Step 2 — Upload File</h4>
                     {!file ? (
-                        <div onClick={() => fileInputRef.current?.click()}
+                        <div {...pressable(() => fileInputRef.current?.click(), 'Choose a CSV file')}
                             onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
                             onDragLeave={() => setDragOver(false)}
                             onDrop={handleDrop}
-                            className={`flex flex-col items-center justify-center gap-3 py-10 px-6 rounded-xl border-2 border-dashed cursor-pointer transition-all duration-200 ${dragOver ? 'border-primary bg-primary-light' : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'}`}>
+                            className={`flex flex-col items-center justify-center gap-3 py-10 px-6 rounded-xl border-2 border-dashed cursor-pointer transition-all duration-200 ${dragOver ? 'border-primary bg-primary-light' : 'border-gray-200 hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]'}`}>
                             <Upload size={36} className="text-gray-300" />
                             <p className="text-sm font-medium text-gray-600">Drag & drop your CSV file here</p>
                             <p className="text-xs text-gray-400">or click to browse</p>
@@ -1234,7 +1236,7 @@ function ImportModal({ modalState, closeModal, importMut }) {
                                     <p className="text-xs text-gray-400">{(file.size / 1024).toFixed(1)} KB</p>
                                 </div>
                             </div>
-                            <button onClick={() => setFile(null)} className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors">
+                            <button onClick={() => setFile(null)} className="p-1.5 rounded-lg text-gray-400 hover:text-[var(--color-danger)] hover:bg-[var(--color-danger-soft)] transition-colors">
                                 <X size={16} />
                             </button>
                         </div>

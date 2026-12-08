@@ -110,12 +110,19 @@ async function getMyAttemptStats() {
 function withAttemptStats(quiz, stats) {
     if (!quiz) return quiz;
     const s = stats.get(quiz.uuid);
-    const used = s?.used ?? 0;
+    const used = quiz.attemptsUsed ?? s?.used ?? 0;
+    const remaining = quiz.attemptsRemaining
+        ?? (quiz.maxAttempts ? Math.max(0, quiz.maxAttempts - used) : null);
+    // quiz-service reports AVAILABLE for everyone; it does not know this
+    // student's attempt count, so the per-student status is decided here.
+    const quizStatus = remaining === 0 && (!quiz.quizStatus || quiz.quizStatus === 'AVAILABLE')
+        ? 'MAX_ATTEMPTS_REACHED'
+        : quiz.quizStatus;
     return {
         ...quiz,
-        attemptsUsed: quiz.attemptsUsed ?? used,
-        attemptsRemaining: quiz.attemptsRemaining
-            ?? (quiz.maxAttempts ? Math.max(0, quiz.maxAttempts - used) : null),
+        quizStatus,
+        attemptsUsed: used,
+        attemptsRemaining: remaining,
         studentBestPercentage: quiz.studentBestPercentage ?? s?.best ?? null,
         isPassed: quiz.isPassed ?? (s ? s.passed : null),
     };

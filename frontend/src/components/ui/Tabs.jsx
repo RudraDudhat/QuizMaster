@@ -86,7 +86,7 @@ export default function Tabs({
                                 )}
                                 {tab.label}
                                 {tab.count != null && (
-                                    <span className="text-xs bg-[color:var(--color-text-inverse)]/25 text-[var(--color-text-inverse)] px-1.5 py-0.5 rounded-full font-semibold">
+                                    <span className={`text-xs px-1.5 py-0.5 rounded-full font-semibold ${selected ? 'bg-white/25 text-[var(--color-text-inverse)]' : 'bg-[var(--color-bg-muted)] text-[var(--color-text-primary)]'}`}>
                                         {tab.count}
                                     </span>
                                 )}

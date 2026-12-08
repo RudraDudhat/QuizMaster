@@ -211,7 +211,7 @@ export default function QuizList() {
             render: (q) => (
                 <Dropdown
                     trigger={
-                        <button className="p-1.5 rounded-full border-2 border-[var(--color-border)] text-[var(--color-text-primary)] hover:bg-[var(--color-primary-light)] transition-colors">
+                        <button className="p-1.5 rounded-full border-2 border-[var(--color-border)] text-[var(--color-text-primary)] hover:bg-[var(--color-primary-soft)] transition-colors">
                             <MoreVertical size={16} />
                         </button>
                     }

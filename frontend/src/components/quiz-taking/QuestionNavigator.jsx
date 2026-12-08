@@ -32,7 +32,7 @@ const LEGEND = [
 // re-renders one button instead of all 100.
 const NavButton = memo(function NavButton({ idx, state, onSelect }) {
     return (
-        <button
+        <button className={state === 'current' ? undefined : 'qm-icon-btn'}
             onClick={() => onSelect(idx)}
             aria-label={`Question ${idx + 1}`}
             aria-current={state === 'current' ? 'true' : undefined}
@@ -54,7 +54,7 @@ function QuestionNavigator({ questions, answers, currentIndex, answeredCount, fl
         <div className="qt-navigator" style={{ width: 300, background: 'var(--color-bg-card)', borderLeft: '1px solid var(--color-border-soft)', overflowY: 'auto', padding: '20px', flexShrink: 0, boxShadow: '-4px 0 12px rgba(0,0,0,0.06)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
                 <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700 }}>Question Navigator</h3>
-                <button onClick={onClose} aria-label="Close navigator" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text-subtle)' }}>
+                <button className="qm-icon-btn rounded-full" onClick={onClose} aria-label="Close navigator" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text-subtle)' }}>
                     <X size={16} />
                 </button>
             </div>

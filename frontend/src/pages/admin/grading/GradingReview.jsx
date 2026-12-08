@@ -94,12 +94,12 @@ function EssayCard({ attemptUuid, q, onGraded }) {
                 </p>
                 {q.textAnswer ? (
                     <div
-                        className="rounded-xl border-2 border-[var(--color-border-soft)] bg-[var(--color-bg-muted)] px-4 py-3 whitespace-pre-wrap text-sm leading-relaxed text-[var(--color-text-primary)]"
+                        className="box-inset bg-[var(--color-bg-muted)] px-4 py-3 whitespace-pre-wrap text-sm leading-relaxed text-[var(--color-text-primary)]"
                     >
                         {q.textAnswer}
                     </div>
                 ) : (
-                    <div className="rounded-xl border-2 border-dashed border-[var(--color-border-soft)] bg-[var(--color-bg-muted)] px-4 py-6 text-center text-sm text-[var(--color-text-muted)] italic">
+                    <div className="box-inset bg-[var(--color-bg-muted)] px-4 py-6 text-center text-sm text-[var(--color-text-muted)] italic">
                         Student left this question blank.
                     </div>
                 )}

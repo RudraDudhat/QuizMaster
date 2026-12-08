@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import pressable from '../../../utils/pressable';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -132,8 +133,8 @@ export default function StudentList() {
 
                     return (
                         <div
-                            onClick={() => navigate(`/admin/students/${student?.uuid}`)}
-                            className="flex items-center gap-3 min-w-[170px] max-w-[250px] cursor-pointer"
+                            {...pressable(() => navigate(`/admin/students/${student?.uuid}`), `Open ${student?.fullName}`)}
+                            className="flex items-center gap-3 min-w-[170px] max-w-[250px] qm-link rounded-lg"
                         >
                             <Avatar name={student?.fullName} size="sm" />
                             <div className="min-w-0">
@@ -225,7 +226,7 @@ export default function StudentList() {
                             <Dropdown
                                 trigger={
                                     <button
-                                        className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[var(--color-border-soft)] bg-[var(--color-bg-card)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-muted)] hover:text-[var(--color-text-primary)] transition-colors shadow-sm"
+                                        className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[var(--color-border-soft)] bg-[var(--color-bg-card)] text-[var(--color-text-secondary)] hover:bg-[var(--color-primary-soft)] hover:text-[var(--color-text-primary)] transition-colors shadow-sm"
                                         aria-label="Actions"
                                         type="button"
                                     >
@@ -380,7 +381,7 @@ export default function StudentList() {
                                     key={student?.uuid}
                                     type="button"
                                     onClick={() => navigate(`/admin/students/${student?.uuid}`)}
-                                    className="w-full text-left rounded-2xl border-2 border-[var(--color-border)] bg-[var(--color-bg-card)] shadow-[3px_3px_0_var(--color-border)] p-3.5"
+                                    className="w-full text-left rounded-2xl border-2 border-[var(--color-border)] bg-[var(--color-bg-card)] shadow-[3px_3px_0_var(--color-border)] p-3.5 qm-tile"
                                 >
                                     <div className="flex items-center gap-3">
                                         <Avatar name={student?.fullName} size="sm" />

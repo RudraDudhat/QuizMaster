@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import pressable from '../../../utils/pressable';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -270,7 +271,7 @@ export default function GroupManagement() {
                     </Button>
                     <button
                         onClick={() => setSelectedGroup(null)}
-                        className="p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+                        className="p-2 rounded-lg text-gray-400 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-primary-soft)] transition-colors"
                         aria-label="Close"
                     >
                         <X size={18} />
@@ -345,7 +346,7 @@ export default function GroupManagement() {
                                                 <button
                                                     onClick={() => removeMemberMut.mutate(m.userUuid)}
                                                     disabled={removeMemberMut.isPending}
-                                                    className="w-8 h-8 rounded-lg flex items-center justify-center bg-red-50 text-red-600 hover:bg-red-100 transition-colors disabled:opacity-50"
+                                                    className="w-8 h-8 rounded-lg flex items-center justify-center bg-red-50 text-red-600 hover:bg-[var(--color-danger-soft)] transition-colors disabled:opacity-50"
                                                     title="Confirm remove"
                                                     aria-label="Confirm remove"
                                                 >
@@ -353,7 +354,7 @@ export default function GroupManagement() {
                                                 </button>
                                                 <button
                                                     onClick={() => setConfirmRemoveUserUuid(null)}
-                                                    className="w-8 h-8 rounded-lg flex items-center justify-center bg-gray-100 text-gray-600 hover:bg-gray-200 transition-colors"
+                                                    className="w-8 h-8 rounded-lg flex items-center justify-center bg-gray-100 text-gray-600 hover:bg-[var(--color-primary-soft)] transition-colors"
                                                     title="Cancel"
                                                     aria-label="Cancel"
                                                 >
@@ -363,7 +364,7 @@ export default function GroupManagement() {
                                         ) : (
                                             <button
                                                 onClick={() => setConfirmRemoveUserUuid(m.userUuid)}
-                                                className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                                                className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-[var(--color-danger)] hover:bg-[var(--color-danger-soft)] transition-colors"
                                                 title="Remove from group"
                                                 aria-label="Remove from group"
                                             >
@@ -456,10 +457,11 @@ export default function GroupManagement() {
                                     return (
                                         <div
                                             key={g.uuid}
-                                            onClick={() => openGroup(g)}
+                                            {...pressable(() => openGroup(g), `Open group ${g.name}`)}
+                                            aria-pressed={selected}
                                             className={`
-                                                group border rounded-xl p-4 bg-white cursor-pointer transition-all
-                                                ${selected ? 'border-primary bg-primary/5 shadow-sm' : 'border-gray-200 hover:shadow-md hover:-translate-y-0.5'}
+                                                group border-2 rounded-xl p-4 cursor-pointer
+                                                ${selected ? 'border-[var(--color-primary)] bg-[var(--color-primary-light)] shadow-[2px_2px_0_var(--color-primary)]' : 'border-[var(--color-border)] bg-[var(--color-bg-card)] shadow-[2px_2px_0_var(--color-border)] qm-tile'}
                                             `}
                                         >
                                             <div className="flex items-start justify-between gap-3">
@@ -475,7 +477,7 @@ export default function GroupManagement() {
                                                 >
                                                     <Dropdown
                                                         trigger={
-                                                            <button className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors">
+                                                            <button className="p-1.5 rounded-lg text-gray-400 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-primary-soft)] transition-colors">
                                                                 <MoreVertical size={16} />
                                                             </button>
                                                         }
@@ -682,7 +684,7 @@ export default function GroupManagement() {
                                             {isSelected ? (
                                                 <button
                                                     onClick={() => setSelectedStudents((prev) => prev.filter((x) => x.uuid !== s.uuid))}
-                                                    className="px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
+                                                    className="px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-[var(--color-success-soft)] transition-colors"
                                                 >
                                                     ✓ Selected
                                                 </button>
@@ -721,7 +723,7 @@ export default function GroupManagement() {
                                         <span className="text-xs font-semibold text-[var(--color-text-primary)]">{s.fullName}</span>
                                         <button
                                             onClick={() => setSelectedStudents((prev) => prev.filter((x) => x.uuid !== s.uuid))}
-                                            className="w-6 h-6 rounded-full flex items-center justify-center text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] hover:bg-[var(--color-block-white)] transition-colors"
+                                            className="w-6 h-6 rounded-full flex items-center justify-center text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-primary-soft)] transition-colors"
                                             aria-label="Remove"
                                         >
                                             <X size={14} />

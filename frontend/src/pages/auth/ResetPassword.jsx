@@ -1,8 +1,9 @@
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Wrench } from 'lucide-react';
 import Button from '../../components/common/Button';
 
 export default function ResetPassword() {
+    const navigate = useNavigate();
     return (
         <main
             id="main-content"
@@ -27,11 +28,9 @@ export default function ResetPassword() {
                     </Link>{' '}
                     flow.
                 </p>
-                <Link to="/login">
-                    <Button variant="outline" icon={<ArrowLeft size={16} />}>
+                <Button onClick={() => navigate("/login")} variant="outline" icon={<ArrowLeft size={16} />}>
                         Back to sign in
                     </Button>
-                </Link>
             </div>
         </main>
     );

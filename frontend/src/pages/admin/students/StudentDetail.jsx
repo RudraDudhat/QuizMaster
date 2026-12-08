@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import pressable from '../../../utils/pressable';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -153,8 +154,8 @@ export default function StudentDetail() {
                     if (attempt?.__skeleton) return <div className="skeleton h-4 w-52 rounded" />;
                     return (
                         <div
-                            onClick={() => navigate(`/admin/quizzes/${attempt?.quizUuid}/questions`)}
-                            className="cursor-pointer min-w-[220px]"
+                            {...pressable(() => navigate(`/admin/quizzes/${attempt?.quizUuid}/questions`), `Open quiz ${attempt?.quizTitle ?? ''}`)}
+                            className="qm-link rounded-lg min-w-[220px]"
                             title={attempt?.quizTitle}
                         >
                             <div className="font-semibold text-gray-900">
@@ -270,7 +271,7 @@ export default function StudentDetail() {
                             <Dropdown
                                 trigger={
                                     <button
-                                        className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 hover:text-gray-800 transition-colors shadow-sm"
+                                        className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-[var(--color-primary-soft)] hover:text-[var(--color-text-primary)] transition-colors shadow-sm"
                                         aria-label="Actions"
                                         type="button"
                                     >
@@ -337,7 +338,7 @@ export default function StudentDetail() {
                     <button
                         type="button"
                         onClick={() => navigate('/admin/students')}
-                        className="mt-0.5 inline-flex items-center justify-center w-10 h-10 rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 transition-colors shadow-sm"
+                        className="mt-0.5 inline-flex items-center justify-center w-10 h-10 rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-[var(--color-primary-soft)] transition-colors shadow-sm"
                         aria-label="Back"
                     >
                         <ArrowLeft size={18} />
@@ -374,7 +375,7 @@ export default function StudentDetail() {
                             {student?.isActive ? (
                                 <Button
                                     variant="outline"
-                                    className="border-red-200 text-red-600 hover:bg-red-50"
+                                    className="border-red-200 text-red-600 hover:bg-[var(--color-danger-soft)]"
                                     onClick={() => setSuspendModal({ open: true })}
                                     icon={<UserX size={16} />}
                                 >
@@ -443,7 +444,7 @@ export default function StudentDetail() {
 
                         <div className="lg:col-span-8">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                                <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm box-tile">
                                     <div className="flex items-start justify-between gap-3">
                                         <div>
                                             <div className="text-sm text-gray-500">Quiz attempts</div>
@@ -457,7 +458,7 @@ export default function StudentDetail() {
                                     </div>
                                 </div>
 
-                                <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                                <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm box-tile">
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0 flex-1">
                                             <div className="text-sm text-gray-500">Average score</div>
@@ -472,7 +473,7 @@ export default function StudentDetail() {
                                     </div>
                                 </div>
 
-                                <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                                <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm box-tile">
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0 flex-1">
                                             <div className="text-sm text-gray-500">Pass rate</div>
@@ -487,7 +488,7 @@ export default function StudentDetail() {
                                     </div>
                                 </div>
 
-                                <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                                <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm box-tile">
                                     <div className="flex items-start justify-between gap-3">
                                         <div>
                                             <div className="text-sm text-gray-500">XP &amp; Streak</div>

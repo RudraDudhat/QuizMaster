@@ -145,7 +145,7 @@ export default function Modal({
                                     type="button"
                                     onClick={onClose}
                                     aria-label="Close dialog"
-                                    className="p-1.5 rounded-full border-2 border-[var(--color-border)] text-[var(--color-text-primary)] hover:bg-[var(--color-primary-light)] transition-colors flex-shrink-0"
+                                    className="p-1.5 rounded-full border-2 border-[var(--color-border)] text-[var(--color-text-primary)] hover:bg-[var(--color-primary-soft)] transition-colors flex-shrink-0"
                                 >
                                     <X size={18} aria-hidden="true" />
                                 </button>

@@ -405,7 +405,7 @@ export default function QuizTaking() {
                             </div>
                         ) : null}
 
-                        <button
+                        <button className="qm-icon-btn"
                             onClick={() => setShowNavigator(p => !p)}
                             title="Question Navigator"
                             style={{ width: 36, height: 36, border: showNavigator ? '2px solid var(--color-primary)' : '1px solid var(--color-border-soft)', borderRadius: 8, background: showNavigator ? 'var(--color-primary-light)' : 'var(--color-bg-card)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: showNavigator ? 'var(--color-primary)' : 'var(--color-text-subtle)' }}
@@ -455,7 +455,7 @@ export default function QuizTaking() {
                                             onExpire={handleQuestionTimeUp}
                                         />
                                     ) : null}
-                                    <button
+                                    <button className="qm-icon-btn"
                                         onClick={toggleFlag}
                                         title={currentAns?.isFlagged ? 'Remove flag' : 'Flag for review'}
                                         style={{ width: 36, height: 36, borderRadius: 8, border: currentAns?.isFlagged ? '2px solid var(--color-warning)' : '1px solid var(--color-border-soft)', background: currentAns?.isFlagged ? 'var(--color-warning-soft)' : 'var(--color-bg-card)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, transition: 'all 0.15s' }}
@@ -463,7 +463,7 @@ export default function QuizTaking() {
                                         🚩
                                     </button>
                                     {currentQuestion?.hintText && (
-                                        <button
+                                        <button className="qm-icon-btn"
                                             onClick={openHint}
                                             style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 8, border: '1px solid var(--color-border-soft)', background: 'var(--color-bg-card)', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: 'var(--color-warning)', transition: 'all 0.15s' }}
                                         >
@@ -476,11 +476,11 @@ export default function QuizTaking() {
                             {/* Question text */}
                             {currentQuestion?.questionType === 'CODE_SNIPPET' ? (
                                 <div style={{ marginBottom: 24 }}>
-                                    <div style={{ fontSize: 18, fontWeight: 500, color: 'var(--color-text-primary)', lineHeight: 1.7, marginBottom: 16, padding: '20px 24px', background: 'var(--color-bg-card)', borderRadius: 14, border: '1px solid var(--color-border-soft)', boxShadow: 'var(--shadow-soft)' }}>
+                                    <div className="box-card" style={{ fontSize: 18, fontWeight: 500, color: 'var(--color-text-primary)', lineHeight: 1.7, marginBottom: 16, padding: '20px 24px', background: 'var(--color-bg-card)', borderRadius: 14, border: '1px solid var(--color-border-soft)', boxShadow: 'var(--shadow-soft)' }}>
                                         {currentQuestion.questionText}
                                     </div>
                                     {(currentQuestion.codeContent || currentQuestion.mediaUrl) && (
-                                        <div style={{ background: 'var(--color-code-bg)', borderRadius: 12, padding: '20px 24px', overflow: 'auto', border: '1px solid var(--color-code-border)' }}>
+                                        <div className="box-inset" style={{ background: 'var(--color-code-bg)', borderRadius: 12, padding: '20px 24px', overflow: 'auto', border: '1px solid var(--color-code-border)' }}>
                                             <pre style={{ color: 'var(--color-code-text)', fontFamily: '"Fira Code", monospace', fontSize: 14, lineHeight: 1.7, margin: 0, whiteSpace: 'pre-wrap' }}>
                                                 {currentQuestion.codeContent || currentQuestion.mediaUrl}
                                             </pre>
@@ -488,7 +488,7 @@ export default function QuizTaking() {
                                     )}
                                 </div>
                             ) : (
-                                <div style={{ fontSize: 18, fontWeight: 500, color: 'var(--color-text-primary)', lineHeight: 1.7, marginBottom: 24, padding: '20px 24px', background: 'var(--color-bg-card)', borderRadius: 14, border: '1px solid var(--color-border-soft)', boxShadow: 'var(--shadow-soft)' }}>
+                                <div className="box-card" style={{ fontSize: 18, fontWeight: 500, color: 'var(--color-text-primary)', lineHeight: 1.7, marginBottom: 24, padding: '20px 24px', background: 'var(--color-bg-card)', borderRadius: 14, border: '1px solid var(--color-border-soft)', boxShadow: 'var(--shadow-soft)' }}>
                                     {currentQuestion?.questionText}
                                     {currentQuestion?.mediaUrl && currentQuestion.questionType !== 'CODE_SNIPPET' && (
                                         <img src={currentQuestion.mediaUrl} alt="Question media" decoding="async" style={{ display: 'block', marginTop: 16, maxWidth: '100%', borderRadius: 10, border: '1px solid var(--color-border-soft)' }} />
@@ -498,19 +498,19 @@ export default function QuizTaking() {
 
                             {/* Hint panel */}
                             {showHint && currentQuestion?.hintText && (
-                                <div style={{ padding: '14px 18px', background: 'var(--color-warning-soft)', border: '1px solid var(--color-warning)', borderRadius: 12, marginBottom: 20, display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+                                <div className="box-status" style={{ padding: '14px 18px', background: 'var(--color-warning-soft)', border: '1px solid var(--color-warning)', borderRadius: 12, marginBottom: 20, display: 'flex', alignItems: 'flex-start', gap: 12 }}>
                                     <Lightbulb size={18} style={{ color: 'var(--color-warning)', flexShrink: 0, marginTop: 1 }} />
                                     <div style={{ flex: 1 }}>
                                         <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-warning)' }}>Hint: </span>
                                         <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>{currentQuestion.hintText}</span>
                                         <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginTop: 4 }}>(Using hint is recorded)</div>
                                     </div>
-                                    <button onClick={() => setShowHint(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-warning)', padding: 2 }}><X size={14} /></button>
+                                    <button className="qm-icon-btn rounded-full" onClick={() => setShowHint(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-warning)', padding: 2 }}><X size={14} /></button>
                                 </div>
                             )}
 
                             {/* Answer section */}
-                            <div style={{ background: 'var(--color-bg-card)', borderRadius: 14, padding: '20px 24px', border: '1px solid var(--color-border-soft)', marginBottom: 24, boxShadow: 'var(--shadow-soft)' }}>
+                            <div className="box-card" style={{ background: 'var(--color-bg-card)', borderRadius: 14, padding: '20px 24px', border: '1px solid var(--color-border-soft)', marginBottom: 24, boxShadow: 'var(--shadow-soft)' }}>
                                 <QuestionRenderer
                                     question={currentQuestion}
                                     ans={currentAns}
@@ -542,7 +542,7 @@ export default function QuizTaking() {
                                             empty: 'var(--color-border-soft)',
                                         }[state] ?? 'var(--color-border-soft)';
                                         return (
-                                            <button key={idx}
+                                            <button className="qm-icon-btn" key={idx}
                                                 onClick={() => goTo(idx)}
                                                 title={`Question ${idx + 1}`}
                                                 style={{ width: 10, height: 10, borderRadius: '50%', border: 'none', background: dotColor, cursor: 'pointer', padding: 0, transition: 'all 0.15s', transform: idx === currentIndex ? 'scale(1.4)' : 'scale(1)' }}
@@ -624,7 +624,7 @@ export default function QuizTaking() {
                     }
                 >
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                        <div style={{ border: '1px solid var(--color-border-soft)', borderRadius: 10, overflow: 'hidden' }}>
+                        <div className="box-tile" style={{ border: '1px solid var(--color-border-soft)', borderRadius: 10, overflow: 'hidden' }}>
                             {[
                                 { label: 'Total Questions', val: questions.length, color: 'var(--color-text-primary)' },
                                 { label: 'Answered',        val: answeredCount,     color: 'var(--color-success)' },
@@ -638,12 +638,12 @@ export default function QuizTaking() {
                             ))}
                         </div>
                         {unanswered > 0 && (
-                            <div style={{ padding: '12px 14px', background: 'var(--color-danger-soft)', border: '1px solid var(--color-danger)', borderRadius: 10, fontSize: 13, color: 'var(--color-danger)' }}>
+                            <div className="box-status" style={{ padding: '12px 14px', background: 'var(--color-danger-soft)', border: '1px solid var(--color-danger)', borderRadius: 10, fontSize: 13, color: 'var(--color-danger)' }}>
                                 ⚠️ You have <strong>{unanswered}</strong> unanswered question(s). They will receive 0 marks.
                             </div>
                         )}
                         {flaggedCount > 0 && (
-                            <div style={{ padding: '12px 14px', background: 'var(--color-warning-soft)', border: '1px solid var(--color-warning)', borderRadius: 10, fontSize: 13, color: 'var(--color-warning)' }}>
+                            <div className="box-status" style={{ padding: '12px 14px', background: 'var(--color-warning-soft)', border: '1px solid var(--color-warning)', borderRadius: 10, fontSize: 13, color: 'var(--color-warning)' }}>
                                 🚩 You have <strong>{flaggedCount}</strong> flagged question(s). Review them before submitting.
                             </div>
                         )}

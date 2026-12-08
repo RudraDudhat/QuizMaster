@@ -43,7 +43,7 @@ export default function Pagination({ currentPage, totalPages, onPageChange, tota
                     onClick={() => onPageChange(currentPage - 1)}
                     disabled={currentPage === 0}
                     aria-label="Previous page"
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-muted)] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors"
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-[var(--color-text-secondary)] hover:bg-[var(--color-primary-soft)] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors"
                 >
                     <ChevronLeft size={16} aria-hidden="true" />
                 </button>
@@ -66,7 +66,7 @@ export default function Pagination({ currentPage, totalPages, onPageChange, tota
                             className={`w-9 h-9 rounded-lg text-sm font-medium transition-colors ${
                                 page === currentPage
                                     ? 'bg-[var(--color-primary)] text-[var(--color-text-inverse)] shadow-sm'
-                                    : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-muted)]'
+                                    : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-primary-soft)]'
                             }`}
                         >
                             {page + 1}
@@ -78,7 +78,7 @@ export default function Pagination({ currentPage, totalPages, onPageChange, tota
                     onClick={() => onPageChange(currentPage + 1)}
                     disabled={currentPage === totalPages - 1}
                     aria-label="Next page"
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-muted)] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors"
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-[var(--color-text-secondary)] hover:bg-[var(--color-primary-soft)] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors"
                 >
                     <ChevronRight size={16} aria-hidden="true" />
                 </button>

@@ -119,7 +119,7 @@ export default function AdminDashboard() {
                     onClick={() => r.studentUuid && navigate(`/admin/students/${r.studentUuid}`)}
                     disabled={!r.studentUuid}
                     title={r.studentUuid ? 'Open student profile' : undefined}
-                    className={`flex items-center gap-2.5 text-left max-w-[220px] ${r.studentUuid ? 'cursor-pointer' : 'cursor-default'}`}
+                    className={`flex items-center gap-2.5 text-left max-w-[220px] ${r.studentUuid ? 'qm-link' : 'cursor-default'}`}
                 >
                     <Avatar name={r.studentName} size="sm" />
                     <span className="min-w-0">

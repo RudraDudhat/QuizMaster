@@ -45,9 +45,9 @@ const QuestionCard = memo(function QuestionCard({ q, index, expanded, onToggle }
     const correctUuids = q.correctOptionUuids ?? [];
 
     return (
-        <div style={{ background: 'var(--color-bg-card)', borderRadius: 14, border: `1.5px solid ${cardBorderColor}`, boxShadow: 'var(--shadow-sm)', overflow: 'hidden', transition: 'box-shadow 0.2s' }}>
+        <div className="box-status" style={{ background: 'var(--color-bg-card)', borderRadius: 14, border: `1.5px solid ${cardBorderColor}`, boxShadow: 'var(--shadow-sm)', overflow: 'hidden', transition: 'box-shadow 0.2s' }}>
             {/* Header */}
-            <button
+            <button className="qm-row"
                 onClick={() => onToggle(q.questionUuid)}
                 style={{ width: '100%', display: 'flex', alignItems: 'flex-start', gap: 14, padding: '16px 18px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
             >
@@ -114,7 +114,7 @@ const QuestionCard = memo(function QuestionCard({ q, index, expanded, onToggle }
                                     {q.codeLanguage}
                                 </div>
                             )}
-                            <div style={{ background: 'var(--color-code-bg)', borderRadius: q.codeLanguage ? '0 12px 12px 12px' : 12, padding: '20px 24px', overflow: 'auto', border: '1px solid var(--color-border-muted)' }}>
+                            <div className="box-inset" style={{ background: 'var(--color-code-bg)', borderRadius: q.codeLanguage ? '0 12px 12px 12px' : 12, padding: '20px 24px', overflow: 'auto', border: '1px solid var(--color-border-muted)' }}>
                                 <pre style={{ color: 'var(--color-code-text)', fontFamily: '"Fira Code", "Cascadia Code", monospace', fontSize: 14, lineHeight: 1.7, margin: 0, whiteSpace: 'pre-wrap' }}>
                                     {q.codeContent}
                                 </pre>
@@ -141,7 +141,7 @@ const QuestionCard = memo(function QuestionCard({ q, index, expanded, onToggle }
                                 else if (isSelected) { optBg = 'var(--color-danger-soft)'; optBorder = 'var(--color-danger)'; }
 
                                 return (
-                                    <div key={opt.uuid} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 14px', borderRadius: 10, background: optBg, border: `1.5px solid ${optBorder}` }}>
+                                    <div className="box-status" key={opt.uuid} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 14px', borderRadius: 10, background: optBg, border: `1.5px solid ${optBorder}` }}>
                                         <div style={{ flexShrink: 0, marginTop: 2 }}>
                                             {isOptCorrect
                                                 ? <CheckCircle2 size={16} style={{ color: 'var(--color-success)' }} />
@@ -169,7 +169,7 @@ const QuestionCard = memo(function QuestionCard({ q, index, expanded, onToggle }
                     {q.textAnswer && (
                         <div style={{ marginBottom: 16 }}>
                             <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>Your Answer</div>
-                            <div style={{ padding: '12px 14px', background: 'var(--color-bg-soft)', border: '1.5px solid var(--color-border-muted)', borderRadius: 10, fontSize: 14, color: 'var(--color-text-primary)', lineHeight: 1.6 }}>
+                            <div className="box-inset" style={{ padding: '12px 14px', background: 'var(--color-bg-soft)', border: '1.5px solid var(--color-border-muted)', borderRadius: 10, fontSize: 14, color: 'var(--color-text-primary)', lineHeight: 1.6 }}>
                                 {q.textAnswer}
                             </div>
                         </div>
@@ -184,7 +184,7 @@ const QuestionCard = memo(function QuestionCard({ q, index, expanded, onToggle }
 
                     {/* Essay note */}
                     {isEssay && (
-                        <div style={{ padding: '10px 14px', background: 'var(--color-info-soft)', border: '1.5px solid var(--color-info)', borderRadius: 10, fontSize: 13, color: 'var(--color-info)', marginBottom: 16, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                        <div className="box-status" style={{ padding: '10px 14px', background: 'var(--color-info-soft)', border: '1.5px solid var(--color-info)', borderRadius: 10, fontSize: 13, color: 'var(--color-info)', marginBottom: 16, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                             <PenLine size={15} style={{ flexShrink: 0, marginTop: 1 }} />
                             <span>✍️ Essay questions are manually graded. Your marks will be updated by your instructor.</span>
                         </div>
@@ -204,7 +204,7 @@ const QuestionCard = memo(function QuestionCard({ q, index, expanded, onToggle }
                                             const correctOrder = correctUuids.indexOf(id);
                                             const match = studentOrder === correctOrder;
                                             return (
-                                                <div key={id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px', borderRadius: 8, background: match ? 'var(--color-success-soft)' : 'var(--color-danger-soft)', border: `1px solid ${match ? 'var(--color-success)' : 'var(--color-danger)'}`, marginBottom: 6, fontSize: 13, color: match ? 'var(--color-success)' : 'var(--color-danger)' }}>
+                                                <div className="box-status" key={id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px', borderRadius: 8, background: match ? 'var(--color-success-soft)' : 'var(--color-danger-soft)', border: `1px solid ${match ? 'var(--color-success)' : 'var(--color-danger)'}`, marginBottom: 6, fontSize: 13, color: match ? 'var(--color-success)' : 'var(--color-danger)' }}>
                                                     <span style={{ fontWeight: 700, fontSize: 11, width: 18, textAlign: 'center' }}>{i + 1}.</span>
                                                     {opt?.optionText || id}
                                                 </div>
@@ -231,9 +231,9 @@ const QuestionCard = memo(function QuestionCard({ q, index, expanded, onToggle }
                                 const isMatch = studentMatch?.matchPairVal === correctMatch?.matchPairVal;
                                 return (
                                     <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 6 }}>
-                                        <div style={{ padding: '7px 10px', borderRadius: 8, background: 'var(--color-bg-soft)', border: '1px solid var(--color-border-muted)', fontSize: 13 }}>{opt.matchPairKey || opt.optionText}</div>
-                                        <div style={{ padding: '7px 10px', borderRadius: 8, background: isMatch ? 'var(--color-success-soft)' : 'var(--color-danger-soft)', border: `1px solid ${isMatch ? 'var(--color-success)' : 'var(--color-danger)'}`, fontSize: 13, color: isMatch ? 'var(--color-success)' : 'var(--color-danger)' }}>{studentMatch?.matchPairVal || '—'}</div>
-                                        <div style={{ padding: '7px 10px', borderRadius: 8, background: 'var(--color-success-soft)', border: '1px solid var(--color-success)', fontSize: 13, color: 'var(--color-success)' }}>{correctMatch?.matchPairVal || '—'}</div>
+                                        <div className="box-inset" style={{ padding: '7px 10px', borderRadius: 8, background: 'var(--color-bg-soft)', border: '1px solid var(--color-border-muted)', fontSize: 13 }}>{opt.matchPairKey || opt.optionText}</div>
+                                        <div className="box-status" style={{ padding: '7px 10px', borderRadius: 8, background: isMatch ? 'var(--color-success-soft)' : 'var(--color-danger-soft)', border: `1px solid ${isMatch ? 'var(--color-success)' : 'var(--color-danger)'}`, fontSize: 13, color: isMatch ? 'var(--color-success)' : 'var(--color-danger)' }}>{studentMatch?.matchPairVal || '—'}</div>
+                                        <div className="box-status" style={{ padding: '7px 10px', borderRadius: 8, background: 'var(--color-success-soft)', border: '1px solid var(--color-success)', fontSize: 13, color: 'var(--color-success)' }}>{correctMatch?.matchPairVal || '—'}</div>
                                     </div>
                                 );
                             })}
@@ -244,7 +244,7 @@ const QuestionCard = memo(function QuestionCard({ q, index, expanded, onToggle }
                     {q.explanation && (
                         <div style={{ marginTop: 8 }}>
                             <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>💡 Explanation</div>
-                            <div style={{ padding: '12px 16px', background: 'var(--color-info-soft)', border: '1px solid var(--color-info)', borderLeft: '3px solid var(--color-info)', borderRadius: '0 10px 10px 0', fontSize: 14, color: 'var(--color-info)', lineHeight: 1.7 }}>
+                            <div className="box-status" style={{ padding: '12px 16px', background: 'var(--color-info-soft)', border: '1px solid var(--color-info)', borderLeft: '3px solid var(--color-info)', borderRadius: '0 10px 10px 0', fontSize: 14, color: 'var(--color-info)', lineHeight: 1.7 }}>
                                 {q.explanation}
                             </div>
                         </div>
@@ -321,7 +321,7 @@ export default function AttemptReview() {
     if (isError) {
         return (
             <div style={{ minHeight: '100vh', background: 'var(--color-bg-page)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-                <div style={{ background: 'var(--color-bg-card)', borderRadius: 20, border: '1px solid var(--color-border)', padding: '40px 32px', maxWidth: 420, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, boxShadow: 'var(--shadow-md)' }}>
+                <div className="box-card" style={{ background: 'var(--color-bg-card)', borderRadius: 20, border: '1px solid var(--color-border)', padding: '40px 32px', maxWidth: 420, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, boxShadow: 'var(--shadow-md)' }}>
                     <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'var(--color-danger-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         <Lock size={28} style={{ color: 'var(--color-danger)' }} />
                     </div>
@@ -350,24 +350,13 @@ export default function AttemptReview() {
             <div>
                 <div style={{ maxWidth: 860, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <button onClick={() => navigate(`/student/results/${attemptUuid}`)} style={{ width: 36, height: 36, borderRadius: 10, border: '1.5px solid var(--color-border)', background: 'var(--color-bg-card)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--color-text-secondary)', flexShrink: 0 }}>
+                        <button className="qm-icon-btn" onClick={() => navigate(`/student/results/${attemptUuid}`)} style={{ width: 36, height: 36, borderRadius: 10, border: '1.5px solid var(--color-border)', background: 'var(--color-bg-card)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--color-text-secondary)', flexShrink: 0 }}>
                             <ArrowLeft size={16} />
                         </button>
                         <div>
                             <h1 style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-text-primary)' }}>Answer Review</h1>
                             <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 1 }}>{review?.quizTitle}</p>
                         </div>
-                    </div>
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                        {[
-                            { color: 'var(--color-success)', bg: 'var(--color-success-soft)', label: 'Correct', val: correctCount },
-                            { color: 'var(--color-danger)', bg: 'var(--color-danger-soft)', label: 'Wrong', val: wrongCount },
-                            { color: 'var(--color-text-secondary)', bg: 'var(--color-bg-muted)', label: 'Skipped', val: skippedCount },
-                        ].map(({ color, bg, label, val }) => (
-                            <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 11px', borderRadius: 20, background: bg, fontSize: 12, fontWeight: 700, color }}>
-                                {val} {label}
-                            </div>
-                        ))}
                     </div>
                 </div>
             </div>
@@ -379,9 +368,9 @@ export default function AttemptReview() {
                     <Tabs
                         tabs={[
                             { key: 'all', label: 'All', count: questions.length },
-                            { key: 'correct', label: '✅ Correct', count: correctCount },
-                            { key: 'wrong', label: '❌ Wrong', count: wrongCount },
-                            { key: 'skipped', label: '⏭️ Skipped', count: skippedCount },
+                            { key: 'correct', label: 'Correct', count: correctCount },
+                            { key: 'wrong', label: 'Wrong', count: wrongCount },
+                            { key: 'skipped', label: 'Skipped', count: skippedCount },
                         ]}
                         activeTab={filter}
                         onChange={handleFilterChange}
@@ -391,7 +380,7 @@ export default function AttemptReview() {
 
                 {/* ── Question Cards ── */}
                 {filteredQuestions.length === 0 ? (
-                    <div style={{ background: 'var(--color-bg-card)', borderRadius: 16, border: '1px solid var(--color-border)' }}>
+                    <div className="box-card" style={{ background: 'var(--color-bg-card)', borderRadius: 16, border: '1px solid var(--color-border)' }}>
                         <EmptyState
                             icon={emptyConfig[filter].icon}
                             title={emptyConfig[filter].title}

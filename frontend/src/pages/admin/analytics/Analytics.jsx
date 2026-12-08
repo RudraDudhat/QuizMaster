@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import pressable from '../../../utils/pressable';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -133,7 +134,7 @@ function SectionHead({ title, subtitle, action }) {
 // ─── Shimmer rows ─────────────────────────────────────────
 function ShimmerRows({ cols, rows = 5 }) {
     return Array.from({ length: rows }).map((_, i) => (
-        <tr key={i} style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
+        <tr key={i} style={{ borderBottom: '1px solid var(--color-border-soft)' }}>
             {Array.from({ length: cols }).map((__, j) => (
                 <td key={j} style={{ padding: '12px 16px' }}>
                     <div className="skeleton" style={{ height: 14, width: `${55 + (j * 13) % 40}%`, borderRadius: 6 }} />
@@ -152,9 +153,7 @@ const TH = ({ children }) => (
 
 // ─── Table row ────────────────────────────────────────────
 const TR = ({ children }) => (
-    <tr style={{ borderBottom: '1px solid var(--color-border-subtle)' }}
-        onMouseEnter={e => e.currentTarget.style.background = 'var(--color-bg-hover)'}
-        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
+    <tr className="transition-colors hover:bg-[var(--color-bg-hover)]" style={{ borderBottom: '1px solid var(--color-border-soft)' }}>
         {children}
     </tr>
 );
@@ -411,7 +410,7 @@ export default function Analytics() {
                                             <TR key={quiz.quizUuid ?? i}>
                                                 <TD style={{ color: 'var(--color-text-secondary)', fontWeight: 600 }}>{i + 1}</TD>
                                                 <TD>
-                                                    <button onClick={() => { setSelectedQuizUuid(quiz.quizUuid); setActiveTab('quizzes'); }}
+                                                    <button className="qm-link" onClick={() => { setSelectedQuizUuid(quiz.quizUuid); setActiveTab('quizzes'); }}
                                                         style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-primary)', fontWeight: 600, fontSize: 13, padding: 0 }}>
                                                         {truncateText(quiz.title, 35)}
                                                     </button>
@@ -437,7 +436,7 @@ export default function Analytics() {
                             title="Recent Attempts"
                             subtitle="Latest 10 submissions across all quizzes"
                             action={
-                                <button onClick={() => setActiveTab('quizzes')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-primary)', fontWeight: 600, fontSize: 13, display: 'flex', alignItems: 'center', gap: 2 }}>
+                                <button className="qm-link" onClick={() => setActiveTab('quizzes')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-primary)', fontWeight: 600, fontSize: 13, display: 'flex', alignItems: 'center', gap: 2 }}>
                                     View all <ChevronRight size={14} />
                                 </button>
                             }
@@ -454,7 +453,7 @@ export default function Analytics() {
                                         {(overview?.recentAttempts ?? []).map((a, i) => (
                                             <TR key={a.attemptUuid ?? i}>
                                                 <TD>
-                                                    <button
+                                                    <button className="qm-link"
                                                         onClick={() => a.studentUuid && navigate(`/admin/students/${a.studentUuid}`)}
                                                         disabled={!a.studentUuid}
                                                         title={a.studentUuid ? 'Open student profile' : undefined}
@@ -520,17 +519,17 @@ export default function Analytics() {
                                 onBlur={e  => e.target.style.borderColor = 'var(--color-border)'}
                             />
                         </div>
-                        <div style={{ maxHeight: 240, overflowY: 'auto', border: '1px solid var(--color-border)', borderRadius: 10, background: 'var(--color-bg-muted)' }}>
+                        <div className="box-tile" style={{ maxHeight: 240, overflowY: 'auto', border: '1px solid var(--color-border)', borderRadius: 10, background: 'var(--color-bg-muted)' }}>
                             {filteredQuizList.length === 0 ? (
                                 <div style={{ padding: 24, textAlign: 'center', color: 'var(--color-text-secondary)', fontSize: 13 }}>No quizzes found</div>
                             ) : filteredQuizList.map((quiz, i) => {
                                 const isSel = selectedQuizUuid === quiz.quizUuid;
                                 return (
                                     <div key={quiz.quizUuid}
-                                        onClick={() => { setSelectedQuizUuid(quiz.quizUuid); setAttemptsPage(0); }}
+                                        {...pressable(() => { setSelectedQuizUuid(quiz.quizUuid); setAttemptsPage(0); }, `Analyze ${quiz.title}`)}
+                                        aria-pressed={isSel}
+                                        className={isSel ? undefined : 'qm-row'}
                                         style={{ display: 'flex', flexWrap: 'wrap', rowGap: 6, alignItems: 'center', justifyContent: 'space-between', padding: '11px 16px', cursor: 'pointer', borderBottom: i < filteredQuizList.length - 1 ? '1px solid var(--color-border)' : 'none', background: isSel ? 'var(--color-primary-light)' : 'transparent', borderLeft: isSel ? '3px solid var(--color-primary)' : '3px solid transparent', transition: 'all 0.15s' }}
-                                        onMouseEnter={e => { if (!isSel) e.currentTarget.style.background = 'var(--color-bg-muted-2)'; }}
-                                        onMouseLeave={e => { if (!isSel) e.currentTarget.style.background = 'transparent'; }}
                                     >
                                         <div style={{ fontWeight: 600, fontSize: 13, color: isSel ? 'var(--color-primary)' : 'var(--color-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: '1 1 150px', minWidth: 0 }}>{quiz.title}</div>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
@@ -658,7 +657,7 @@ export default function Analytics() {
                                                     {attempts.map((a, i) => (
                                                         <TR key={a.attemptUuid ?? i}>
                                                             <TD>
-                                                                <button onClick={() => a.studentUuid && navigate(`/admin/students/${a.studentUuid}`)} style={{ background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', padding: 0 }}>
+                                                                <button className="qm-link" onClick={() => a.studentUuid && navigate(`/admin/students/${a.studentUuid}`)} style={{ background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', padding: 0 }}>
                                                                     <div style={{ fontWeight: 600, color: 'var(--color-text-primary)', fontSize: 13 }}>{a.studentName}</div>
                                                                     <div title={a.studentEmail} style={{ fontSize: 11, color: 'var(--color-text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 220 }}>{a.studentEmail}</div>
                                                                 </button>
@@ -766,7 +765,7 @@ export default function Analytics() {
                                             {students.map((s, i) => (
                                                 <TR key={s.studentUuid ?? i}>
                                                     <TD>
-                                                        <button onClick={() => s.studentUuid && navigate(`/admin/students/${s.studentUuid}`)} style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10, padding: 0 }}>
+                                                        <button className="qm-link" onClick={() => s.studentUuid && navigate(`/admin/students/${s.studentUuid}`)} style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10, padding: 0 }}>
                                                             <Avatar name={s.fullName} size="sm" />
                                                             <div style={{ textAlign: 'left' }}>
                                                                 <div style={{ fontWeight: 600, color: 'var(--color-text-primary)', fontSize: 13 }}>{s.fullName}</div>

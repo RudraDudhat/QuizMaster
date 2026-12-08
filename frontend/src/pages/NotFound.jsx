@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Home, SearchX } from 'lucide-react';
 import useAuthStore from '../store/authStore';
 import { ROLES } from '../utils/constants';
@@ -39,11 +39,9 @@ export default function NotFound() {
                     <Button variant="outline" icon={<ArrowLeft size={16} />} onClick={() => navigate(-1)}>
                         Go back
                     </Button>
-                    <Link to={homePath}>
-                        <Button icon={<Home size={16} />} fullWidth>
+                    <Button onClick={() => navigate(homePath)} icon={<Home size={16} />} fullWidth>
                             Take me home
                         </Button>
-                    </Link>
                 </div>
             </div>
         </main>

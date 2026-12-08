@@ -4,7 +4,7 @@ export default function EmptyState({ icon, title, description, action }) {
     return (
         <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
             {icon && (
-                <div className="text-[color:var(--color-text-muted)]/60 mb-4">
+                <div className="text-[var(--color-text-muted)] mb-4">
                     <span className="text-5xl">{icon}</span>
                 </div>
             )}

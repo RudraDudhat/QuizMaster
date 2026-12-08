@@ -40,7 +40,7 @@ function Toggle({ checked, onChange, label, description }) {
                 <div className="absolute top-[3px] left-[3px] w-4 h-4 rounded-full bg-white shadow-sm transition-transform duration-200 peer-checked:translate-x-[18px]" />
             </div>
             <div>
-                <span className="text-sm font-medium text-gray-700 group-hover:text-gray-900 transition-colors">
+                <span className="text-sm font-medium text-gray-700 group-hover:text-[var(--color-text-primary)] transition-colors">
                     {label}
                 </span>
                 {description && (
@@ -56,7 +56,7 @@ function Toggle({ checked, onChange, label, description }) {
 function SectionHeading({ icon: Icon, title, subtitle }) {
     return (
         <div className="flex items-center gap-3 mb-5 pb-3 border-b border-gray-100">
-            <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-[var(--color-primary-light)] flex items-center justify-center flex-shrink-0">
                 <Icon size={18} className="text-primary" />
             </div>
             <div>
@@ -367,7 +367,7 @@ export default function EditQuiz() {
                 <div className="flex items-center gap-3">
                     <button
                         onClick={() => navigate('/admin/quizzes')}
-                        className="p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+                        className="p-2 rounded-lg text-gray-400 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-primary-soft)] transition-colors"
                     >
                         <ArrowLeft size={20} />
                     </button>
@@ -518,7 +518,7 @@ export default function EditQuiz() {
                                         <button
                                             type="button"
                                             onClick={() => setShowNewCategory(true)}
-                                            className="mt-2 text-xs font-medium text-primary hover:text-primary-hover transition-colors flex items-center gap-1"
+                                            className="mt-2 text-xs font-medium text-primary hover:text-[var(--color-primary-hover)] transition-colors flex items-center gap-1"
                                         >
                                             <Plus size={12} /> Create new category
                                         </button>
@@ -562,7 +562,7 @@ export default function EditQuiz() {
                                         <button
                                             type="button"
                                             onClick={() => navigate('/admin/settings')}
-                                            className="underline underline-offset-2 text-primary hover:text-primary-hover font-medium"
+                                            className="underline underline-offset-2 text-primary hover:text-[var(--color-primary-hover)] font-medium"
                                         >
                                             Settings → Categories
                                         </button>
@@ -583,7 +583,7 @@ export default function EditQuiz() {
                                                 setGroupDropdownOpen(false);
                                             }}
                                             className={`w-full min-h-[40px] border rounded-lg px-3 py-2 flex items-center justify-between gap-2 bg-white text-left
-                                                ${tagDropdownOpen ? 'ring-1 ring-secondary border-secondary' : 'border-gray-300 hover:border-gray-400'}
+                                                ${tagDropdownOpen ? 'ring-1 ring-secondary border-secondary' : 'border-gray-300 hover:border-[var(--color-primary)]'}
                                             `}
                                         >
                                             <div className="flex flex-wrap gap-1.5 flex-1">
@@ -598,7 +598,7 @@ export default function EditQuiz() {
                                                         return (
                                                             <span
                                                                 key={id}
-                                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-secondary/10 text-secondary border border-secondary/30"
+                                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--color-bg-muted)] text-secondary border border-[var(--color-border-soft)]"
                                                             >
                                                                 {tag.name}
                                                                 <span
@@ -616,7 +616,7 @@ export default function EditQuiz() {
                                                                             toggleTag(id);
                                                                         }
                                                                     }}
-                                                                    className="ml-0.5 text-secondary/70 hover:text-secondary cursor-pointer"
+                                                                    className="ml-0.5 rounded-full text-[var(--color-text-secondary)] hover:text-[var(--color-danger)] transition-colors"
                                                                 >
                                                                     <X size={10} />
                                                                 </span>
@@ -627,7 +627,7 @@ export default function EditQuiz() {
                                             </div>
                                             <div className="flex items-center gap-2 flex-shrink-0">
                                                 {selectedTagUuids.length > 0 && (
-                                                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-secondary/10 text-secondary font-medium">
+                                                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--color-bg-muted)] text-secondary font-medium">
                                                         {selectedTagUuids.length} selected
                                                     </span>
                                                 )}
@@ -671,7 +671,7 @@ export default function EditQuiz() {
                                                                     key={tag.uuid}
                                                                     type="button"
                                                                     onClick={() => toggleTag(tag.uuid)}
-                                                                    className="w-full px-3 py-2 flex items-center justify-between gap-2 text-xs hover:bg-gray-50"
+                                                                    className="w-full px-3 py-2 flex items-center justify-between gap-2 text-xs hover:bg-[var(--color-primary-soft)]"
                                                                 >
                                                                     <div className="flex items-center gap-2">
                                                                         <input
@@ -696,7 +696,7 @@ export default function EditQuiz() {
                                                             type="button"
                                                             onClick={() => handleCreateTag(tagSearch)}
                                                             disabled={createTagMut.isPending}
-                                                            className="m-2 mt-0 px-3 py-2 flex items-center gap-2 text-xs rounded-md border border-dashed border-secondary/40 text-secondary hover:bg-secondary/5 disabled:opacity-60 disabled:cursor-not-allowed"
+                                                            className="m-2 mt-0 px-3 py-2 flex items-center gap-2 text-xs rounded-md border border-dashed border-[var(--color-border-soft)] text-secondary hover:bg-[var(--color-primary-soft)] disabled:opacity-60 disabled:cursor-not-allowed"
                                                         >
                                                             <Tag size={14} />
                                                             <span>
@@ -720,7 +720,7 @@ export default function EditQuiz() {
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setSelectedTagUuids([])}
-                                                                className="text-[11px] text-gray-500 hover:text-gray-700"
+                                                                className="text-[11px] text-gray-500 hover:text-[var(--color-text-primary)]"
                                                             >
                                                                 Clear all
                                                             </button>
@@ -752,13 +752,13 @@ export default function EditQuiz() {
                                                     return (
                                                         <span
                                                             key={id}
-                                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-secondary/10 text-secondary border border-secondary/30"
+                                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--color-bg-muted)] text-secondary border border-[var(--color-border-soft)]"
                                                         >
                                                             {tag.name}
                                                             <button
                                                                 type="button"
                                                                 onClick={() => toggleTag(id)}
-                                                                className="ml-0.5 text-secondary/70 hover:text-secondary"
+                                                                className="ml-0.5 rounded-full text-[var(--color-text-secondary)] hover:text-[var(--color-danger)] transition-colors"
                                                             >
                                                                 <X size={10} />
                                                             </button>
@@ -769,7 +769,7 @@ export default function EditQuiz() {
                                                     <button
                                                         type="button"
                                                         onClick={() => setTagSummaryExpanded(true)}
-                                                        className="text-[11px] px-2 py-0.5 rounded-full bg-secondary/5 text-secondary border border-secondary/20"
+                                                        className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--color-bg-muted)] text-secondary border border-[var(--color-border-soft)] hover:bg-[var(--color-primary-soft)] transition-colors"
                                                     >
                                                         +{selectedTagUuids.length - 4} more
                                                     </button>
@@ -783,7 +783,7 @@ export default function EditQuiz() {
                                     <button
                                         type="button"
                                         onClick={() => navigate('/admin/settings')}
-                                        className="underline underline-offset-2 text-primary hover:text-primary-hover font-medium"
+                                        className="underline underline-offset-2 text-primary hover:text-[var(--color-primary-hover)] font-medium"
                                     >
                                         Settings → Tags
                                     </button>
@@ -906,7 +906,7 @@ export default function EditQuiz() {
                                                 setTagDropdownOpen(false);
                                             }}
                                             className={`w-full min-h-[40px] border rounded-lg px-3 py-2 flex items-center justify-between gap-2 bg-white text-left
-                                                ${groupDropdownOpen ? 'ring-1 ring-primary border-primary' : 'border-gray-300 hover:border-gray-400'}
+                                                ${groupDropdownOpen ? 'ring-1 ring-primary border-primary' : 'border-gray-300 hover:border-[var(--color-primary)]'}
                                             `}
                                         >
                                             <div className="flex flex-wrap gap-1.5 flex-1">
@@ -921,7 +921,7 @@ export default function EditQuiz() {
                                                         return (
                                                             <span
                                                                 key={id}
-                                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-primary/10 text-primary border border-primary/30"
+                                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--color-primary-light)] text-primary border border-[var(--color-primary)]"
                                                             >
                                                                 {group.name}
                                                                 <span
@@ -943,7 +943,7 @@ export default function EditQuiz() {
                                                                             );
                                                                         }
                                                                     }}
-                                                                    className="ml-0.5 text-primary/80 hover:text-primary cursor-pointer"
+                                                                    className="ml-0.5 rounded-full text-[var(--color-text-secondary)] hover:text-[var(--color-danger)] transition-colors"
                                                                 >
                                                                     <X size={10} />
                                                                 </span>
@@ -954,7 +954,7 @@ export default function EditQuiz() {
                                             </div>
                                             <div className="flex items-center gap-2 flex-shrink-0">
                                                 {selectedGroupUuids.length > 0 && (
-                                                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
+                                                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--color-primary-light)] text-primary font-medium">
                                                         {selectedGroupUuids.length} selected
                                                     </span>
                                                 )}
@@ -997,7 +997,7 @@ export default function EditQuiz() {
                                                             <button
                                                                 type="button"
                                                                 onClick={() => navigate('/admin/groups')}
-                                                                className="text-primary hover:text-primary-hover underline underline-offset-2"
+                                                                className="text-primary hover:text-[var(--color-primary-hover)] underline underline-offset-2"
                                                             >
                                                                 Create a group →
                                                             </button>
@@ -1020,7 +1020,7 @@ export default function EditQuiz() {
                                                                                 : [...prev, group.uuid]
                                                                         );
                                                                     }}
-                                                                    className="w-full px-3 py-2 flex items-center justify-between gap-2 text-xs hover:bg-gray-50"
+                                                                    className="w-full px-3 py-2 flex items-center justify-between gap-2 text-xs hover:bg-[var(--color-primary-soft)]"
                                                                 >
                                                                     <div className="flex items-center gap-2">
                                                                         <input
@@ -1057,7 +1057,7 @@ export default function EditQuiz() {
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setSelectedGroupUuids([])}
-                                                                className="text-[11px] text-gray-500 hover:text-gray-700"
+                                                                className="text-[11px] text-gray-500 hover:text-[var(--color-text-primary)]"
                                                             >
                                                                 Clear all
                                                             </button>
@@ -1091,7 +1091,7 @@ export default function EditQuiz() {
                                                     return (
                                                         <span
                                                             key={id}
-                                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-primary/10 text-primary border border-primary/30"
+                                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--color-primary-light)] text-primary border border-[var(--color-primary)]"
                                                         >
                                                             {group.name}
                                                             <span
@@ -1111,7 +1111,7 @@ export default function EditQuiz() {
                                                                         );
                                                                     }
                                                                 }}
-                                                                className="ml-0.5 text-primary/80 hover:text-primary cursor-pointer"
+                                                                className="ml-0.5 rounded-full text-[var(--color-text-secondary)] hover:text-[var(--color-danger)] transition-colors"
                                                             >
                                                                 <X size={10} />
                                                             </span>
@@ -1122,7 +1122,7 @@ export default function EditQuiz() {
                                                     <button
                                                         type="button"
                                                         onClick={() => setGroupSummaryExpanded(true)}
-                                                        className="text-[11px] text-primary hover:text-primary-hover underline underline-offset-2"
+                                                        className="text-[11px] text-primary hover:text-[var(--color-primary-hover)] underline underline-offset-2"
                                                     >
                                                         View all
                                                     </button>

@@ -172,7 +172,7 @@ export default function QuizQuestionManager() {
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div className="flex items-center gap-3">
                     <button onClick={goBack}
-                        className="p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors">
+                        className="p-2 rounded-xl text-gray-400 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-primary-soft)] transition-colors">
                         <ArrowLeft size={20} />
                     </button>
                     <div>
@@ -221,7 +221,7 @@ export default function QuizQuestionManager() {
                                     onDragOver={(e) => handleDragOver(e, idx)}
                                     onDragEnd={handleDragEnd}
                                     className={`group flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 px-4 py-3 rounded-xl border-2 transition-all duration-150 cursor-grab active:cursor-grabbing
-                                        ${dragOverIndex === idx ? 'border-primary border-dashed bg-primary-light/50' : 'border-gray-100 hover:border-gray-200 bg-white hover:bg-gray-50/50'}
+                                        ${dragOverIndex === idx ? 'border-[var(--color-primary)] border-dashed bg-[var(--color-primary-light)]' : 'box-tile bg-[var(--color-bg-card)] hover:bg-[var(--color-primary-soft)]'}
                                         ${draggingIdx === idx ? 'opacity-40' : ''}
                                     `}
                                 >
@@ -265,7 +265,7 @@ export default function QuizQuestionManager() {
                                         </span>
                                         {/* Remove */}
                                         <button onClick={() => setRemoveModal({ open: true, questionUuid: q.questionUuid, questionText: q.questionText })}
-                                            className="p-1.5 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-all duration-150">
+                                            className="p-1.5 rounded-lg text-gray-300 hover:text-[var(--color-danger)] hover:bg-[var(--color-danger-soft)] opacity-0 group-hover:opacity-100 transition-all duration-150">
                                             <X size={16} />
                                         </button>
                                     </div>
@@ -313,7 +313,7 @@ export default function QuizQuestionManager() {
                                 const isLinked = linkedQuestions.some(lq => lq.questionUuid === qUuid);
                                 return (
                                     <div key={qUuid ?? q.id ?? `bank-q-${questionBankPage}-${idx}`}
-                                        className="flex items-center gap-3 px-4 py-3 rounded-xl border border-gray-100 hover:border-gray-200 bg-white hover:bg-gray-50/50 transition-all duration-150">
+                                        className="box-tile flex items-center gap-3 px-4 py-3 bg-[var(--color-bg-card)] hover:bg-[var(--color-primary-soft)] transition-all duration-150">
                                         <div className="flex-1 min-w-0">
                                             <p className="text-sm font-semibold text-gray-900 truncate">
                                                 {truncateText(q.questionText, 55)}
@@ -521,7 +521,7 @@ function AddQuestionModal({ addModal, setAddModal, addMut, linkedCount, serverEr
                         <p className="text-xs text-[var(--color-text-muted)] mt-0.5">Uncheck to exclude from random pool selection</p>
                     </div>
                     <button type="button" onClick={() => setValue('isInPool', !isInPool)}
-                        className={`relative w-11 h-6 rounded-full transition-colors duration-200 ${isInPool ? 'bg-primary' : 'bg-gray-300'}`}>
+                        className={`relative w-11 h-6 rounded-full transition-colors duration-200 ${isInPool ? 'bg-primary' : 'bg-gray-300'} hover:ring-2 hover:ring-[var(--color-primary-soft)]`}>
                         <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200 ${isInPool ? 'translate-x-5' : 'translate-x-0'}`} />
                     </button>
                 </div>

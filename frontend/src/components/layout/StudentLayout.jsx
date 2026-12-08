@@ -134,7 +134,7 @@ export default function StudentLayout({ children }) {
                             type="button"
                             onClick={() => navigate(to)}
                             aria-current={active ? 'page' : undefined}
-                            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${active ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-secondary)]'}`}
+                            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${active ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'}`}
                         >
                             <span className={`flex items-center justify-center w-12 h-7 rounded-full ${active ? 'bg-[var(--color-primary-light)]' : ''}`}>
                                 <Icon size={18} aria-hidden="true" />

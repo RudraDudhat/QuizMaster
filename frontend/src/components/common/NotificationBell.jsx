@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import pressable from '../../utils/pressable';
 import { useNavigate } from 'react-router-dom';
 import {
     Bell, BookOpen, Clock, CheckCircle, MessageSquare,
@@ -148,6 +149,7 @@ export default function NotificationBell() {
             {/* ── Bell Button ── */}
             <button
                 onClick={toggleOpen}
+                className="qm-icon-btn"
                 style={{
                     ...styles.bellBtn,
                     background: open ? 'var(--color-primary-light)' : 'transparent',
@@ -193,6 +195,7 @@ export default function NotificationBell() {
                                 <button
                                     onClick={() => markAllRead()}
                                     disabled={markingAll}
+                                    className="qm-link"
                                     style={styles.ghostBtn}
                                 >
                                     {markingAll
@@ -200,11 +203,11 @@ export default function NotificationBell() {
                                         : 'Mark all read'}
                                 </button>
                             )}
-                            <button onClick={refresh} style={styles.iconBtn} aria-label="Refresh">
+                            <button onClick={refresh} className="qm-icon-btn" style={styles.iconBtn} aria-label="Refresh">
                                 <RefreshCw size={16} />
                             </button>
                             {isMobile && (
-                                <button onClick={() => setOpen(false)} style={styles.iconBtn} aria-label="Close">
+                                <button onClick={() => setOpen(false)} className="qm-icon-btn" style={styles.iconBtn} aria-label="Close">
                                     <X size={18} />
                                 </button>
                             )}
@@ -239,13 +242,13 @@ export default function NotificationBell() {
                                 return (
                                     <div
                                         key={notif.uuid}
-                                        onClick={() => handleRowClick(notif)}
+                                        {...pressable(() => handleRowClick(notif))}
                                         style={{
                                             ...styles.notifRow,
                                             background: notif.isRead ? 'transparent' : 'var(--color-primary-light)',
                                             cursor: notif.actionUrl ? 'pointer' : 'default',
                                         }}
-                                        className="notif-row"
+                                        className="notif-row qm-row"
                                     >
                                         {/* Icon */}
                                         <div
@@ -310,6 +313,7 @@ export default function NotificationBell() {
                                 {hasMore ? (
                                     <button
                                         onClick={() => { navigate(viewAllPath); setOpen(false); }}
+                                        className="qm-link"
                                         style={styles.viewAllBtn}
                                     >
                                         View all {totalElements} notifications
@@ -343,9 +347,6 @@ export default function NotificationBell() {
                 @keyframes panelSlideDownMobile {
                     from { opacity: 0; transform: translateY(-100%); }
                     to   { opacity: 1; transform: translateY(0); }
-                }
-                .notif-row:hover {
-                    background: var(--color-bg-page) !important;
                 }
                 #notification-dropdown::-webkit-scrollbar {
                     width: 4px;

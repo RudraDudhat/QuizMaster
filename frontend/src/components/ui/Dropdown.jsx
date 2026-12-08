@@ -134,7 +134,7 @@ export default function Dropdown({ trigger, items = [], align = 'right' }) {
                         exit={{ opacity: 0, y: 4, scale: 0.95 }}
                         transition={{ duration: 0.15, ease: 'easeOut' }}
                         style={{ position: 'fixed', zIndex: 'var(--z-dropdown, 1000)', visibility: pos ? 'visible' : 'hidden', ...(pos ?? { top: 0, left: 0 }) }}
-                        className="w-52 bg-[var(--color-bg-card)] rounded-xl border border-[color:var(--color-border)]/20 shadow-lg py-1.5 max-h-72 overflow-y-auto overscroll-contain"
+                        className="w-52 bg-[var(--color-bg-card)] rounded-xl border border-[var(--color-border-subtle)] shadow-lg py-1.5 max-h-72 overflow-y-auto overscroll-contain"
                         onClick={(e) => e.stopPropagation()}
                     >
                         {items.map((item, idx) => {
@@ -144,7 +144,7 @@ export default function Dropdown({ trigger, items = [], align = 'right' }) {
                                         key={`d-${idx}`}
                                         role="separator"
                                         aria-orientation="horizontal"
-                                        className="my-1.5 border-t border-[color:var(--color-border)]/10"
+                                        className="my-1.5 border-t border-[var(--color-border-subtle)]"
                                     />
                                 );
                             }
@@ -161,7 +161,7 @@ export default function Dropdown({ trigger, items = [], align = 'right' }) {
                                     }}
                                     className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${item.danger
                                         ? 'text-[var(--color-danger)] hover:bg-[var(--color-danger-soft)]'
-                                        : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-soft)] hover:text-[var(--color-text-primary)]'
+                                        : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-primary-soft)] hover:text-[var(--color-text-primary)]'
                                         }`}
                                 >
                                     {item.icon && (

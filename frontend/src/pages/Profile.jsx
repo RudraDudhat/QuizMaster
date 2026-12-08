@@ -64,7 +64,7 @@ function StatTile({ icon: Icon, label, value, tone = 'primary' }) {
     const t = toneMap[tone] ?? toneMap.primary;
     return (
         <div
-            className="rounded-2xl border-2 border-[var(--color-border)] shadow-[3px_3px_0_var(--color-border)] p-4 flex items-center gap-3"
+            className="box-card p-4 flex items-center gap-3"
             style={{ background: t.bg }}
         >
             <div
@@ -374,7 +374,7 @@ export default function Profile() {
                                 onClick={() => setShowPw((p) => !p)}
                                 aria-label={showPw ? 'Hide password' : 'Show password'}
                                 aria-pressed={showPw}
-                                className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] p-0.5 -mr-0.5"
+                                className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] p-0.5 -mr-0.5"
                             >
                                 {showPw ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                             </button>
@@ -393,7 +393,7 @@ export default function Profile() {
                                 onClick={() => setShowNewPw((p) => !p)}
                                 aria-label={showNewPw ? 'Hide password' : 'Show password'}
                                 aria-pressed={showNewPw}
-                                className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] p-0.5 -mr-0.5"
+                                className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] p-0.5 -mr-0.5"
                             >
                                 {showNewPw ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                             </button>

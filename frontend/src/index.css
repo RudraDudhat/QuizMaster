@@ -171,10 +171,10 @@ a {
     outline: none;
 }
 
+/* !important so an inline `outline: none` can never hide the keyboard ring. */
 :focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--color-primary) !important;
     outline-offset: 2px;
-    border-radius: 4px;
 }
 
 /* Buttons / pills already have rounded-full visuals — match the offset. */
@@ -182,6 +182,120 @@ button:focus-visible,
 a:focus-visible,
 [role="button"]:focus-visible {
     outline-offset: 3px;
+}
+
+/* ═══ Interaction standard ═══════════════════════════════════════════
+   One rule set for every page, so the same kind of element behaves the
+   same everywhere:
+
+   Element                     Hover                          Focus (keyboard)
+   ──────────────────────────  ─────────────────────────────  ────────────────
+   <Button>                    lift + shadow (Button.jsx)     ring
+   .qm-icon-btn  icon button   tinted background, primary     ring
+   .qm-link      text link     primary colour + underline     ring
+   .qm-row       list/table    tinted background              ring
+   .qm-tile      card/tile     lift + stronger shadow         ring
+   selected tab / current page no change                      ring
+   text field / select         —                              primary border + offset shadow
+
+   Everything clickable gets a pointer cursor; anything disabled gets
+   not-allowed and no hover. A clickable element that is not a <button>
+   or <a> must use pressable() from utils/pressable.js so the keyboard
+   can reach it. */
+
+:where(button, [role="button"], [role="tab"], [role="menuitem"], a[href], select, summary, label[for], input[type="checkbox"], input[type="radio"]):not(:disabled):not([aria-disabled="true"]) {
+    cursor: pointer;
+}
+
+:where(button, select, input, textarea):disabled,
+[aria-disabled="true"] {
+    cursor: not-allowed;
+}
+
+/* Fields show focus through their border, the same as <Input> and <Select>,
+   including fields styled inline. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus,
+select:focus,
+textarea:focus {
+    outline: none !important;
+    border-color: var(--color-primary) !important;
+    box-shadow: 2px 2px 0 var(--color-primary) !important;
+}
+
+[aria-invalid="true"]:focus {
+    border-color: var(--color-danger) !important;
+    box-shadow: 2px 2px 0 var(--color-danger) !important;
+}
+
+.qm-icon-btn {
+    transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+.qm-icon-btn:hover:not(:disabled) {
+    background-color: var(--color-primary-soft) !important;
+    border-color: var(--color-primary) !important;
+    color: var(--color-primary) !important;
+}
+
+.qm-link {
+    transition: color var(--transition-fast);
+}
+.qm-link:hover:not(:disabled) {
+    color: var(--color-primary) !important;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.qm-row {
+    transition: background-color var(--transition-fast);
+}
+.qm-row:hover:not(:disabled) {
+    background-color: var(--color-primary-soft) !important;
+}
+
+/* ═══ Box standard ══════════════════════════════════════════════════
+   Every bordered box is one of four levels. The classes win over inline
+   styles on purpose, so a page cannot drift into its own border weight,
+   corner radius or shadow.
+
+   Level         Use for                                       Border            Corners  Shadow
+   ────────────  ────────────────────────────────────────────  ────────────────  ───────  ─────────
+   .box-card     page sections, standalone stat boxes, cards   2px ink           20px     5px ink
+   .box-tile     items inside a card, rows, small boxes        2px ink           12px     2px ink
+   .box-status   correct / wrong / selected / info boxes       2px status colour 12px     none
+   .box-inset    read-only text inside a tile (code, answer)   none, tinted bg   12px     none
+
+   <Card> renders .box-card. */
+.box-card {
+    border: 2px solid var(--color-border) !important;
+    border-radius: 20px !important;
+    box-shadow: 5px 5px 0 var(--color-border) !important;
+}
+.box-tile {
+    border: 2px solid var(--color-border) !important;
+    border-radius: 12px !important;
+    box-shadow: 2px 2px 0 var(--color-border) !important;
+}
+.box-status {
+    border-width: 2px !important;
+    border-style: solid !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+}
+.box-inset {
+    border: none !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+}
+/* Clickable boxes lift by one step of shadow on hover. */
+.box-card.qm-tile:hover:not(:disabled) { box-shadow: 7px 7px 0 var(--color-border) !important; }
+.box-tile.qm-tile:hover:not(:disabled) { box-shadow: 4px 4px 0 var(--color-border) !important; }
+
+.qm-tile {
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+.qm-tile:hover:not(:disabled) {
+    transform: translateY(-3px);
+    box-shadow: 5px 5px 0 var(--color-border) !important;
 }
 
 /* ─── Scrollbar styling ──────────────────────────── */
