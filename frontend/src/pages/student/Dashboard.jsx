@@ -188,6 +188,11 @@ export default function StudentDashboard() {
                             <div key={i} className="skeleton" style={{ height: 64, borderRadius: 12 }} />
                         ))}
                     </div>
+                ) : dashboard?.groupsError ? (
+                    <div role="alert" style={{ padding: '16px', borderRadius: 12, border: '2px solid var(--color-danger)', background: 'var(--color-bg-card)', textAlign: 'center' }}>
+                        <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-danger)', margin: '0 0 4px' }}>Couldn't load your groups</p>
+                        <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', margin: 0 }}>{dashboard.groupsError}</p>
+                    </div>
                 ) : (dashboard?.myGroups ?? []).length === 0 ? (
                     <div style={{
                         padding: '20px 16px',

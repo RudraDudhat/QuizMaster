@@ -28,14 +28,23 @@ function SidebarContent({ collapsed, user, location: loc, onNavigate }) {
     return (
         <>
             {!collapsed && (
-                <div className="px-4 py-5 border-b-2 border-[var(--color-border)]">
-                    <div className="flex items-center gap-3">
+                <div className="px-3 py-3 border-b-2 border-[var(--color-border)]">
+                    {/* The admin's own block opens their profile and lights up while on it. */}
+                    <NavLink
+                        to="/admin/profile"
+                        onClick={onNavigate}
+                        title="Open my profile"
+                        aria-current={loc.pathname.startsWith('/admin/profile') ? 'page' : undefined}
+                        className={`flex items-center gap-3 px-2.5 py-2.5 rounded-2xl transition-colors duration-150 ${loc.pathname.startsWith('/admin/profile')
+                            ? 'bg-[var(--color-primary-light)]'
+                            : 'hover:bg-[var(--color-primary-soft)]'}`}
+                    >
                         <Avatar src={user?.profilePictureUrl || undefined} name={user?.fullName} size="sm" />
                         <div className="min-w-0">
                             <p className="text-sm font-extrabold text-[var(--color-text-primary)] truncate">{user?.fullName}</p>
                             <Badge variant="info" size="sm">{user?.role}</Badge>
                         </div>
-                    </div>
+                    </NavLink>
                 </div>
             )}
             <nav className="flex-1 px-3 py-3 space-y-1" aria-label="Admin navigation">
@@ -113,14 +122,19 @@ export default function AdminLayout({ children }) {
                     >
                         <Menu size={20} />
                     </button>
-                    <div className="flex items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={() => navigate('/admin/dashboard')}
+                        aria-label="QuizMaster Pro — go to dashboard"
+                        className="flex items-center gap-2 rounded-full p-1 -m-1 hover:opacity-90 transition-opacity cursor-pointer"
+                    >
                         <div className="w-9 h-9 bg-[var(--color-primary)] rounded-xl border-2 border-[var(--color-border)] flex items-center justify-center shadow-[2px_2px_0_var(--color-border)]">
                             <span className="text-[var(--color-text-inverse)] text-sm font-extrabold">Q</span>
                         </div>
                         <span className="text-lg font-extrabold text-[var(--color-text-primary)] hidden sm:block">
                             QuizMaster <span className="text-[var(--color-primary)]">Pro</span>
                         </span>
-                    </div>
+                    </button>
                 </div>
 
                 <div className="flex items-center gap-2">

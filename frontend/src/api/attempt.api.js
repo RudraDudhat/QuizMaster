@@ -76,6 +76,10 @@ export const getStudentDashboard = async () => {
             currentStreak: profile.streakDays ?? profile.currentStreak ?? 0,
             xpPoints: profile.xpPoints ?? 0,
             myGroups: (groups ?? []).map((g) => ({ ...g, groupUuid: g.groupUuid ?? g.uuid })),
+            // A failed groups call must not look like "you are in no groups".
+            groupsError: groupsRes.status === 'rejected'
+                ? `${groupsRes.reason?.response?.status ?? 'network error'}: ${groupsRes.reason?.response?.data?.message ?? groupsRes.reason?.message ?? 'request failed'}`
+                : null,
             upcomingQuizzes: (upcoming ?? []).slice(0, 3),
         },
     };
