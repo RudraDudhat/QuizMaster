@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import Spinner from '../components/common/Spinner';
 import ErrorBoundary from '../components/common/ErrorBoundary';
 import { ROLES } from '../utils/constants';
+import { loginRedirectState, peekLandingPath } from '../utils/returnPath';
 
 // Layouts — lazy, so the admin shell is never downloaded by students
 // (and vice versa), and neither is downloaded on the public pages.
@@ -57,21 +58,18 @@ function FullscreenSpinner() {
 
 function PublicRoute({ children }) {
     const { isAuthenticated, user } = useAuthStore();
-    if (isAuthenticated) {
-        const role = user?.role;
-        if (role === ROLES.ADMIN || role === ROLES.SUPER_ADMIN) {
-            return <Navigate to="/admin/dashboard" replace />;
-        }
-        if (role === ROLES.STUDENT) {
-            return <Navigate to="/student/dashboard" replace />;
-        }
+    const location = useLocation();
+    if (isAuthenticated && user?.role) {
+        // Back to the page they were on before the session ended, else the dashboard.
+        return <Navigate to={peekLandingPath(user.role, user.email, location.state?.from)} replace />;
     }
     return children;
 }
 
 function AdminRoute() {
     const { isAuthenticated, user } = useAuthStore();
-    if (!isAuthenticated) return <Navigate to="/login" replace />;
+    const location = useLocation();
+    if (!isAuthenticated) return <Navigate to="/login" replace state={loginRedirectState(location)} />;
     if (user?.role === ROLES.STUDENT) return <Navigate to="/student/dashboard" replace />;
     return (
         <AdminLayout>
@@ -86,7 +84,8 @@ function AdminRoute() {
 
 function StudentRoute() {
     const { isAuthenticated, user } = useAuthStore();
-    if (!isAuthenticated) return <Navigate to="/login" replace />;
+    const location = useLocation();
+    if (!isAuthenticated) return <Navigate to="/login" replace state={loginRedirectState(location)} />;
     if (user?.role === ROLES.ADMIN || user?.role === ROLES.SUPER_ADMIN) {
         return <Navigate to="/admin/dashboard" replace />;
     }
@@ -104,7 +103,8 @@ function StudentRoute() {
 // Auth-only guard — no layout wrapper (full-screen quiz taking)
 function QuizRoute() {
     const { isAuthenticated } = useAuthStore();
-    if (!isAuthenticated) return <Navigate to="/login" replace />;
+    const location = useLocation();
+    if (!isAuthenticated) return <Navigate to="/login" replace state={loginRedirectState(location)} />;
     return (
         <ErrorBoundary>
             <Outlet />

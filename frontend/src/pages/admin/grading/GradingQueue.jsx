@@ -79,7 +79,7 @@ export default function GradingQueue() {
                                         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--color-text-secondary)]">
                                             <span className="inline-flex items-center gap-1.5">
                                                 <User size={12} aria-hidden="true" />
-                                                <strong className="text-[var(--color-text-primary)]">{item.studentName}</strong>
+                                                <strong className="text-[var(--color-text-primary)]">{item.studentName || item.studentEmail || 'Unknown student'}</strong>
                                             </span>
                                             <span className="inline-flex items-center gap-1.5">
                                                 <Mail size={12} aria-hidden="true" />

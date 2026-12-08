@@ -1,8 +1,74 @@
 import api from './axiosInstance';
 
+// The admin pages were written for one backend that returned everything in a
+// single response. With microservices, analytics-service only knows what the
+// "attempt graded" events carry (email + numeric user id, quiz title, scores).
+// Names, uuids and quiz status live in auth-service and quiz-service, so the
+// functions below fetch those too and return the shape the pages read.
+
+/** Spring pages put the count at the top level or under `page`, depending on configuration. */
+const totalOf = (res) => {
+    if (res.status !== 'fulfilled') return null;
+    const page = res.value?.data?.data;
+    return page?.totalElements ?? page?.page?.totalElements ?? null;
+};
+
+// email -> { uuid, fullName } for joining analytics rows to real students.
+// Best effort and briefly cached: if it fails, rows fall back to the email.
+let directory = null;
+async function getStudentDirectory() {
+    if (directory && Date.now() - directory.at < 60_000) return directory.byEmail;
+    const byEmail = new Map();
+    try {
+        const { data } = await api.get('/admin/students', { params: { page: 0, size: 500 } });
+        for (const s of data?.data?.content ?? []) {
+            if (s?.email) byEmail.set(s.email.toLowerCase(), s);
+        }
+    } catch { /* names and links are optional */ }
+    directory = { at: Date.now(), byEmail };
+    return byEmail;
+}
+
+const withStudent = (row, byEmail) => {
+    const student = byEmail.get(String(row.studentEmail ?? '').toLowerCase());
+    return {
+        ...row,
+        studentUuid: student?.uuid ?? null,
+        studentName: student?.fullName ?? row.studentEmail ?? 'Unknown student',
+    };
+};
+
 export const getAdminDashboard = async () => {
-    const { data } = await api.get('/admin/analytics/dashboard');
-    return data;
+    const [dashRes, studentsRes, quizzesRes, activeRes, selectableRes] = await Promise.allSettled([
+        api.get('/admin/analytics/dashboard'),
+        api.get('/admin/students', { params: { page: 0, size: 1 } }),
+        api.get('/admin/quizzes', { params: { page: 0, size: 1 } }),
+        api.get('/admin/quizzes/status/PUBLISHED', { params: { page: 0, size: 1 } }),
+        api.get('/admin/quizzes/selectable'),
+    ]);
+    if (dashRes.status !== 'fulfilled') throw dashRes.reason;
+
+    const envelope = dashRes.value.data;
+    const dash = envelope?.data ?? {};
+    const selectable = selectableRes.status === 'fulfilled' ? (selectableRes.value?.data?.data ?? []) : [];
+    const statusByUuid = new Map(selectable.map((q) => [String(q.quizUuid), q.status]));
+
+    return {
+        ...envelope,
+        data: {
+            ...dash,
+            // Real totals; fall back to "students/quizzes that have attempts".
+            totalStudents: totalOf(studentsRes) ?? dash.distinctStudents ?? 0,
+            totalQuizzes: totalOf(quizzesRes) ?? dash.distinctQuizzes ?? 0,
+            activeQuizzes: totalOf(activeRes) ?? 0,
+            topQuizzes: (dash.topQuizzes ?? []).map((q) => ({
+                ...q,
+                title: q.title ?? q.quizTitle ?? '',
+                avgScore: q.avgScore ?? q.averagePercentage ?? null,
+                status: q.status ?? statusByUuid.get(String(q.quizUuid)) ?? null,
+            })),
+        },
+    };
 };
 
 export const getQuizAnalytics = async (quizUuid) => {
@@ -10,20 +76,36 @@ export const getQuizAnalytics = async (quizUuid) => {
     return data;
 };
 
-// Backed by analytics-service's AttemptRecord read model:
-//   GET /admin/analytics/students                → per-student performance aggregate
-//   GET /admin/analytics/quiz/{quizUuid}/attempts → paged attempts for a quiz
-// NOTE: rows carry studentUserId + studentEmail (no name/uuid — those are auth data).
+// GET /admin/analytics/students → per-student aggregate (percentages).
 export const getAllStudentsPerformance = async ({ page = 0, size = 20 } = {}) => {
-    const { data } = await api.get('/admin/analytics/students', {
-        params: { page, size },
-    });
-    return data;
+    const [{ data }, byEmail] = await Promise.all([
+        api.get('/admin/analytics/students', { params: { page, size } }),
+        getStudentDirectory(),
+    ]);
+    const pageData = data?.data;
+    if (!pageData?.content) return data;
+    return {
+        ...data,
+        data: {
+            ...pageData,
+            content: pageData.content.map((row) => {
+                const joined = withStudent(row, byEmail);
+                return { ...joined, fullName: joined.studentName, email: row.studentEmail };
+            }),
+        },
+    };
 };
 
+// GET /admin/analytics/quiz/{quizUuid}/attempts → paged attempts for a quiz.
 export const getAttemptsForQuiz = async (quizUuid, { page = 0, size = 20 } = {}) => {
-    const { data } = await api.get(`/admin/analytics/quiz/${quizUuid}/attempts`, {
-        params: { page, size },
-    });
-    return data;
+    const [{ data }, byEmail] = await Promise.all([
+        api.get(`/admin/analytics/quiz/${quizUuid}/attempts`, { params: { page, size } }),
+        getStudentDirectory(),
+    ]);
+    const pageData = data?.data;
+    if (!pageData?.content) return data;
+    return {
+        ...data,
+        data: { ...pageData, content: pageData.content.map((row) => withStudent(row, byEmail)) },
+    };
 };

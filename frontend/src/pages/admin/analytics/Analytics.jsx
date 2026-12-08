@@ -385,7 +385,7 @@ export default function Analytics() {
                                                     <div>{formatPercentage(quiz.passRate)}</div>
                                                     <MiniBar value={quiz.passRate ?? 0} />
                                                 </TD>
-                                                <TD><Badge variant={getStatusColor(quiz.status)} size="sm">{quiz.status}</Badge></TD>
+                                                <TD>{quiz.status ? <Badge variant={getStatusColor(quiz.status)} size="sm">{quiz.status}</Badge> : '—'}</TD>
                                             </TR>
                                         ))}
                                     </tbody>
@@ -417,11 +417,11 @@ export default function Analytics() {
                                         {(overview?.recentAttempts ?? []).map((a, i) => (
                                             <TR key={a.attemptUuid ?? i}>
                                                 <TD style={{ maxWidth: 200 }}>{truncateText(a.quizTitle, 35)}</TD>
-                                                <TD style={{ color: 'var(--color-text-secondary)' }}>#{a.attemptNumber}</TD>
+                                                <TD style={{ color: 'var(--color-text-secondary)' }}>{a.attemptNumber != null ? `#${a.attemptNumber}` : '—'}</TD>
                                                 <TD style={{ fontWeight: 600 }}>{formatScore(a.marksObtained, a.totalMarksPossible)}</TD>
                                                 <TD>{formatPercentage(a.percentage)}</TD>
                                                 <TD><Badge variant={a.isPassed ? 'success' : 'danger'} size="sm">{a.isPassed ? 'Passed' : 'Failed'}</Badge></TD>
-                                                <TD style={{ color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>{formatDuration(a.timeTakenSeconds)}</TD>
+                                                <TD style={{ color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>{a.timeTakenSeconds != null ? formatDuration(a.timeTakenSeconds) : '—'}</TD>
                                                 <TD style={{ color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>{formatDateTime(a.submittedAt)}</TD>
                                             </TR>
                                         ))}
@@ -493,7 +493,7 @@ export default function Analytics() {
                                 <StatCard loading={quizAnalyticsLoading} icon={ClipboardList} label="Total Attempts" value={quizAnalytics?.totalAttempts ?? 0}                  iconBg="var(--color-info-soft)" iconColor={infoColor} toneClass="bg-[var(--color-block-sky)]" />
                                 <StatCard loading={quizAnalyticsLoading} icon={TrendingUp}    label="Pass Rate"      value={formatPercentage(quizAnalytics?.passRate)}            iconBg="var(--color-success-soft)" iconColor={successColor} toneClass="bg-[var(--color-block-green)]" />
                                 <StatCard loading={quizAnalyticsLoading} icon={BarChart2}     label="Average Score"  value={formatPercentage(quizAnalytics?.averageScore)}        iconBg="var(--color-primary-light)" iconColor={primaryColor} toneClass="bg-[var(--color-block-blue)]" />
-                                <StatCard loading={quizAnalyticsLoading} icon={PlayCircle}    label="Avg Time"       value={formatDuration(quizAnalytics?.averageDurationSeconds)} iconBg="var(--color-warning-soft)" iconColor={warningColor} toneClass="bg-[var(--color-block-amber)]" />
+                                <StatCard loading={quizAnalyticsLoading} icon={PlayCircle}    label="Avg Time"       value={quizAnalytics?.averageDurationSeconds != null ? formatDuration(quizAnalytics.averageDurationSeconds) : '—'} iconBg="var(--color-warning-soft)" iconColor={warningColor} toneClass="bg-[var(--color-block-amber)]" />
                             </div>
 
                             {/* B. High / Low */}
@@ -590,16 +590,16 @@ export default function Analytics() {
                                                     {attempts.map((a, i) => (
                                                         <TR key={a.attemptUuid ?? i}>
                                                             <TD>
-                                                                <button onClick={() => navigate(`/admin/students/${a.studentUuid}`)} style={{ background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', padding: 0 }}>
+                                                                <button onClick={() => a.studentUuid && navigate(`/admin/students/${a.studentUuid}`)} style={{ background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', padding: 0 }}>
                                                                     <div style={{ fontWeight: 600, color: 'var(--color-text-primary)', fontSize: 13 }}>{a.studentName}</div>
                                                                     <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>{a.studentEmail}</div>
                                                                 </button>
                                                             </TD>
-                                                            <TD style={{ color: 'var(--color-text-secondary)' }}>#{a.attemptNumber}</TD>
+                                                            <TD style={{ color: 'var(--color-text-secondary)' }}>{a.attemptNumber != null ? `#${a.attemptNumber}` : '—'}</TD>
                                                             <TD style={{ fontWeight: 600 }}>{formatScore(a.marksObtained, a.totalMarksPossible)}</TD>
                                                             <TD>{formatPercentage(a.percentage)}</TD>
                                                             <TD><Badge variant={a.isPassed ? 'success' : 'danger'} size="sm">{a.isPassed ? 'Passed' : 'Failed'}</Badge></TD>
-                                                            <TD style={{ whiteSpace: 'nowrap', color: 'var(--color-text-secondary)' }}>{formatDuration(a.timeTakenSeconds)}</TD>
+                                                            <TD style={{ whiteSpace: 'nowrap', color: 'var(--color-text-secondary)' }}>{a.timeTakenSeconds != null ? formatDuration(a.timeTakenSeconds) : '—'}</TD>
                                                             <TD style={{ whiteSpace: 'nowrap', color: 'var(--color-text-secondary)' }}>{formatDateTime(a.submittedAt)}</TD>
                                                             <TD>
                                                                 {a.isFlaggedSuspicious && <Badge variant="danger" size="sm">⚠️ Flagged</Badge>}
@@ -652,7 +652,7 @@ export default function Analytics() {
                                             {students.map((s, i) => (
                                                 <TR key={s.studentUuid ?? i}>
                                                     <TD>
-                                                        <button onClick={() => navigate(`/admin/students/${s.studentUuid}`)} style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10, padding: 0 }}>
+                                                        <button onClick={() => s.studentUuid && navigate(`/admin/students/${s.studentUuid}`)} style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10, padding: 0 }}>
                                                             <Avatar name={s.fullName} size="sm" />
                                                             <div style={{ textAlign: 'left' }}>
                                                                 <div style={{ fontWeight: 600, color: 'var(--color-text-primary)', fontSize: 13 }}>{s.fullName}</div>
@@ -680,7 +680,7 @@ export default function Analytics() {
                                                         {s.lastAttemptAt ? formatDateTime(s.lastAttemptAt) : <span style={{ fontStyle: 'italic', color: 'var(--color-text-muted)' }}>No attempts yet</span>}
                                                     </TD>
                                                     <TD>
-                                                        <Button variant="outline" size="sm" onClick={() => navigate(`/admin/students/${s.studentUuid}`)}>View</Button>
+                                                        <Button variant="outline" size="sm" onClick={() => s.studentUuid && navigate(`/admin/students/${s.studentUuid}`)}>View</Button>
                                                     </TD>
                                                 </TR>
                                             ))}

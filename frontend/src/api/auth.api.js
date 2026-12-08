@@ -28,11 +28,11 @@ export const getMe = async () => {
 };
 
 export const forgotPassword = async ({ email }) => {
-    const { data } = await api.post('/auth/forgot-password', { email });
+    const { data } = await api.post('/auth/password-reset/request', { email });
     return data;
 };
 
 export const resetPassword = async ({ token, newPassword }) => {
-    const { data } = await api.post('/auth/reset-password', { token, newPassword });
+    const { data } = await api.post('/auth/password-reset/confirm', { token, newPassword });
     return data;
 };

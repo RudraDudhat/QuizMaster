@@ -3,8 +3,39 @@ import api from './axiosInstance';
 export const getAllStudents = async ({ page = 0, size = 20, keyword } = {}) => {
     const params = { page, size };
     if (keyword) params.keyword = keyword;
-    const { data } = await api.get('/admin/students', { params });
-    return data;
+    // The list comes from auth-service; attempts, average and pass rate come
+    // from analytics-service and are joined by email (best effort).
+    const [listRes, perfRes] = await Promise.allSettled([
+        api.get('/admin/students', { params }),
+        api.get('/admin/analytics/students', { params: { page: 0, size: 500 } }),
+    ]);
+    if (listRes.status !== 'fulfilled') throw listRes.reason;
+
+    const data = listRes.value.data;
+    const pageData = data?.data;
+    if (!pageData?.content) return data;
+
+    const perfByEmail = new Map();
+    if (perfRes.status === 'fulfilled') {
+        for (const row of perfRes.value?.data?.data?.content ?? []) {
+            if (row?.studentEmail) perfByEmail.set(row.studentEmail.toLowerCase(), row);
+        }
+    }
+    return {
+        ...data,
+        data: {
+            ...pageData,
+            content: pageData.content.map((s) => {
+                const perf = perfByEmail.get(String(s.email ?? '').toLowerCase());
+                return {
+                    ...s,
+                    totalAttempts: perf?.totalAttempts ?? 0,
+                    averageScore: perf?.averageScore ?? 0,
+                    passRate: perf?.passRate ?? 0,
+                };
+            }),
+        },
+    };
 };
 
 export const getStudentDetail = async (userUuid) => {

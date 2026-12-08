@@ -100,18 +100,18 @@ export default function AdminDashboard() {
         { key: 'attemptCount', label: 'Attempts', align: 'center', render: (r) => <span className="font-semibold">{r.attemptCount}</span> },
         { key: 'avgScore', label: 'Avg Score', align: 'center', render: (r) => formatPercentage(r.avgScore) },
         { key: 'passRate', label: 'Pass Rate', align: 'center', render: (r) => formatPercentage(r.passRate) },
-        { key: 'status', label: 'Status', align: 'center', render: (r) => <Badge variant={getStatusColor(r.status)}>{r.status}</Badge> },
+        { key: 'status', label: 'Status', align: 'center', render: (r) => (r.status ? <Badge variant={getStatusColor(r.status)}>{r.status}</Badge> : '—') },
     ];
 
     /* ─── recent attempts table cols ─── */
     const recentCols = [
         { key: 'quizTitle', label: 'Quiz', render: (r) => truncateText(r.quizTitle, 35) },
-        { key: 'attemptNumber', label: 'Attempt #', align: 'center', render: (r) => `#${r.attemptNumber}` },
+        { key: 'attemptNumber', label: 'Attempt #', align: 'center', render: (r) => (r.attemptNumber != null ? `#${r.attemptNumber}` : '—') },
         { key: 'score', label: 'Score', align: 'center', render: (r) => formatScore(r.marksObtained, r.totalMarksPossible) },
         { key: 'percentage', label: '%', align: 'center', render: (r) => formatPercentage(r.percentage) },
-        { key: 'status', label: 'Status', align: 'center', render: (r) => <Badge variant={getStatusColor(r.status)}>{r.status}</Badge> },
+        { key: 'status', label: 'Status', align: 'center', render: (r) => (r.status ? <Badge variant={getStatusColor(r.status)}>{r.status}</Badge> : '—') },
         { key: 'result', label: 'Result', align: 'center', render: (r) => <Badge variant={r.isPassed ? 'success' : 'danger'}>{r.isPassed ? 'Passed' : 'Failed'}</Badge> },
-        { key: 'time', label: 'Time', align: 'center', render: (r) => formatDuration(r.timeTakenSeconds) },
+        { key: 'time', label: 'Time', align: 'center', render: (r) => (r.timeTakenSeconds != null ? formatDuration(r.timeTakenSeconds) : '—') },
         { key: 'submittedAt', label: 'Submitted', render: (r) => <span className="text-xs whitespace-nowrap">{formatDateTime(r.submittedAt)}</span> },
     ];
 

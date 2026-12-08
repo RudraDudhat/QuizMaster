@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Flame, Zap, LogOut, User } from 'lucide-react';
 import useAuthStore from '../../store/authStore';
+import { markSignedOut } from '../../utils/returnPath';
 import NotificationBell from '../common/NotificationBell';
 import Avatar from '../ui/Avatar';
 import Dropdown from '../ui/Dropdown';
@@ -14,6 +15,7 @@ export default function StudentLayout({ children }) {
 
 
     const handleLogout = () => {
+        markSignedOut();   // a deliberate logout: do not return to this page at next login
         clearAuth();
         navigate('/login');
     };

@@ -75,22 +75,68 @@ export const getStudentDashboard = async () => {
             ...stats,
             currentStreak: profile.streakDays ?? profile.currentStreak ?? 0,
             xpPoints: profile.xpPoints ?? 0,
-            myGroups: groups ?? [],
+            myGroups: (groups ?? []).map((g) => ({ ...g, groupUuid: g.groupUuid ?? g.uuid })),
             upcomingQuizzes: (upcoming ?? []).slice(0, 3),
         },
     };
 };
 
+// quiz-service owns the quiz catalog but not attempts, so "attempts used",
+// "attempts remaining", "best score" and "passed" are not in its response.
+// They are worked out here from the student's own attempt history.
+async function getMyAttemptStats() {
+    const stats = new Map();   // quizUuid -> { used, best, passed }
+    try {
+        const { data } = await api.get('/student/attempts/history', { params: { page: 0, size: 200 } });
+        for (const a of data?.data?.content ?? []) {
+            if (a.status === 'INVALIDATED') continue;   // reset by an admin: does not count
+            const s = stats.get(a.quizUuid) ?? { used: 0, best: null, passed: false };
+            s.used += 1;
+            if (a.status !== 'IN_PROGRESS' && !a.hasPendingReview && a.percentage != null) {
+                const pct = Number(a.percentage);
+                s.best = s.best == null ? pct : Math.max(s.best, pct);
+            }
+            if (a.isPassed === true) s.passed = true;
+            stats.set(a.quizUuid, s);
+        }
+    } catch { /* the catalog still renders without these */ }
+    return stats;
+}
+
+function withAttemptStats(quiz, stats) {
+    if (!quiz) return quiz;
+    const s = stats.get(quiz.uuid);
+    const used = s?.used ?? 0;
+    return {
+        ...quiz,
+        attemptsUsed: quiz.attemptsUsed ?? used,
+        attemptsRemaining: quiz.attemptsRemaining
+            ?? (quiz.maxAttempts ? Math.max(0, quiz.maxAttempts - used) : null),
+        studentBestPercentage: quiz.studentBestPercentage ?? s?.best ?? null,
+        isPassed: quiz.isPassed ?? (s ? s.passed : null),
+    };
+}
+
 export const getAvailableQuizzes = async ({ page = 0, size = 20 } = {}) => {
-    const { data } = await api.get('/student/quizzes', {
-        params: { page, size },
-    });
-    return data;
+    const [{ data }, stats] = await Promise.all([
+        api.get('/student/quizzes', { params: { page, size } }),
+        getMyAttemptStats(),
+    ]);
+    const pageData = data?.data;
+    if (!pageData?.content) return data;
+    return {
+        ...data,
+        data: { ...pageData, content: pageData.content.map((q) => withAttemptStats(q, stats)) },
+    };
 };
 
 export const getQuizDetailForStudent = async (quizUuid) => {
-    const { data } = await api.get(`/student/quizzes/${quizUuid}`);
-    return data;
+    const [{ data }, stats] = await Promise.all([
+        api.get(`/student/quizzes/${quizUuid}`),
+        getMyAttemptStats(),
+    ]);
+    if (!data?.data) return data;
+    return { ...data, data: withAttemptStats(data.data, stats) };
 };
 
 // Alias used by QuizDetail page

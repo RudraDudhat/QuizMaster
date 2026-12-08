@@ -170,7 +170,11 @@ export default function StudentDetail() {
                 width: '110px',
                 render: (attempt) => {
                     if (attempt?.__skeleton) return <div className="skeleton h-4 w-16 rounded mx-auto" />;
-                    return <span className="font-medium text-gray-800">#{attempt?.attemptNumber ?? 0}</span>;
+                    return (
+                        <span className="font-medium text-gray-800">
+                            {attempt?.attemptNumber != null ? `#${attempt.attemptNumber}` : '—'}
+                        </span>
+                    );
                 },
             },
             {
@@ -221,7 +225,12 @@ export default function StudentDetail() {
                 width: '140px',
                 render: (attempt) => {
                     if (attempt?.__skeleton) return <div className="skeleton h-6 w-24 rounded-full mx-auto" />;
-                    return <Badge variant={getStatusColor(attempt?.status)}>{attempt?.status ?? ''}</Badge>;
+                    if (!attempt?.status) return <span className="text-sm text-gray-500">—</span>;
+                    return (
+                        <Badge variant={getStatusColor(attempt.status)}>
+                            {attempt.status === 'AUTO_SUBMITTED' ? 'Auto-submitted' : attempt.status === 'SUBMITTED' ? 'Submitted' : attempt.status}
+                        </Badge>
+                    );
                 },
             },
             {
@@ -230,7 +239,11 @@ export default function StudentDetail() {
                 width: '130px',
                 render: (attempt) => {
                     if (attempt?.__skeleton) return <div className="skeleton h-4 w-16 rounded mx-auto" />;
-                    return <span className="text-sm text-gray-700">{formatDuration(attempt?.timeTakenSeconds ?? 0)}</span>;
+                    return (
+                        <span className="text-sm text-gray-700">
+                            {attempt?.timeTakenSeconds != null ? formatDuration(attempt.timeTakenSeconds) : '—'}
+                        </span>
+                    );
                 },
             },
             {
@@ -239,15 +252,10 @@ export default function StudentDetail() {
                 width: '220px',
                 render: (attempt) => {
                     if (attempt?.__skeleton) return <div className="skeleton h-4 w-44 rounded" />;
-                    if (!attempt?.submittedAt) {
-                        return (
-                            <div className="text-sm text-gray-700">
-                                {formatDateTime(attempt?.startedAt)}{' '}
-                                <span className="text-xs text-gray-500">(in progress)</span>
-                            </div>
-                        );
-                    }
-                    return <div className="text-sm text-gray-700">{formatDateTime(attempt?.submittedAt)}</div>;
+                    // This list only contains finished attempts, so there is no "in progress" case.
+                    const when = attempt?.submittedAt ?? attempt?.gradedAt;
+                    if (!when) return <span className="text-sm text-gray-500">—</span>;
+                    return <div className="text-sm text-gray-700">{formatDateTime(when)}</div>;
                 },
             },
             {
@@ -440,7 +448,7 @@ export default function StudentDetail() {
                                         <div>
                                             <div className="text-sm text-gray-500">Quiz attempts</div>
                                             <div className="mt-1 text-2xl font-extrabold text-gray-900">
-                                                {student?.totalAttempts ?? 0}
+                                                {student?.totalQuizzesTaken ?? student?.totalAttempts ?? 0}
                                             </div>
                                         </div>
                                         <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">

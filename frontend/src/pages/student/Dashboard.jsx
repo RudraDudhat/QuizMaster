@@ -339,7 +339,7 @@ export default function StudentDashboard() {
                                     </div>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
                                         <Badge variant={getStatusColor(a.status)} size="sm">{a.status?.replace('_', ' ')}</Badge>
-                                        <span style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>#{a.attemptNumber}</span>
+                                        <span style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>{a.attemptNumber != null ? `#${a.attemptNumber}` : ''}</span>
                                     </div>
                                 </div>
                                 {/* Score / Result — pending review takes precedence */}

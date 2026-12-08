@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 import { Mail, Lock, Eye, EyeOff, BookOpen, CheckCircle2 } from 'lucide-react';
 import useAuthStore from '../../store/authStore';
 import { login as loginApi } from '../../api/auth.api';
-import { ROLES } from '../../utils/constants';
+import { consumeLandingPath, consumeSessionExpiredNotice, peekLandingPath } from '../../utils/returnPath';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import { SparkleIcon } from '../../components/common/Decorations';
@@ -19,6 +19,7 @@ const schema = z.object({
 
 export default function Login() {
     const navigate = useNavigate();
+    const location = useLocation();
     const { isAuthenticated, user, setAuth } = useAuthStore();
     const [showPw, setShowPw] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -29,13 +30,21 @@ export default function Login() {
         formState: { errors },
     } = useForm({ resolver: zodResolver(schema), mode: 'onTouched' });
 
+    // The page a route guard bounced the user from, if any.
+    const from = location.state?.from ?? null;
+
     useEffect(() => {
-        if (isAuthenticated) {
-            const r = user?.role;
-            if (r === ROLES.ADMIN || r === ROLES.SUPER_ADMIN) navigate('/admin/dashboard', { replace: true });
-            else navigate('/student/dashboard', { replace: true });
+        if (isAuthenticated && user?.role) {
+            navigate(peekLandingPath(user.role, user.email, from), { replace: true });
         }
-    }, [isAuthenticated, user, navigate]);
+    }, [isAuthenticated, user, navigate, from]);
+
+    // Tell the user why they are looking at the login page again.
+    useEffect(() => {
+        if (consumeSessionExpiredNotice()) {
+            toast('Your session expired. Log in to continue where you left off.', { icon: '🔒', id: 'session-expired' });
+        }
+    }, []);
 
     const onSubmit = async (values) => {
         setLoading(true);
@@ -46,9 +55,8 @@ export default function Login() {
             const user = { fullName: authData.fullName, email: authData.email, role: authData.role };
             setAuth(user, authData.accessToken, authData.refreshToken);
             toast.success(`Welcome back, ${authData.fullName}!`);
-            const r = authData.role;
-            if (r === ROLES.ADMIN || r === ROLES.SUPER_ADMIN) navigate('/admin/dashboard', { replace: true });
-            else navigate('/student/dashboard', { replace: true });
+            // Back to where they were before the session ended, else the dashboard.
+            navigate(consumeLandingPath(authData.role, authData.email, from), { replace: true });
         } catch (err) {
             if (err.response?.status === 401) toast.error('Invalid email or password');
             else toast.error(err.response?.data?.message || 'Something went wrong');
