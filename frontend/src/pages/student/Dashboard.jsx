@@ -91,9 +91,6 @@ function MiniBar({ value }) {
     );
 }
 
-// ─── Score color ──────────────────────────────────────────
-const scoreColor = (v) => v >= 70 ? 'var(--color-success)' : v >= 50 ? 'var(--color-warning)' : 'var(--color-danger)';
-
 // ════════════════════════════════════════════════════════
 export default function StudentDashboard() {
     const navigate = useNavigate();
@@ -122,7 +119,7 @@ export default function StudentDashboard() {
                     {/* Left */}
                     <div>
                         <h1 style={{ fontSize: 26, fontWeight: 900, color: 'var(--color-text-inverse)', margin: 0 }}>
-                            {getGreeting(user?.fullName ?? 'there')}
+                            {getGreeting((user?.fullName ?? 'there').split(' ')[0])}
                         </h1>
                         <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.85)', marginTop: 6 }}>
                             {isLoading
@@ -297,7 +294,7 @@ export default function StudentDashboard() {
             </Card>
 
             {/* ── TWO COLUMN: Recent + Upcoming ── */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, 1fr)', gap: 20 }}>
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-5">
 
                 {/* LEFT — Recent Attempts */}
                 <Card padding="lg" shadow="sm" className="bg-[var(--color-block-sky)]">
@@ -354,7 +351,7 @@ export default function StudentDashboard() {
                                     </div>
                                 ) : (
                                     <>
-                                        <div style={{ fontSize: 18, fontWeight: 800, color: scoreColor(a.percentage ?? 0), flexShrink: 0 }}>
+                                        <div style={{ fontSize: 18, fontWeight: 800, color: a.isPassed ? 'var(--color-success)' : 'var(--color-danger)', flexShrink: 0 }}>
                                             {(a.percentage ?? 0).toFixed(0)}%
                                         </div>
                                         <div style={{ flexShrink: 0, textAlign: 'right', minWidth: 64 }}>

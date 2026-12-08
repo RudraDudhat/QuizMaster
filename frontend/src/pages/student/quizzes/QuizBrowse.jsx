@@ -85,8 +85,8 @@ function QuizCard({ quiz }) {
         >
             <div style={{ padding: 18, display: 'flex', flexDirection: 'column', flex: 1, gap: 0 }}>
                 {/* Category + Status */}
-                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 8 }}>
-                    <span style={{ fontSize: 11, color: 'var(--color-text-secondary)', fontWeight: 500 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
+                    <span style={{ fontSize: 11, color: 'var(--color-text-secondary)', fontWeight: 500, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {quiz.categoryName ?? 'General'}
                     </span>
                     <StatusBadge status={quiz.quizStatus} isPassed={quiz.isPassed} />
@@ -105,7 +105,7 @@ function QuizCard({ quiz }) {
                 <p style={{
                     fontSize: 12, color: 'var(--color-text-secondary)', margin: '0 0 14px',
                     display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-                    lineHeight: 1.5, flex: 1,
+                    lineHeight: 1.5,
                 }}>
                     {quiz.description ?? 'No description provided.'}
                 </p>

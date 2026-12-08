@@ -347,7 +347,7 @@ export default function AttemptReview() {
             <style>{`@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}`}</style>
 
             {/* ── Header ── */}
-            <div style={{ background: 'var(--color-bg-card)', borderBottom: '1px solid var(--color-border)', padding: '16px 20px', position: 'sticky', top: 0, zIndex: 50, boxShadow: 'var(--shadow-sm)' }}>
+            <div>
                 <div style={{ maxWidth: 860, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                         <button onClick={() => navigate(`/student/results/${attemptUuid}`)} style={{ width: 36, height: 36, borderRadius: 10, border: '1.5px solid var(--color-border)', background: 'var(--color-bg-card)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--color-text-secondary)', flexShrink: 0 }}>
@@ -372,7 +372,7 @@ export default function AttemptReview() {
                 </div>
             </div>
 
-            <div style={{ maxWidth: 860, margin: '0 auto', padding: '24px 16px' }}>
+            <div style={{ maxWidth: 860, margin: '0 auto', padding: '20px 0' }}>
 
                 {/* ── Filter Tabs ── */}
                 <div style={{ marginBottom: 20 }}>
@@ -421,7 +421,7 @@ export default function AttemptReview() {
             </div>
 
             {/* ── Bottom Nav ── */}
-            <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'var(--color-bg-card)', borderTop: '1px solid var(--color-border)', padding: '12px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 -4px 12px rgba(0,0,0,0.06)', zIndex: 40 }}>
+            <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'var(--color-bg-card)', borderTop: '1px solid var(--color-border)', padding: '12px 16px', display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap', alignItems: 'center', boxShadow: '0 -4px 12px rgba(0,0,0,0.06)', zIndex: 40 }}>
                 <Button variant="outline" icon={<ArrowLeft size={15} />} onClick={() => navigate(`/student/results/${attemptUuid}`)}>
                     Back to Results
                 </Button>

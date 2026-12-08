@@ -219,12 +219,12 @@ export default function Profile() {
                                 @{profile.displayName}
                             </p>
                         )}
-                        <p className="text-sm text-[var(--color-text-secondary)] inline-flex items-center gap-1.5">
-                            <Mail size={14} aria-hidden="true" />
+                        <p className="text-sm text-[var(--color-text-secondary)] flex items-center gap-1.5 break-all">
+                            <Mail size={14} aria-hidden="true" className="shrink-0" />
                             {profile.email}
                         </p>
                         {profile.createdAt && (
-                            <p className="text-xs text-[var(--color-text-muted)] mt-2 inline-flex items-center gap-1.5">
+                            <p className="text-xs text-[var(--color-text-muted)] mt-2 flex items-center gap-1.5">
                                 <Calendar size={12} aria-hidden="true" />
                                 Joined {formatDate(profile.createdAt)}
                             </p>

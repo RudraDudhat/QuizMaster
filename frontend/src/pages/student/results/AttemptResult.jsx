@@ -243,7 +243,7 @@ export default function AttemptResult() {
 
                 {/* ── Stats Grid ── */}
                 {/* Auto-fit with a min lets the grid collapse to 2 cols on phones, 3 on tablets+. */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 }}>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     {stats.map((s, i) => (
                         <div key={i} style={{ animation: `fadeUp 0.4s ease ${i * 70}ms both`, background: 'var(--color-bg-card)', borderRadius: 16, border: '3px solid var(--color-border)', boxShadow: '4px 4px 0 var(--color-border)', padding: '16px 14px' }}>
                             <div style={{ width: 36, height: 36, borderRadius: 10, background: s.iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: s.iconColor, marginBottom: 10 }}>
@@ -290,13 +290,13 @@ export default function AttemptResult() {
                             <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-secondary)' }}>Your Score vs Pass Mark</span>
                             <span style={{ fontSize: 12, fontWeight: 700, color: scoreColor }}>{pct.toFixed(1)}%</span>
                         </div>
-                        <div style={{ height: 16, background: 'var(--color-bg-muted)', borderRadius: 8, overflow: 'visible', position: 'relative', marginTop: 26 }}>
+                        <div style={{ height: 16, background: 'var(--color-bg-muted)', borderRadius: 8, overflow: 'visible', position: 'relative', marginBottom: 30 }}>
                             <div style={{ height: '100%', borderRadius: 8, overflow: 'hidden' }}>
                                 <AnimatedBar pct={pct} color={scoreColor} delay={0} />
                             </div>
                             {passLinePct != null && (
                                 <div style={{ position: 'absolute', top: -8, bottom: -8, left: `${Math.min(passLinePct, 99)}%`, width: 2, background: 'var(--color-danger)', borderRadius: 1, pointerEvents: 'none' }}>
-                                    <div style={{ position: 'absolute', bottom: '100%', marginBottom: 4, left: '50%', transform: 'translateX(-50%)', whiteSpace: 'nowrap', fontSize: 10, color: 'var(--color-danger)', fontWeight: 700, background: 'var(--color-bg-card)', padding: '2px 5px', borderRadius: 4, border: '1px solid var(--color-danger)' }}>
+                                    <div style={{ position: 'absolute', top: '100%', marginTop: 4, left: '50%', transform: 'translateX(-50%)', whiteSpace: 'nowrap', fontSize: 10, color: 'var(--color-danger)', fontWeight: 700, background: 'var(--color-bg-card)', padding: '2px 5px', borderRadius: 4, border: '1px solid var(--color-danger)' }}>
                                         Pass {passLinePct.toFixed(0)}%
                                     </div>
                                 </div>
@@ -313,7 +313,7 @@ export default function AttemptResult() {
                             { label: 'Quiz', value: result?.quizTitle || '—' },
                             { label: 'Attempt #', value: result?.attemptNumber ? `#${result.attemptNumber}` : '—' },
                             { label: 'Submitted', value: formatDateTime(result?.submittedAt) || '—' },
-                            { label: 'Status', value: <Badge variant={getStatusColor(result?.status)}>{result?.status}</Badge> },
+                            { label: 'Status', value: <Badge variant={getStatusColor(result?.status)}>{(result?.status ?? '—').replace(/_/g, ' ')}</Badge> },
                             { label: 'Rank', value: result?.rank ? `#${result.rank} overall` : '—' },
                         ].map(({ label, value }) => (
                             <div key={label}>

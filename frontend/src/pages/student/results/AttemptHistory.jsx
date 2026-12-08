@@ -8,7 +8,7 @@ import {
 import { getAttemptHistory } from '../../../api/attempt.api';
 import {
     formatScore, formatPercentage, formatDuration,
-    formatDate, getStatusColor, truncateText,
+    formatDate,
 } from '../../../utils/formatters';
 import Table from '../../../components/ui/Table';
 import Dropdown from '../../../components/ui/Dropdown';
@@ -62,19 +62,30 @@ export default function AttemptHistory() {
     const pendingCount = filteredAttempts.filter(a => a.hasPendingReview).length;
     const hasFilters = statusFilter || search;
 
+    const resultBadge = (row) => row.hasPendingReview
+        ? <Badge variant="primary">⏳ Pending review</Badge>
+        : row.isPassed
+            ? <Badge variant="success">✅ Passed</Badge>
+            : <Badge variant="danger">❌ Failed</Badge>;
+    const pctColor = (row) => row.hasPendingReview
+        ? 'var(--color-text-secondary)'
+        : row.isPassed ? 'var(--color-success)' : 'var(--color-danger)';
+    const attemptLine = (row) =>
+        `Attempt #${row.attemptNumber ?? '—'}${row.status === 'AUTO_SUBMITTED' ? ' · Auto-submitted' : ''}`;
+
     const columns = [
         {
             key: 'quiz',
             label: 'Quiz',
             render: (row) => (
                 <div
-                    style={{ cursor: 'pointer' }}
+                    style={{ cursor: 'pointer', minWidth: 220 }}
                     onClick={() => navigate(`/student/results/${row.attemptUuid}`)}
                 >
-                    <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-primary)', marginBottom: 2, transition: 'color 0.15s' }}>
-                        {truncateText(row.quizTitle, 40)}
+                    <div title={row.quizTitle} style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-primary)', marginBottom: 2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                        {row.quizTitle}
                     </div>
-                    <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Attempt #{row.attemptNumber}</div>
+                    <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{attemptLine(row)}</div>
                 </div>
             ),
         },
@@ -82,47 +93,25 @@ export default function AttemptHistory() {
             key: 'score',
             label: 'Score',
             render: (row) => (
-                <div>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-primary)' }}>
+                <div style={{ whiteSpace: 'nowrap' }}>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: pctColor(row) }}>{formatPercentage(row.percentage ?? 0)}</span>
+                    <span style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginLeft: 8 }}>
                         {formatScore(row.marksObtained, row.totalMarksPossible)}
-                    </div>
+                    </span>
                     <MiniProgressBar pct={row.percentage ?? 0} />
                 </div>
             ),
         },
         {
-            key: 'percentage',
-            label: 'Percentage',
-            align: 'center',
-            render: (row) => {
-                const pct = row.percentage ?? 0;
-                const color = pct >= 70 ? 'var(--color-success)' : pct >= 50 ? 'var(--color-warning)' : 'var(--color-danger)';
-                return <span style={{ fontSize: 14, fontWeight: 700, color }}>{formatPercentage(pct)}</span>;
-            },
-        },
-        {
             key: 'result',
             label: 'Result',
-            align: 'center',
-            render: (row) => {
-                if (row.hasPendingReview) {
-                    return <Badge variant="primary">⏳ Pending review</Badge>;
-                }
-                return row.isPassed
-                    ? <Badge variant="success">✅ Passed</Badge>
-                    : <Badge variant="danger">❌ Failed</Badge>;
-            },
-        },
-        {
-            key: 'status',
-            label: 'Status',
-            render: (row) => <Badge variant={getStatusColor(row.status)}>{row.status}</Badge>,
+            render: (row) => <span style={{ whiteSpace: 'nowrap' }}>{resultBadge(row)}</span>,
         },
         {
             key: 'timeTaken',
-            label: 'Time Taken',
+            label: 'Time',
             render: (row) => (
-                <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
+                <span style={{ fontSize: 13, color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>
                     {row.timeTakenSeconds ? formatDuration(row.timeTakenSeconds) : '—'}
                 </span>
             ),
@@ -131,13 +120,11 @@ export default function AttemptHistory() {
             key: 'date',
             label: 'Date',
             render: (row) => (
-                <div>
-                    <div style={{ fontSize: 13, color: 'var(--color-text-primary)' }}>
-                        {row.submittedAt ? formatDate(row.submittedAt) : (
-                            <span style={{ color: 'var(--color-warning)', fontWeight: 600 }}>In Progress</span>
-                        )}
-                    </div>
-                </div>
+                <span style={{ fontSize: 13, color: 'var(--color-text-primary)', whiteSpace: 'nowrap' }}>
+                    {row.submittedAt ? formatDate(row.submittedAt) : (
+                        <span style={{ color: 'var(--color-warning)', fontWeight: 600 }}>In progress</span>
+                    )}
+                </span>
             ),
         },
         {
@@ -177,7 +164,7 @@ export default function AttemptHistory() {
             <style>{`@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}`}</style>
 
             {/* ── Header ── */}
-            <div style={{ background: 'var(--color-bg-card)', borderBottom: '1px solid var(--color-border)', padding: '16px 20px', boxShadow: 'var(--shadow-sm)' }}>
+            <div>
                 <div style={{ maxWidth: 1100, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                         <button onClick={() => navigate('/student/dashboard')} style={{ width: 36, height: 36, borderRadius: 10, border: '1.5px solid var(--color-border)', background: 'var(--color-bg-card)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--color-text-secondary)', flexShrink: 0 }}>
@@ -206,7 +193,7 @@ export default function AttemptHistory() {
                 </div>
             </div>
 
-            <div style={{ maxWidth: 1100, margin: '0 auto', padding: '24px 16px', animation: 'fadeUp 0.3s ease' }}>
+            <div style={{ maxWidth: 1100, margin: '0 auto', padding: '20px 0', animation: 'fadeUp 0.3s ease' }}>
 
                 {/* ── Filters ── */}
                 <div style={{ display: 'flex', gap: 10, marginBottom: 20, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -254,11 +241,48 @@ export default function AttemptHistory() {
                         />
                     </div>
                 ) : (
-                    <Table
-                        columns={columns}
-                        data={filteredAttempts}
-                        loading={isLoading}
-                    />
+                    <>
+                        {/* Table on tablets and up */}
+                        <div className="hidden md:block">
+                            <Table
+                                columns={columns}
+                                data={filteredAttempts}
+                                loading={isLoading}
+                            />
+                        </div>
+                        {/* Cards on phones */}
+                        <div className="md:hidden flex flex-col gap-3">
+                            {isLoading
+                                ? [1, 2, 3].map(i => <div key={i} className="skeleton" style={{ height: 112, borderRadius: 16 }} />)
+                                : filteredAttempts.map(row => (
+                                    <button
+                                        key={row.attemptUuid}
+                                        onClick={() => navigate(`/student/results/${row.attemptUuid}`)}
+                                        style={{ textAlign: 'left', width: '100%', background: 'var(--color-bg-card)', border: '2px solid var(--color-border)', borderRadius: 16, boxShadow: '3px 3px 0 var(--color-border)', padding: 14, cursor: 'pointer' }}
+                                    >
+                                        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+                                            <div style={{ minWidth: 0 }}>
+                                                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-text-primary)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                                                    {row.quizTitle}
+                                                </div>
+                                                <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 2 }}>{attemptLine(row)}</div>
+                                            </div>
+                                            <div style={{ fontSize: 20, fontWeight: 800, color: pctColor(row), flexShrink: 0 }}>
+                                                {(row.percentage ?? 0).toFixed(0)}%
+                                            </div>
+                                        </div>
+                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--color-border-soft)' }}>
+                                            {resultBadge(row)}
+                                            <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
+                                                {formatScore(row.marksObtained, row.totalMarksPossible)}
+                                                {row.timeTakenSeconds ? ` · ${formatDuration(row.timeTakenSeconds)}` : ''}
+                                                {' · '}{row.submittedAt ? formatDate(row.submittedAt) : 'In progress'}
+                                            </span>
+                                        </div>
+                                    </button>
+                                ))}
+                        </div>
+                    </>
                 )}
 
                 {/* ── Pagination ── */}
