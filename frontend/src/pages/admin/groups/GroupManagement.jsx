@@ -561,7 +561,17 @@ export default function GroupManagement() {
                         <Button
                             loading={createMut.isPending || updateMut.isPending}
                             onClick={handleSubmit((values) => {
-                                const payload = { name: values.name, description: values.description || '' };
+                                const name = (values.name ?? '').trim();
+                                // Instant check against the groups already loaded; the
+                                // server enforces the same rule for the full list.
+                                const taken = groups.some((g) =>
+                                    g?.name?.trim().toLowerCase() === name.toLowerCase() &&
+                                    g?.uuid !== groupModal.group?.uuid);
+                                if (taken) {
+                                    toast.error(`A group named "${name}" already exists`);
+                                    return;
+                                }
+                                const payload = { name, description: values.description || '' };
                                 if (groupModal.mode === 'create') {
                                     createMut.mutate(payload);
                                 } else {

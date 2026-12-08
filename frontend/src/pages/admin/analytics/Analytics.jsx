@@ -18,7 +18,7 @@ import {
 import { getAdminDashboard, getQuizAnalytics, getAllStudentsPerformance, getAttemptsForQuiz } from '../../../api/analytics.api';
 import { getSelectableQuizzes } from '../../../api/quiz.api';
 import {
-    formatDateTime, formatDuration, formatScore,
+    formatDate, formatDateTime, formatDuration, formatScore,
     formatPercentage, getStatusColor, truncateText,
 } from '../../../utils/formatters';
 
@@ -92,13 +92,13 @@ function StatCard({ icon: Icon, label, value, iconBg, iconColor, loading, toneCl
             ariaLabel={onClick ? `${label}: ${value}. ${hint ?? 'Open'}` : undefined}
             className={`${toneClass} h-full flex flex-col justify-center focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]`}
         >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }} title={onClick ? hint : undefined}>
-                <div style={{ width: 44, height: 44, borderRadius: 10, background: iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }} title={onClick ? hint : undefined}>
+                <div className="hidden xl:flex" style={{ width: 38, height: 38, borderRadius: 10, background: iconBg, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <Icon size={20} style={{ color: iconColor }} />
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--color-text-primary)', lineHeight: 1.15, overflowWrap: 'normal', wordBreak: 'keep-all' }}>{typeof value === 'number' ? value.toLocaleString() : value}</div>
-                    <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 3, fontWeight: 500 }}>{label}</div>
+                    <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--color-text-primary)', lineHeight: 1.15, overflowWrap: 'normal', wordBreak: 'keep-all' }}>{typeof value === 'number' ? value.toLocaleString() : value}</div>
+                    <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 3, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</div>
                 </div>
             </div>
         </Card>
@@ -336,10 +336,9 @@ export default function Analytics() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
 
                     {/* Stats Row */}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 14 }}>
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
                         <StatCard loading={overviewLoading} icon={Users}        label="Total Students"  value={overview?.totalStudents  ?? 0} iconBg="var(--color-primary-light)" iconColor={primaryColor} toneClass="bg-[var(--color-block-blue)]" onClick={() => navigate('/admin/students')} hint="Open the students list" />
                         <StatCard loading={overviewLoading} icon={BookOpen}     label="Total Quizzes"   value={overview?.totalQuizzes   ?? 0} iconBg="var(--color-success-soft)" iconColor={successColor} toneClass="bg-[var(--color-block-green)]" onClick={() => navigate('/admin/quizzes')} hint="Open the quizzes list" />
-                        <StatCard loading={overviewLoading} icon={PlayCircle}   label="Active Quizzes"  value={overview?.activeQuizzes  ?? 0} iconBg="var(--color-warning-soft)" iconColor={warningColor} toneClass="bg-[var(--color-block-amber)]" onClick={() => navigate('/admin/quizzes')} hint="Open the quizzes list" />
                         <StatCard loading={overviewLoading} icon={ClipboardList} label="Total Attempts" value={overview?.totalAttempts  ?? 0} iconBg="var(--color-info-soft)" iconColor={infoColor} toneClass="bg-[var(--color-block-sky)]" onClick={() => setActiveTab('quizzes')} hint="See attempts per quiz" />
                         <StatCard loading={overviewLoading} icon={TrendingUp}   label="Attempts Today"  value={overview?.attemptsToday  ?? 0} iconBg="var(--color-danger-soft)" iconColor={dangerColor} toneClass="bg-[var(--color-block-red)]" />
                     </div>
@@ -444,13 +443,13 @@ export default function Analytics() {
                             }
                         />
                         {overviewLoading ? (
-                            <table style={{ width: '100%', borderCollapse: 'collapse' }}><tbody><ShimmerRows cols={8} rows={10} /></tbody></table>
+                            <table style={{ width: '100%', borderCollapse: 'collapse' }}><tbody><ShimmerRows cols={6} rows={10} /></tbody></table>
                         ) : (overview?.recentAttempts ?? []).length === 0 ? (
                             <EmptyState icon={<ClipboardList size={36} />} title="No attempts yet" />
                         ) : (
                             <div style={{ overflowX: 'auto' }}>
                                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                                    <thead><tr style={{ borderBottom: '1px solid var(--color-border)' }}>{['Student','Quiz','Attempt #','Score','Percentage','Result','Time Taken','Submitted'].map(h => <TH key={h}>{h}</TH>)}</tr></thead>
+                                    <thead><tr style={{ borderBottom: '1px solid var(--color-border)' }}>{['Student','Quiz','Score','Result','Time','Submitted'].map(h => <TH key={h}>{h}</TH>)}</tr></thead>
                                     <tbody>
                                         {(overview?.recentAttempts ?? []).map((a, i) => (
                                             <TR key={a.attemptUuid ?? i}>
@@ -462,7 +461,7 @@ export default function Analytics() {
                                                         style={{ background: 'none', border: 'none', cursor: a.studentUuid ? 'pointer' : 'default', display: 'flex', alignItems: 'center', gap: 10, padding: 0 }}
                                                     >
                                                         <Avatar name={a.studentName} size="sm" />
-                                                        <div style={{ textAlign: 'left', minWidth: 0, maxWidth: 220 }}>
+                                                        <div style={{ textAlign: 'left', minWidth: 0, maxWidth: 190 }}>
                                                             <div title={a.studentName} style={{ fontWeight: 600, color: 'var(--color-text-primary)', fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.studentName}</div>
                                                             {a.studentEmail && a.studentEmail !== a.studentName && (
                                                                 <div title={a.studentEmail} style={{ fontSize: 11, color: 'var(--color-text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 220 }}>{a.studentEmail}</div>
@@ -470,13 +469,28 @@ export default function Analytics() {
                                                         </div>
                                                     </button>
                                                 </TD>
-                                                <TD style={{ minWidth: 160, maxWidth: 240 }}>{truncateText(a.quizTitle, 35)}</TD>
-                                                <TD style={{ color: 'var(--color-text-secondary)' }}>{a.attemptNumber != null ? `#${a.attemptNumber}` : '—'}</TD>
-                                                <TD style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{formatScore(a.marksObtained, a.totalMarksPossible)}</TD>
-                                                <TD>{formatPercentage(a.percentage)}</TD>
+                                                <TD style={{ minWidth: 130, maxWidth: 220 }}>
+                                                    <div>{truncateText(a.quizTitle, 35)}</div>
+                                                    <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
+                                                        {a.attemptNumber != null ? `Attempt #${a.attemptNumber}` : ''}
+                                                    </div>
+                                                </TD>
+                                                <TD style={{ whiteSpace: 'nowrap' }}>
+                                                    <div style={{ fontWeight: 600 }}>{formatScore(a.marksObtained, a.totalMarksPossible)}</div>
+                                                    <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>{formatPercentage(a.percentage)}</div>
+                                                </TD>
                                                 <TD><Badge variant={a.isPassed ? 'success' : 'danger'} size="sm">{a.isPassed ? 'Passed' : 'Failed'}</Badge></TD>
                                                 <TD style={{ color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>{a.timeTakenSeconds != null ? formatDuration(a.timeTakenSeconds) : '—'}</TD>
-                                                <TD style={{ color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>{formatDateTime(a.submittedAt)}</TD>
+                                                <TD style={{ whiteSpace: 'nowrap' }}>
+                                                    {a.submittedAt ? (
+                                                        <>
+                                                            <div>{formatDate(a.submittedAt)}</div>
+                                                            <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
+                                                                {new Date(a.submittedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                                                            </div>
+                                                        </>
+                                                    ) : '—'}
+                                                </TD>
                                             </TR>
                                         ))}
                                     </tbody>

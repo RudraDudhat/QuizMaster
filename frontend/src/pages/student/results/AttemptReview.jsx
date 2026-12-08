@@ -343,7 +343,7 @@ export default function AttemptReview() {
     };
 
     return (
-        <div style={{ minHeight: '100vh', background: 'var(--color-bg-page)', paddingBottom: 80 }}>
+        <div style={{ minHeight: '100vh', background: 'var(--color-bg-page)', paddingBottom: 96 }}>
             <style>{`@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}`}</style>
 
             {/* ── Header ── */}
@@ -421,7 +421,7 @@ export default function AttemptReview() {
             </div>
 
             {/* ── Bottom Nav ── */}
-            <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'var(--color-bg-card)', borderTop: '1px solid var(--color-border)', padding: '12px 16px', display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap', alignItems: 'center', boxShadow: '0 -4px 12px rgba(0,0,0,0.06)', zIndex: 40 }}>
+            <div className="bottom-16 md:bottom-0" style={{ position: 'fixed', left: 0, right: 0, background: 'var(--color-bg-card)', borderTop: '1px solid var(--color-border)', padding: '12px 16px', display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap', alignItems: 'center', boxShadow: '0 -4px 12px rgba(0,0,0,0.06)', zIndex: 40 }}>
                 <Button variant="outline" icon={<ArrowLeft size={15} />} onClick={() => navigate(`/student/results/${attemptUuid}`)}>
                     Back to Results
                 </Button>

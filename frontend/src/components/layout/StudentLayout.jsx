@@ -1,12 +1,21 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 // eslint-disable-next-line no-unused-vars -- `motion` is used as <motion.div> in JSX
 import { motion } from 'framer-motion';
-import { Flame, Zap, LogOut, User } from 'lucide-react';
+import { Flame, Zap, LogOut, User, Home, BookOpen, History } from 'lucide-react';
 import useAuthStore from '../../store/authStore';
 import { markSignedOut } from '../../utils/returnPath';
 import NotificationBell from '../common/NotificationBell';
 import Avatar from '../ui/Avatar';
 import Dropdown from '../ui/Dropdown';
+
+// Main destinations. `match` decides which tab is highlighted, so a quiz's
+// detail page keeps "Quizzes" lit and a result page keeps "History" lit.
+const NAV = [
+    { to: '/student/dashboard', label: 'Home',    icon: Home,     match: (p) => p === '/student/dashboard' },
+    { to: '/student/quizzes',   label: 'Quizzes', icon: BookOpen, match: (p) => p.startsWith('/student/quizzes') },
+    { to: '/student/history',   label: 'History', icon: History,  match: (p) => p.startsWith('/student/history') || p.startsWith('/student/results') },
+    { to: '/student/profile',   label: 'Profile', icon: User,     match: (p) => p.startsWith('/student/profile'), mobileOnly: true },
+];
 
 export default function StudentLayout({ children }) {
     const navigate = useNavigate();
@@ -45,15 +54,36 @@ export default function StudentLayout({ children }) {
                     </span>
                 </button>
 
+                {/* Desktop navigation */}
+                <nav aria-label="Main" className="hidden md:flex items-center gap-1 absolute left-1/2 -translate-x-1/2">
+                    {NAV.filter((n) => !n.mobileOnly).map(({ to, label, icon: Icon, match }) => {
+                        const active = match(location.pathname);
+                        return (
+                            <button
+                                key={to}
+                                type="button"
+                                onClick={() => navigate(to)}
+                                aria-current={active ? 'page' : undefined}
+                                className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold border-2 transition-colors ${active
+                                    ? 'bg-[var(--color-primary)] text-[var(--color-text-inverse)] border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)]'
+                                    : 'border-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-primary-soft)]'}`}
+                            >
+                                <Icon size={16} aria-hidden="true" />
+                                {label}
+                            </button>
+                        );
+                    })}
+                </nav>
+
                 <div className="flex items-center gap-3">
                     {/* XP Badge */}
-                    <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-[var(--color-warning-soft)] text-[var(--color-warning)] rounded-full text-sm font-semibold border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)]">
+                    <div className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 bg-[var(--color-warning-soft)] text-[var(--color-warning)] rounded-full text-sm font-semibold border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)]">
                         <Flame size={16} className="text-[var(--color-warning)]" />
                         <span>{user?.xpPoints ?? 0} XP</span>
                     </div>
 
                     {/* Streak Badge */}
-                    <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-[var(--color-bg-card)] text-[var(--color-text-primary)] rounded-full text-sm font-semibold border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)]">
+                    <div className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 bg-[var(--color-bg-card)] text-[var(--color-text-primary)] rounded-full text-sm font-semibold border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)]">
                         <Zap size={16} className="text-[var(--color-primary)]" />
                         <span>{user?.streakDays ?? 0} day{(user?.streakDays ?? 0) !== 1 ? 's' : ''}</span>
                     </div>
@@ -78,18 +108,42 @@ export default function StudentLayout({ children }) {
             </header>
 
             {/* Main Content */}
-            <main id="main-content" tabIndex={-1} className="pt-16 outline-none">
+            <main id="main-content" tabIndex={-1} className="pt-16 pb-20 md:pb-0 outline-none">
                 <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 sm:py-6">
                     <motion.div
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.3 }}
+                        transition={{ duration: 0.15 }}
                         key={location.pathname}
                     >
                         {children}
                     </motion.div>
                 </div>
             </main>
+
+            {/* Phone navigation: a tab bar within thumb reach */}
+            <nav
+                aria-label="Main"
+                className="md:hidden fixed bottom-0 left-0 right-0 z-50 h-16 bg-[var(--color-bg-card)] border-t-2 border-[var(--color-border)] grid grid-cols-4"
+            >
+                {NAV.map(({ to, label, icon: Icon, match }) => {
+                    const active = match(location.pathname);
+                    return (
+                        <button
+                            key={to}
+                            type="button"
+                            onClick={() => navigate(to)}
+                            aria-current={active ? 'page' : undefined}
+                            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${active ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-secondary)]'}`}
+                        >
+                            <span className={`flex items-center justify-center w-12 h-7 rounded-full ${active ? 'bg-[var(--color-primary-light)]' : ''}`}>
+                                <Icon size={18} aria-hidden="true" />
+                            </span>
+                            {label}
+                        </button>
+                    );
+                })}
+            </nav>
         </div>
     );
 }

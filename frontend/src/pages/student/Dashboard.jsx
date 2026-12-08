@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, CheckCircle, TrendingUp, Award, ChevronRight, Users } from 'lucide-react';
+import { BookOpen, CheckCircle, TrendingUp, Award, ChevronRight, Users, Target, Check, X, Hourglass } from 'lucide-react';
 import useAuth from '../../hooks/useAuth';
 import { getStudentDashboard } from '../../api/attempt.api';
-import { formatPercentage, formatDuration, formatDate, truncateText, getStatusColor } from '../../utils/formatters';
+import { formatPercentage, formatDuration, formatDate } from '../../utils/formatters';
 import Card from '../../components/ui/Card';
 import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
@@ -19,40 +19,12 @@ function getGreeting(name) {
     return `Hey, ${name}! 🦉`;
 }
 
-// ─── Circular progress ring ───────────────────────────────
-function RingChart({ value = 0 }) {
-    const [current, setCurrent] = useState(0);
-    const r = 45, cx = 60, cy = 60;
-    const circ = 2 * Math.PI * r;
-    const offset = circ - (current / 100) * circ;
-    const color = value >= 70 ? 'var(--color-success)' : value >= 50 ? 'var(--color-warning)' : 'var(--color-danger)';
-
-    useEffect(() => {
-        const t = setTimeout(() => setCurrent(Math.min(100, Math.max(0, value))), 150);
-        return () => clearTimeout(t);
-    }, [value]);
-
-    return (
-        <svg width="120" height="120" viewBox="0 0 120 120">
-            <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--color-border-muted)" strokeWidth="10" />
-            <circle
-                cx={cx} cy={cy} r={r} fill="none"
-                stroke={color} strokeWidth="10"
-                strokeDasharray={circ}
-                strokeDashoffset={offset}
-                strokeLinecap="round"
-                transform={`rotate(-90 ${cx} ${cy})`}
-                style={{ transition: 'stroke-dashoffset 1s cubic-bezier(.4,0,.2,1)' }}
-            />
-            <text x={cx} y={cy - 6} textAnchor="middle" style={{ fontSize: 18, fontWeight: 700, fill: 'var(--color-text-primary)' }}>{value?.toFixed(0)}%</text>
-            <text x={cx} y={cy + 14} textAnchor="middle" style={{ fontSize: 10, fill: 'var(--color-text-secondary)' }}>pass rate</text>
-        </svg>
-    );
-}
+// Shared look for the rows inside the dashboard list cards.
+const ROW_CLASS = 'w-full flex items-center gap-3 text-left rounded-xl bg-[var(--color-bg-card)] border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)] px-3 py-2.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_var(--color-border)] transition-all cursor-pointer';
 
 // ─── Stat card ────────────────────────────────────────────
 // eslint-disable-next-line no-unused-vars -- `Icon` is the destructured rename used as <Icon /> in JSX
-function StatCard({ icon: Icon, label, value, iconBg, iconColor, sub, loading, toneClass = '' }) {
+function StatCard({ icon: Icon, label, value, iconBg, iconColor, sub, loading, toneClass = '', onClick }) {
     if (loading) return (
         <Card padding="md" shadow="sm">
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -65,13 +37,19 @@ function StatCard({ icon: Icon, label, value, iconBg, iconColor, sub, loading, t
         </Card>
     );
     return (
-        <Card padding="md" shadow="sm" hover className={toneClass}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <div style={{ width: 42, height: 42, borderRadius: 10, background: iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        // Only cards that lead somewhere lift on hover and can be clicked.
+        <Card
+            padding="sm" shadow="sm"
+            onClick={onClick}
+            ariaLabel={onClick ? `${label}: ${value}. Open my history` : undefined}
+            className={`${toneClass} h-full focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]`}
+        >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div style={{ width: 36, height: 36, borderRadius: 10, background: iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <Icon size={19} style={{ color: iconColor }} />
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--color-text-primary)', lineHeight: 1.1 }}>{value}</div>
+                    <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--color-text-primary)', lineHeight: 1.15, whiteSpace: 'nowrap' }}>{value}</div>
                     <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 3 }}>{label}</div>
                     {sub}
                 </div>
@@ -129,6 +107,22 @@ export default function StudentDashboard() {
                                     : `You've completed ${dashboard.totalQuizzesTaken} quizzes. Keep it up!`
                             }
                         </p>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 16 }}>
+                            <button
+                                type="button"
+                                onClick={() => navigate('/student/quizzes')}
+                                className="inline-flex items-center gap-2 rounded-full bg-[var(--color-bg-card)] text-[var(--color-text-primary)] font-bold text-sm px-5 py-2.5 border-2 border-[var(--color-border)] shadow-[3px_3px_0_var(--color-border)] hover:-translate-y-0.5 transition-transform"
+                            >
+                                <BookOpen size={16} aria-hidden="true" /> Browse quizzes
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => navigate('/student/history')}
+                                className="inline-flex items-center gap-2 rounded-full text-[var(--color-text-inverse)] font-semibold text-sm px-5 py-2.5 border-2 border-white/60 hover:bg-white/10 transition-colors"
+                            >
+                                My results <ChevronRight size={15} aria-hidden="true" />
+                            </button>
+                        </div>
                     </div>
                     {/* Right — XP & Streak */}
                     <div style={{
@@ -156,9 +150,15 @@ export default function StudentDashboard() {
             </Card>
 
             {/* ── STATS CARDS ── */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 14 }}>
-                <StatCard loading={isLoading} icon={BookOpen}     label="Total attempts"   value={dashboard?.totalQuizzesTaken  ?? 0}  iconBg="var(--color-primary-light)" iconColor="var(--color-primary)" toneClass="bg-[var(--color-block-blue)]" />
-                <StatCard loading={isLoading} icon={CheckCircle}  label="Passed quizzes"   value={dashboard?.totalQuizzesPassed ?? 0}  iconBg="var(--color-success-soft)" iconColor="var(--color-success)" toneClass="bg-[var(--color-block-green)]" />
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+                <StatCard loading={isLoading} icon={BookOpen}     label="Total attempts"   value={dashboard?.totalQuizzesTaken  ?? 0}  onClick={() => navigate('/student/history')} iconBg="var(--color-primary-light)" iconColor="var(--color-primary)" toneClass="bg-[var(--color-block-blue)]" />
+                <StatCard loading={isLoading} icon={CheckCircle}  label="Passed quizzes"   value={dashboard?.totalQuizzesPassed ?? 0}  onClick={() => navigate('/student/history')} iconBg="var(--color-success-soft)" iconColor="var(--color-success)" toneClass="bg-[var(--color-block-green)]" />
+                <StatCard loading={isLoading} icon={Target}       label="Pass rate"
+                    value={`${(dashboard?.passRate ?? 0).toFixed(1)}%`}
+                    iconBg="var(--color-success-soft)" iconColor="var(--color-success)"
+                    sub={!isLoading && <MiniBar value={dashboard?.passRate} />}
+                    toneClass="bg-[var(--color-block-cream)]"
+                />
                 <StatCard loading={isLoading} icon={TrendingUp}   label="Avg score"
                     value={formatPercentage(dashboard?.averageScore)}
                     iconBg="var(--color-warning-soft)" iconColor="var(--color-warning)"
@@ -167,28 +167,6 @@ export default function StudentDashboard() {
                 />
                 <StatCard loading={isLoading} icon={Award}        label="Personal best"    value={formatPercentage(dashboard?.bestScore)} iconBg="var(--color-danger-soft)" iconColor="var(--color-danger)" toneClass="bg-[var(--color-block-purple)]" />
             </div>
-
-            {/* ── PASS RATE BANNER ── */}
-            <Card padding="lg" shadow="sm" className="bg-[var(--color-block-cream)]">
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 20 }}>
-                    <div style={{ flex: '1 1 55%', minWidth: 180 }}>
-                        <p style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--color-text-secondary)', margin: '0 0 8px' }}>Your Pass Rate</p>
-                        {isLoading
-                            ? <div className="skeleton" style={{ height: 52, width: 120 }} />
-                            : <div style={{ fontSize: 50, fontWeight: 800, lineHeight: 1, color: 'var(--color-text-primary)' }}>
-                                {(dashboard?.passRate ?? 0).toFixed(1)}<span style={{ fontSize: 24, fontWeight: 600, color: 'var(--color-text-secondary)' }}>%</span>
-                              </div>
-                        }
-                        <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginTop: 8 }}>Keep it above 70% for best results</p>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'center' }}>
-                        {isLoading
-                            ? <div className="skeleton" style={{ width: 120, height: 120, borderRadius: '50%' }} />
-                            : <RingChart value={dashboard?.passRate ?? 0} />
-                        }
-                    </div>
-                </div>
-            </Card>
 
             {/* ── YOUR GROUPS ── */}
             <Card padding="lg" shadow="sm" className="bg-[var(--color-block-mint)]">
@@ -297,7 +275,7 @@ export default function StudentDashboard() {
             <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-5">
 
                 {/* LEFT — Recent Attempts */}
-                <Card padding="lg" shadow="sm" className="bg-[var(--color-block-sky)]">
+                <Card padding="lg" shadow="sm" className="bg-[var(--color-block-sky)] order-2 lg:order-1">
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
                         <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-text-primary)', margin: 0 }}>Recent Attempts</h3>
                         <button onClick={() => navigate('/student/history')}
@@ -324,53 +302,49 @@ export default function StudentDashboard() {
                             action={{ label: 'Browse Quizzes', onClick: () => navigate('/student/quizzes') }}
                         />
                     ) : (
-                        (dashboard.recentAttempts).slice(0, 5).map((a, i, arr) => (
-                            <div key={a.attemptUuid ?? i}
-                                style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: i < arr.length - 1 ? '1px solid var(--color-border-soft)' : 'none', cursor: 'pointer' }}
-                                onClick={() => navigate(`/student/results/${a.attemptUuid}`)}
-                            >
-                                {/* Info */}
-                                <div style={{ flex: 1, minWidth: 0 }}>
-                                    <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--color-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                        {truncateText(a.quizTitle, 35)}
-                                    </div>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                                        <Badge variant={getStatusColor(a.status)} size="sm">{a.status?.replace('_', ' ')}</Badge>
-                                        <span style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>{a.attemptNumber != null ? `#${a.attemptNumber}` : ''}</span>
-                                    </div>
-                                </div>
-                                {/* Score / Result — pending review takes precedence */}
-                                {a.hasPendingReview ? (
-                                    <div style={{ flexShrink: 0, textAlign: 'right' }}>
-                                        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-primary)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                                            ⏳ Pending review
-                                        </div>
-                                        <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginTop: 2 }}>
-                                            Awaiting grade
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <>
-                                        <div style={{ fontSize: 18, fontWeight: 800, color: a.isPassed ? 'var(--color-success)' : 'var(--color-danger)', flexShrink: 0 }}>
-                                            {(a.percentage ?? 0).toFixed(0)}%
-                                        </div>
-                                        <div style={{ flexShrink: 0, textAlign: 'right', minWidth: 64 }}>
-                                            <div style={{ fontSize: 12, fontWeight: 600, color: a.isPassed ? 'var(--color-success)' : 'var(--color-danger)' }}>
-                                                {a.isPassed ? '✅ Passed' : '❌ Failed'}
-                                            </div>
-                                            <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginTop: 2 }}>
-                                                {formatDuration(a.timeTakenSeconds)}
-                                            </div>
-                                        </div>
-                                    </>
-                                )}
-                            </div>
-                        ))
+                        <div className="flex flex-col gap-2">
+                            {(dashboard.recentAttempts).slice(0, 5).map((a, i) => {
+                                const pending = a.hasPendingReview;
+                                const tone = pending ? 'var(--color-primary)' : a.isPassed ? 'var(--color-success)' : 'var(--color-danger)';
+                                const soft = pending ? 'var(--color-primary-light)' : a.isPassed ? 'var(--color-success-soft)' : 'var(--color-danger-soft)';
+                                const ResultIcon = pending ? Hourglass : a.isPassed ? Check : X;
+                                const meta = [
+                                    a.attemptNumber != null ? `Attempt #${a.attemptNumber}` : null,
+                                    a.timeTakenSeconds != null ? formatDuration(a.timeTakenSeconds) : null,
+                                    a.status === 'AUTO_SUBMITTED' ? 'Auto-submitted' : null,
+                                ].filter(Boolean).join(' · ');
+                                return (
+                                    <button
+                                        key={a.attemptUuid ?? i}
+                                        type="button"
+                                        onClick={() => navigate(`/student/results/${a.attemptUuid}`)}
+                                        className={ROW_CLASS}
+                                    >
+                                        <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 10, background: soft, color: tone, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                            <ResultIcon size={16} strokeWidth={3} />
+                                        </span>
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block text-sm font-semibold text-[var(--color-text-primary)] truncate">{a.quizTitle}</span>
+                                            <span className="block text-xs text-[var(--color-text-secondary)] truncate">{meta}</span>
+                                        </span>
+                                        <span className="text-right flex-shrink-0">
+                                            <span className="block text-base font-extrabold leading-tight" style={{ color: tone }}>
+                                                {pending ? 'Pending' : `${(a.percentage ?? 0).toFixed(0)}%`}
+                                            </span>
+                                            <span className="block text-[11px] text-[var(--color-text-secondary)]">
+                                                {pending ? 'Awaiting grade' : a.isPassed ? 'Passed' : 'Failed'}
+                                            </span>
+                                        </span>
+                                        <ChevronRight size={16} aria-hidden="true" className="flex-shrink-0 text-[var(--color-text-secondary)]" />
+                                    </button>
+                                );
+                            })}
+                        </div>
                     )}
                 </Card>
 
                 {/* RIGHT — Upcoming Quizzes */}
-                <Card padding="lg" shadow="sm" className="bg-[var(--color-block-mint)]">
+                <Card padding="lg" shadow="sm" className="bg-[var(--color-block-mint)] order-1 lg:order-2">
                     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 16 }}>
                         <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-text-primary)', margin: 0 }}>Upcoming Quizzes</h3>
                         <button onClick={() => navigate('/student/quizzes')}
@@ -395,33 +369,41 @@ export default function StudentDashboard() {
                             action={{ label: 'Browse All Quizzes', onClick: () => navigate('/student/quizzes') }}
                         />
                     ) : (
-                        (dashboard.upcomingQuizzes).slice(0, 3).map((quiz, i, arr) => {
-                            const expiresMs  = quiz.expiresAt ? new Date(quiz.expiresAt) - nowMs : null;
-                            const soonExpiry = expiresMs !== null && expiresMs < 86_400_000;
-                            return (
-                                <div key={quiz.uuid ?? i} style={{ padding: '12px 0', borderBottom: i < arr.length - 1 ? '1px solid var(--color-border-soft)' : 'none' }}>
-                                    <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--color-text-primary)', marginBottom: 6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                        {truncateText(quiz.title, 30)}
-                                    </div>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
-                                        <Badge variant={quiz.difficulty === 'EASY' ? 'success' : quiz.difficulty === 'HARD' ? 'danger' : 'warning'} size="sm">{quiz.difficulty}</Badge>
-                                        <span style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>{quiz.questionCount} questions</span>
-                                        <span style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
-                                            {quiz.timeLimitSeconds ? formatDuration(quiz.timeLimitSeconds) : 'No limit'}
+                        <div className="flex flex-col gap-2">
+                            {(dashboard.upcomingQuizzes).slice(0, 4).map((quiz, i) => {
+                                const expiresMs  = quiz.expiresAt ? new Date(quiz.expiresAt) - nowMs : null;
+                                const soonExpiry = expiresMs !== null && expiresMs < 86_400_000;
+                                const dot = quiz.difficulty === 'EASY' ? 'var(--color-success)' : quiz.difficulty === 'HARD' || quiz.difficulty === 'EXPERT' ? 'var(--color-danger)' : 'var(--color-warning)';
+                                const level = quiz.difficulty ? quiz.difficulty.charAt(0) + quiz.difficulty.slice(1).toLowerCase() : null;
+                                const meta = [
+                                    level,
+                                    `${quiz.questionCount ?? 0} questions`,
+                                    quiz.timeLimitSeconds ? formatDuration(quiz.timeLimitSeconds) : 'No time limit',
+                                ].filter(Boolean).join(' · ');
+                                return (
+                                    <button
+                                        key={quiz.uuid ?? i}
+                                        type="button"
+                                        onClick={() => navigate(`/student/quizzes/${quiz.uuid}`)}
+                                        className={ROW_CLASS}
+                                    >
+                                        <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 9999, background: dot, flexShrink: 0, marginLeft: 2 }} />
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block text-sm font-semibold text-[var(--color-text-primary)] truncate">{quiz.title}</span>
+                                            <span className="block text-xs text-[var(--color-text-secondary)] truncate">{meta}</span>
+                                            {quiz.expiresAt && (
+                                                <span className="block text-[11px] mt-0.5" style={{ color: soonExpiry ? 'var(--color-danger)' : 'var(--color-text-secondary)', fontWeight: soonExpiry ? 700 : 400 }}>
+                                                    {soonExpiry ? 'Closes today' : `Open until ${formatDate(quiz.expiresAt)}`}
+                                                </span>
+                                            )}
                                         </span>
-                                    </div>
-                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
-                                        <span style={{ fontSize: 11, color: soonExpiry ? 'var(--color-danger)' : 'var(--color-text-secondary)', fontWeight: soonExpiry ? 600 : 400 }}>
-                                            {quiz.expiresAt ? `Expires: ${formatDate(quiz.expiresAt)}` : ''}
+                                        <span className="flex-shrink-0 inline-flex items-center gap-1 rounded-full bg-[var(--color-primary)] text-[var(--color-text-inverse)] text-xs font-bold px-3.5 py-1.5 border-2 border-[var(--color-border)]">
+                                            Start <ChevronRight size={13} aria-hidden="true" />
                                         </span>
-                                        <button onClick={() => navigate(`/student/quizzes/${quiz.uuid}`)}
-                                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-primary)', fontWeight: 600, fontSize: 12 }}>
-                                            Start Quiz →
-                                        </button>
-                                    </div>
-                                </div>
-                            );
-                        })
+                                    </button>
+                                );
+                            })}
+                        </div>
                     )}
                 </Card>
             </div>

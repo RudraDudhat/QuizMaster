@@ -171,7 +171,6 @@ export default function AdminDashboard() {
     /* ─── overview rows ─── */
     const overviewRows = response.data
         ? [
-            { icon: '🎯', label: 'Pass Rate', value: formatPercentage(response.data.platformPassRate) },
             { icon: '📋', label: 'Active Quizzes', value: `${response.data.activeQuizzes} / ${response.data.totalQuizzes}` },
             { icon: '👨‍🎓', label: 'Total Students', value: response.data.totalStudents?.toLocaleString() },
             { icon: '📅', label: 'Attempts Today', value: response.data.attemptsToday?.toLocaleString() },
@@ -273,13 +272,13 @@ export default function AdminDashboard() {
                         <div className="space-y-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-8 w-full" />)}</div>
                     ) : response.data && (
                         <>
-                            <div className="divide-y divide-[color:var(--color-border-soft)]">
+                            <div className="flex flex-col gap-2">
                                 {overviewRows.map((r) => (
-                                    <div key={r.label} className="flex items-center justify-between py-3">
-                                        <span className="flex items-center gap-2.5 text-sm text-[var(--color-text-secondary)]">
-                                            <span className="text-base">{r.icon}</span> {r.label}
+                                    <div key={r.label} className="flex items-center justify-between gap-3 rounded-xl bg-[var(--color-bg-card)] border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)] px-3 py-2.5">
+                                        <span className="flex items-center gap-2.5 text-sm text-[var(--color-text-secondary)] min-w-0">
+                                            <span className="text-base" aria-hidden="true">{r.icon}</span> <span className="truncate">{r.label}</span>
                                         </span>
-                                        <span className="text-sm font-semibold text-[var(--color-text-primary)]">{r.value}</span>
+                                        <span className="text-sm font-bold text-[var(--color-text-primary)] whitespace-nowrap">{r.value}</span>
                                     </div>
                                 ))}
                             </div>
