@@ -61,7 +61,7 @@ function GroupInitial({ name, size = 'md' }) {
     }[size] || 'w-11 h-11 text-base';
 
     return (
-        <div className={`${sizeCls} rounded-full flex items-center justify-center text-white font-bold shadow-sm ${colors[idx]}`}>
+        <div className={`${sizeCls} flex-shrink-0 rounded-full flex items-center justify-center text-white font-bold shadow-sm ${colors[idx]}`}>
             {initial}
         </div>
     );

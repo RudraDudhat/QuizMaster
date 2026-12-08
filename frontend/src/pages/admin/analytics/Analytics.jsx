@@ -89,8 +89,8 @@ function StatCard({ icon: Icon, label, value, iconBg, iconColor, loading, toneCl
                 <div style={{ width: 44, height: 44, borderRadius: 10, background: iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <Icon size={20} style={{ color: iconColor }} />
                 </div>
-                <div>
-                    <div style={{ fontSize: 26, fontWeight: 700, color: 'var(--color-text-primary)', lineHeight: 1.1 }}>{value}</div>
+                <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 26, fontWeight: 700, color: 'var(--color-text-primary)', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{typeof value === 'number' ? value.toLocaleString() : value}</div>
                     <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 3, fontWeight: 500 }}>{label}</div>
                 </div>
             </div>
@@ -99,13 +99,14 @@ function StatCard({ icon: Icon, label, value, iconBg, iconColor, loading, toneCl
 }
 
 // ─── Donut center label ──────────────────────────────────
-function DonutLabel({ viewBox, value }) {
-    const { cx, cy } = viewBox ?? {};
+function DonutLabel({ cx, cy, index, text }) {
+    // Recharts calls this once per slice; draw the centre text only once.
+    if (index !== 0 || cx == null || cy == null) return null;
     return (
-        <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle">
-            <tspan x={cx} dy="-4" style={{ fontSize: 20, fontWeight: 700, fill: 'var(--color-text-primary)' }}>{value}%</tspan>
-            <tspan x={cx} dy={20} style={{ fontSize: 11, fill: 'var(--color-text-secondary)' }}>pass rate</tspan>
-        </text>
+        <g>
+            <text x={cx} y={cy - 2} textAnchor="middle" style={{ fontSize: 22, fontWeight: 700, fill: 'var(--color-text-primary)' }}>{text}%</text>
+            <text x={cx} y={cy + 16} textAnchor="middle" style={{ fontSize: 11, fill: 'var(--color-text-secondary)' }}>pass rate</text>
+        </g>
     );
 }
 
@@ -324,14 +325,14 @@ export default function Analytics() {
                                     Percentage of attempts that passed
                                 </p>
                                 <PassRateBar value={passRatePct} />
-                                <div style={{ display: 'flex', gap: 28, marginTop: 18 }}>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', columnGap: 28, rowGap: 12, marginTop: 18 }}>
                                     {[
                                         { label: 'Total',  val: overview?.totalAttempts ?? 0, color: 'var(--color-text-primary)' },
                                         { label: 'Passed', val: passed,  color: successColor },
                                         { label: 'Failed', val: failed,  color: dangerColor },
                                     ].map(({ label, val, color }) => (
                                         <div key={label}>
-                                            <div style={{ fontSize: 22, fontWeight: 700, color }}>{val}</div>
+                                            <div style={{ fontSize: 22, fontWeight: 700, color }}>{Number(val).toLocaleString()}</div>
                                             <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginTop: 2, fontWeight: 500 }}>{label}</div>
                                         </div>
                                     ))}
@@ -344,7 +345,7 @@ export default function Analytics() {
                                     : (
                                         <ResponsiveContainer width={210} height={210}>
                                             <PieChart>
-                                                <Pie data={pieData} cx="50%" cy="50%" innerRadius={55} outerRadius={85} dataKey="value" labelLine={false} label={<DonutLabel value={passRatePct.toFixed(1)} />}>
+                                                <Pie data={pieData} cx="50%" cy="50%" innerRadius={55} outerRadius={85} dataKey="value" labelLine={false} label={<DonutLabel text={passRatePct.toFixed(1)} />}>
                                                     <Cell fill={successColor} />
                                                     <Cell fill={dangerColor} />
                                                 </Pie>

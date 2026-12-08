@@ -2,6 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Grid items default to min-width: auto, so one wide table or one long word
+   stretches its column, and with it the whole page, past the screen edge.
+   Letting them shrink keeps every page inside the viewport; wide content
+   then scrolls or wraps inside its own card instead. */
+.grid > *,
+main,
+main > * {
+    min-width: 0;
+}
+
 :root {
     /* ─── Brand & accents ───────────────────────────── */
     --color-primary: #6366F1;          /* indigo-500 */

@@ -374,7 +374,7 @@ export default function StudentDashboard() {
 
                 {/* RIGHT — Upcoming Quizzes */}
                 <Card padding="lg" shadow="sm" className="bg-[var(--color-block-mint)]">
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 16 }}>
                         <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-text-primary)', margin: 0 }}>Upcoming Quizzes</h3>
                         <button onClick={() => navigate('/student/quizzes')}
                             style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-primary)', fontWeight: 600, fontSize: 13, display: 'flex', alignItems: 'center', gap: 2 }}>

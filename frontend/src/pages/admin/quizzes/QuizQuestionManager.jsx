@@ -189,7 +189,7 @@ export default function QuizQuestionManager() {
             </div>
 
             {/* ─── Two-Panel Layout ─── */}
-            <div className="grid grid-cols-1 md:grid-cols-[55fr_45fr] gap-6">
+            <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,55fr)_minmax(0,45fr)] gap-6">
                 {/* ═══ LEFT PANEL — Linked Questions ═══ */}
                 <Card padding="md">
                     <div className="mb-5">
@@ -220,7 +220,7 @@ export default function QuizQuestionManager() {
                                     onDragStart={() => handleDragStart(idx)}
                                     onDragOver={(e) => handleDragOver(e, idx)}
                                     onDragEnd={handleDragEnd}
-                                    className={`group flex items-center gap-3 px-4 py-3 rounded-xl border-2 transition-all duration-150 cursor-grab active:cursor-grabbing
+                                    className={`group flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 px-4 py-3 rounded-xl border-2 transition-all duration-150 cursor-grab active:cursor-grabbing
                                         ${dragOverIndex === idx ? 'border-primary border-dashed bg-primary-light/50' : 'border-gray-100 hover:border-gray-200 bg-white hover:bg-gray-50/50'}
                                         ${draggingIdx === idx ? 'opacity-40' : ''}
                                     `}
@@ -234,7 +234,7 @@ export default function QuizQuestionManager() {
                                     </span>
 
                                     {/* Content */}
-                                    <div className="flex-1 min-w-0">
+                                    <div className="flex-1 min-w-[60%] sm:min-w-0">
                                         <p className="text-sm font-semibold text-gray-900 truncate">
                                             {truncateText(q.questionText, 60)}
                                         </p>
@@ -252,7 +252,7 @@ export default function QuizQuestionManager() {
                                     </div>
 
                                     {/* Right side info */}
-                                    <div className="flex items-center gap-2 flex-shrink-0">
+                                    <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
                                         {q.perQuestionSecs > 0 && (
                                             <span className="flex items-center gap-1 text-[11px] text-gray-400">
                                                 <Clock size={12} />

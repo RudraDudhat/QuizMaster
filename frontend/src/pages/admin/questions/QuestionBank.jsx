@@ -245,7 +245,7 @@ export default function QuestionBank() {
 
             {/* ─── Filters ─── */}
             <Card padding="sm" className="bg-[var(--color-block-sky)]">
-                <div className="flex flex-col sm:flex-row gap-3 p-2">
+                <div className="flex flex-col xl:flex-row gap-3 p-2">
                     <div className="flex-1">
                         <Input name="search" placeholder="Search questions..."
                             prefixIcon={<Search size={16} />} value={search}
@@ -282,15 +282,15 @@ export default function QuestionBank() {
                 </Card>
             ) : (
                 <div className="space-y-4">
-                    <div className="grid gap-2 px-3 text-[10px] font-extrabold uppercase tracking-wide text-[var(--color-text-primary)] sm:gap-3 sm:px-4 lg:px-6 grid-cols-[minmax(0,1fr)_72px_60px_56px] sm:grid-cols-[minmax(0,1fr)_0.8fr_0.7fr_0.5fr] lg:grid-cols-[minmax(220px,2.2fr)_0.9fr_0.7fr_0.4fr_1.2fr_0.9fr_1.2fr_0.9fr]">
+                    <div className="hidden lg:grid gap-2 px-3 text-[10px] font-extrabold uppercase tracking-wide text-[var(--color-text-primary)] sm:gap-3 sm:px-4 lg:px-6 grid-cols-[minmax(0,1fr)_72px_60px_56px] lg:grid-cols-[minmax(0,2.4fr)_0.8fr_0.7fr_0.5fr] xl:grid-cols-[minmax(220px,2.2fr)_0.9fr_0.7fr_0.4fr_1.2fr_0.9fr_1.2fr_0.9fr]">
                         <div>Question</div>
                         <div className="text-right sm:text-center">Difficulty</div>
                         <div className="text-right sm:text-center">Marks</div>
                         <div className="text-right sm:text-center">Actions</div>
-                        <div className="hidden lg:block text-center">Tags</div>
-                        <div className="hidden lg:block text-center">Options</div>
-                        <div className="hidden lg:block text-center">Used In</div>
-                        <div className="hidden lg:block text-center">Created</div>
+                        <div className="hidden xl:block text-center">Tags</div>
+                        <div className="hidden xl:block text-center">Options</div>
+                        <div className="hidden xl:block text-center">Used In</div>
+                        <div className="hidden xl:block text-center">Created</div>
                     </div>
 
                     {isLoading ? (
@@ -299,7 +299,7 @@ export default function QuestionBank() {
                                 key={`question-row-skeleton-${idx}`}
                                 className="rounded-[26px] border-2 border-[var(--color-border)] bg-[var(--color-block-sky)] shadow-[6px_6px_0_var(--color-border)] p-4"
                             >
-                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-[minmax(220px,2.2fr)_0.9fr_0.7fr_1.2fr_0.9fr_1.2fr_0.9fr_0.7fr_0.4fr]">
+                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-[minmax(220px,2.2fr)_0.9fr_0.7fr_1.2fr_0.9fr_1.2fr_0.9fr_0.7fr_0.4fr]">
                                     {Array.from({ length: 9 }).map((__, cellIdx) => (
                                         <div key={`question-row-skeleton-${idx}-${cellIdx}`} className="w-full bg-[var(--color-block-white)] border-2 border-[var(--color-border)] rounded-2xl px-3 py-3">
                                             <div className="skeleton h-4 w-full rounded" />
@@ -328,8 +328,8 @@ export default function QuestionBank() {
                                         if (isSelectMode) toggleSelectQuestion(q);
                                     }}
                                 >
-                                    <div className="grid gap-2 items-center sm:gap-3 grid-cols-[minmax(0,1fr)_72px_60px_56px] sm:grid-cols-[minmax(0,1fr)_0.8fr_0.7fr_0.5fr] lg:grid-cols-[minmax(220px,2.2fr)_0.9fr_0.7fr_0.4fr_1.2fr_0.9fr_1.2fr_0.9fr]">
-                                        <div className="w-full bg-[var(--color-block-white)] rounded-2xl px-2.5 py-2 sm:px-3">
+                                    <div className="grid gap-2 items-center sm:gap-3 grid-cols-[minmax(0,1fr)_auto_auto] lg:grid-cols-[minmax(0,2.4fr)_0.8fr_0.7fr_0.5fr] xl:grid-cols-[minmax(220px,2.2fr)_0.9fr_0.7fr_0.4fr_1.2fr_0.9fr_1.2fr_0.9fr]">
+                                        <div className="col-span-3 lg:col-span-1 w-full bg-[var(--color-block-white)] rounded-2xl px-2.5 py-2 sm:px-3">
                                             <button onClick={() => setModalState({ mode: 'view', question: q })} className="text-left group">
                                                 <span className="font-semibold text-[var(--color-text-primary)] group-hover:text-[var(--color-primary)] transition-colors block">
                                                     {truncateText(q.questionText, 90)}
@@ -342,7 +342,7 @@ export default function QuestionBank() {
                                             </button>
                                         </div>
 
-                                        <div className="w-full bg-[var(--color-block-white)] rounded-2xl px-2.5 py-2 text-right flex flex-col items-end sm:px-3 sm:text-center sm:items-center">
+                                        <div className="w-full bg-[var(--color-block-white)] rounded-2xl px-2.5 py-2 text-left flex flex-col items-start sm:px-3 lg:text-center lg:items-center">
                                             <Badge variant={DIFF_VARIANT[q.difficulty] || 'default'} dot>{q.difficulty}</Badge>
                                         </div>
 
@@ -368,7 +368,7 @@ export default function QuestionBank() {
                                             />
                                         </div>
 
-                                        <div className="hidden lg:flex w-full bg-[var(--color-block-white)] rounded-2xl px-3 py-2 text-center flex-col items-center">
+                                        <div className="hidden xl:flex w-full bg-[var(--color-block-white)] rounded-2xl px-3 py-2 text-center flex-col items-center">
                                             {q.tags?.length ? (
                                                 <div className="flex flex-wrap gap-1 justify-center">
                                                     {q.tags.slice(0, 2).map((t, idx) => (
@@ -390,13 +390,13 @@ export default function QuestionBank() {
                                             )}
                                         </div>
 
-                                        <div className="hidden lg:flex w-full bg-[var(--color-block-white)] rounded-2xl px-3 py-2 text-center flex-col items-center">
+                                        <div className="hidden xl:flex w-full bg-[var(--color-block-white)] rounded-2xl px-3 py-2 text-center flex-col items-center">
                                             <span className="text-sm text-[var(--color-text-secondary)]">
                                                 {OPEN_ENDED_TYPES.includes(q.questionType) ? 'Open ended' : `${q.options?.length || 0} options`}
                                             </span>
                                         </div>
 
-                                        <div className="hidden lg:flex w-full bg-[var(--color-block-white)] rounded-2xl px-3 py-2 text-center flex-col items-center">
+                                        <div className="hidden xl:flex w-full bg-[var(--color-block-white)] rounded-2xl px-3 py-2 text-center flex-col items-center">
                                             {!quizzes.length ? (
                                                 <span className="text-[var(--color-text-muted)]">—</span>
                                             ) : quizzes.length === 1 ? (
@@ -424,7 +424,7 @@ export default function QuestionBank() {
                                             )}
                                         </div>
 
-                                        <div className="hidden lg:flex w-full bg-[var(--color-block-white)] rounded-2xl px-3 py-2 text-center flex-col items-center">
+                                        <div className="hidden xl:flex w-full bg-[var(--color-block-white)] rounded-2xl px-3 py-2 text-center flex-col items-center">
                                             <span className="text-xs text-[var(--color-text-secondary)] whitespace-nowrap">{formatDate(q.createdAt)}</span>
                                         </div>
                                     </div>

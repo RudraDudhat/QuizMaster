@@ -38,7 +38,7 @@ export default function Pagination({ currentPage, totalPages, onPageChange, tota
                 <div />
             )}
 
-            <div className="flex items-center gap-1 self-center sm:self-auto">
+            <div className="flex flex-wrap items-center justify-center gap-1 self-center sm:self-auto">
                 <button
                     onClick={() => onPageChange(currentPage - 1)}
                     disabled={currentPage === 0}

@@ -71,13 +71,6 @@ function QuizCard({ quiz }) {
         ? (new Date(quiz.expiresAt) - nowMs) / 3_600_000
         : null;
     const canStart  = !['MAX_ATTEMPTS_REACHED', 'EXPIRED', 'UPCOMING'].includes(quiz.quizStatus);
-    const headerGradient =
-        quiz.difficulty === 'EASY'
-            ? 'linear-gradient(135deg,var(--color-success-soft),var(--color-success))'
-            : quiz.difficulty === 'HARD'
-                ? 'linear-gradient(135deg,var(--color-danger-soft),var(--color-danger))'
-                : 'linear-gradient(135deg,var(--color-warning-soft),var(--color-warning))';
-
     return (
         <div
             onClick={() => navigate(`/student/quizzes/${quiz.uuid}`)}
@@ -90,9 +83,6 @@ function QuizCard({ quiz }) {
             onMouseEnter={e => { e.currentTarget.style.boxShadow = '5px 5px 0 var(--color-border)'; e.currentTarget.style.transform = 'translateY(-2px)'; }}
             onMouseLeave={e => { e.currentTarget.style.boxShadow = '3px 3px 0 var(--color-border)'; e.currentTarget.style.transform = ''; }}
         >
-            {/* Header gradient */}
-            <div style={{ height: 72, background: headerGradient, borderBottom: '2px solid var(--color-border)' }} />
-
             <div style={{ padding: 18, display: 'flex', flexDirection: 'column', flex: 1, gap: 0 }}>
                 {/* Category + Status */}
                 <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 8 }}>

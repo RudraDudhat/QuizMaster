@@ -35,13 +35,13 @@ const iconBgs = {
 // eslint-disable-next-line no-unused-vars -- `Icon` is the destructured rename used as <Icon /> in JSX
 function StatCard({ icon: Icon, label, value, trend, color = 'indigo', toneClass = '' }) {
     return (
-        <Card padding="md" className={`flex items-start gap-4 ${toneClass}`}>
+        <Card padding="md" className={`flex flex-col sm:flex-row items-start gap-3 sm:gap-4 ${toneClass}`}>
             <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)] ${iconBgs[color]}`}>
                 <Icon size={22} />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 max-w-full">
                 <p className="text-xs font-semibold text-[var(--color-text-secondary)] mb-0.5">{label}</p>
-                <p className="text-2xl font-extrabold text-[var(--color-text-primary)] leading-none mb-1">{value?.toLocaleString?.() ?? value}</p>
+                <p className="text-xl sm:text-2xl font-extrabold text-[var(--color-text-primary)] leading-none mb-1 break-words">{value?.toLocaleString?.() ?? value}</p>
                 <p className="text-[11px] text-[var(--color-text-muted)]">{trend}</p>
             </div>
         </Card>

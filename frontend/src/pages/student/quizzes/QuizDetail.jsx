@@ -197,16 +197,16 @@ export default function QuizDetail() {
     })();
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
 
             {/* BREADCRUMB */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--color-text-secondary)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--color-text-secondary)', minWidth: 0 }}>
                 <button onClick={() => navigate('/student/quizzes')}
                     style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-primary)', fontWeight: 600, padding: 0, fontSize: 13 }}>
                     Quizzes
                 </button>
                 <ChevronRight size={14} />
-                <span style={{ color: 'var(--color-text-primary)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span style={{ color: 'var(--color-text-primary)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
                     {isLoading ? '...' : quiz?.title}
                 </span>
             </div>
@@ -228,7 +228,7 @@ export default function QuizDetail() {
                             </div>
                         ) : (
                             <>
-                                <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
                                     <Badge variant={diffVariant(quiz?.difficulty)} size="sm">{quiz?.difficulty}</Badge>
                                     <Badge variant={typeVariant(quiz?.quizType)} size="sm">{quiz?.quizType}</Badge>
                                     {quiz?.categoryName && (

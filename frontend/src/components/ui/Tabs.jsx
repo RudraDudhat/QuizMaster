@@ -52,7 +52,7 @@ export default function Tabs({
                 role="tablist"
                 aria-label={ariaLabel}
                 onKeyDown={onKeyDown}
-                className="inline-flex items-center gap-1 p-1 bg-[var(--color-bg-card)] border-2 border-[var(--color-border)] rounded-full shadow-[3px_3px_0_var(--color-border)]"
+                className="inline-flex max-w-full overflow-x-auto items-center gap-1 p-1 bg-[var(--color-bg-card)] border-2 border-[var(--color-border)] rounded-full shadow-[3px_3px_0_var(--color-border)]"
             >
                 {tabs.map((tab) => {
                     const selected = activeTab === tab.key;
@@ -67,7 +67,7 @@ export default function Tabs({
                             tabIndex={selected ? 0 : -1}
                             disabled={tab.disabled}
                             onClick={() => onChange(tab.key)}
-                            className={`relative px-4 py-2 text-sm font-semibold rounded-full transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed ${selected
+                            className={`relative flex-shrink-0 whitespace-nowrap px-4 py-2 text-sm font-semibold rounded-full transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed ${selected
                                 ? 'text-[var(--color-text-inverse)]'
                                 : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
                                 }`}

@@ -148,7 +148,7 @@ export default function Landing() {
         document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' });
 
     return (
-        <div className="min-h-screen bg-[var(--color-bg-page)] text-[var(--color-text-primary)]">
+        <div className="min-h-screen overflow-x-clip bg-[var(--color-bg-page)] text-[var(--color-text-primary)]">
             {/* ─── NAVBAR ─── */}
             <nav
                 className={`fixed top-0 left-0 right-0 z-50 h-16 flex items-center justify-between px-5 lg:px-10 transition-all duration-300 ${scrolled ? 'bg-[color:var(--color-bg-card)]/90 backdrop-blur-lg border-b-2 border-[var(--color-border)]' : 'bg-transparent'
@@ -578,7 +578,7 @@ export default function Landing() {
                         <div className="flex items-center gap-2">
                             <input
                                 placeholder="Email address"
-                                className="flex-1 h-11 px-3 rounded-full border-2 border-[var(--color-border)] bg-[var(--color-bg-card)]"
+                                className="flex-1 min-w-0 h-11 px-3 rounded-full border-2 border-[var(--color-border)] bg-[var(--color-bg-card)]"
                             />
                             <Button size="sm">Join</Button>
                         </div>

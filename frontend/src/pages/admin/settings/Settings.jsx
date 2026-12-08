@@ -319,7 +319,7 @@ export default function Settings() {
                                 />
                             ) : (
                                 <div className="overflow-x-auto">
-                                    <table className="min-w-full text-left text-sm">
+                                    <table className="w-full min-w-[560px] text-left text-sm">
                                         <thead>
                                             <tr className="border-b border-gray-100 text-xs text-gray-500">
                                                 <th className="py-2 pr-4 font-medium">Name</th>
@@ -531,7 +531,7 @@ export default function Settings() {
                                 </div>
                             ) : (
                                 <div className="mt-4 overflow-x-auto">
-                                    <table className="min-w-full text-left text-sm">
+                                    <table className="w-full min-w-[560px] text-left text-sm">
                                         <thead>
                                             <tr className="border-b border-gray-100 text-xs text-gray-500">
                                                 <th className="py-2 pr-4 font-medium">Name</th>

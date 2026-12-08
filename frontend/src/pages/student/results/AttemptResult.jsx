@@ -290,7 +290,7 @@ export default function AttemptResult() {
                             <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-secondary)' }}>Your Score vs Pass Mark</span>
                             <span style={{ fontSize: 12, fontWeight: 700, color: scoreColor }}>{pct.toFixed(1)}%</span>
                         </div>
-                        <div style={{ height: 16, background: 'var(--color-bg-muted)', borderRadius: 8, overflow: 'visible', position: 'relative' }}>
+                        <div style={{ height: 16, background: 'var(--color-bg-muted)', borderRadius: 8, overflow: 'visible', position: 'relative', marginTop: 26 }}>
                             <div style={{ height: '100%', borderRadius: 8, overflow: 'hidden' }}>
                                 <AnimatedBar pct={pct} color={scoreColor} delay={0} />
                             </div>
