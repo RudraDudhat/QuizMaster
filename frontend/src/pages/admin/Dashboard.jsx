@@ -3,13 +3,13 @@ import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
     Users, BookOpen, PlayCircle, ClipboardList, TrendingUp,
-    Plus, BarChart3, AlertCircle, ArrowRight,
+    Plus, AlertCircle, ArrowRight,
 } from 'lucide-react';
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import useAuthStore from '../../store/authStore';
 import { getAdminDashboard } from '../../api/analytics.api';
 import {
-    formatDate, formatDateTime, formatDuration,
+    formatDate, formatDuration,
     formatScore, formatPercentage, getStatusColor, truncateText,
 } from '../../utils/formatters';
 import Button from '../../components/common/Button';
@@ -17,6 +17,7 @@ import Badge from '../../components/common/Badge';
 import EmptyState from '../../components/common/EmptyState';
 import Card from '../../components/ui/Card';
 import Table from '../../components/ui/Table';
+import Avatar from '../../components/ui/Avatar';
 
 /* ─── skeleton block ─── */
 function Skeleton({ className = '' }) {
@@ -111,14 +112,52 @@ export default function AdminDashboard() {
 
     /* ─── recent attempts table cols ─── */
     const recentCols = [
-        { key: 'quizTitle', label: 'Quiz', render: (r) => truncateText(r.quizTitle, 35) },
-        { key: 'attemptNumber', label: 'Attempt #', align: 'center', render: (r) => (r.attemptNumber != null ? `#${r.attemptNumber}` : '—') },
-        { key: 'score', label: 'Score', align: 'center', render: (r) => formatScore(r.marksObtained, r.totalMarksPossible) },
+        {
+            key: 'student', label: 'Student', render: (r) => (
+                <button
+                    type="button"
+                    onClick={() => r.studentUuid && navigate(`/admin/students/${r.studentUuid}`)}
+                    disabled={!r.studentUuid}
+                    title={r.studentUuid ? 'Open student profile' : undefined}
+                    className={`flex items-center gap-2.5 text-left max-w-[220px] ${r.studentUuid ? 'cursor-pointer' : 'cursor-default'}`}
+                >
+                    <Avatar name={r.studentName} size="sm" />
+                    <span className="min-w-0">
+                        <span className="block font-semibold text-[var(--color-text-primary)] truncate">{r.studentName}</span>
+                        {r.studentEmail && r.studentEmail !== r.studentName && (
+                            <span className="block text-xs text-[var(--color-text-secondary)] truncate">{r.studentEmail}</span>
+                        )}
+                    </span>
+                </button>
+            ),
+        },
+        {
+            key: 'quizTitle', label: 'Quiz', render: (r) => (
+                <div className="min-w-[120px]">
+                    <div>{truncateText(r.quizTitle, 35)}</div>
+                    {r.status === 'AUTO_SUBMITTED' && <div className="text-xs text-[var(--color-warning)]">Auto-submitted</div>}
+                </div>
+            ),
+        },
+        { key: 'attemptNumber', label: 'Attempt', align: 'center', render: (r) => (r.attemptNumber != null ? `#${r.attemptNumber}` : '—') },
+        { key: 'score', label: 'Score', align: 'center', render: (r) => <span className="whitespace-nowrap">{formatScore(r.marksObtained, r.totalMarksPossible)}</span> },
         { key: 'percentage', label: '%', align: 'center', render: (r) => formatPercentage(r.percentage) },
-        { key: 'status', label: 'Status', align: 'center', render: (r) => (r.status ? <Badge variant={getStatusColor(r.status)}>{r.status}</Badge> : '—') },
         { key: 'result', label: 'Result', align: 'center', render: (r) => <Badge variant={r.isPassed ? 'success' : 'danger'}>{r.isPassed ? 'Passed' : 'Failed'}</Badge> },
-        { key: 'time', label: 'Time', align: 'center', render: (r) => (r.timeTakenSeconds != null ? formatDuration(r.timeTakenSeconds) : '—') },
-        { key: 'submittedAt', label: 'Submitted', render: (r) => <span className="text-xs whitespace-nowrap">{formatDateTime(r.submittedAt)}</span> },
+        { key: 'time', label: 'Time', align: 'center', render: (r) => <span className="whitespace-nowrap">{r.timeTakenSeconds != null ? formatDuration(r.timeTakenSeconds) : '—'}</span> },
+        {
+            key: 'submittedAt', label: 'Submitted', render: (r) => {
+                if (!r.submittedAt) return '—';
+                // Date on the first line, time under it, so the column stays narrow.
+                return (
+                    <div className="whitespace-nowrap">
+                        <div className="text-sm text-[var(--color-text-primary)]">{formatDate(r.submittedAt)}</div>
+                        <div className="text-xs text-[var(--color-text-secondary)]">
+                            {new Date(r.submittedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                        </div>
+                    </div>
+                );
+            },
+        },
     ];
 
     /* ─── donut data ─── */
@@ -150,18 +189,13 @@ export default function AdminDashboard() {
                         Welcome back, <span className="font-semibold text-[var(--color-text-primary)]">{user?.fullName}</span>! Here's what's happening.
                     </p>
                 </div>
-                <div className="text-right">
-                    <p className="text-sm font-semibold text-[var(--color-text-primary)]">{formatDate(new Date())}</p>
-                    <p className="text-xs text-[var(--color-text-muted)]">Last updated: just now</p>
+                <div className="flex items-center justify-between sm:justify-end gap-4">
+                    <div className="sm:text-right">
+                        <p className="text-sm font-semibold text-[var(--color-text-primary)]">{formatDate(new Date())}</p>
+                        <p className="text-xs text-[var(--color-text-muted)]">Last updated: just now</p>
+                    </div>
+                    <Button size="sm" icon={<Plus size={16} />} onClick={() => navigate('/admin/quizzes/create')}>Create Quiz</Button>
                 </div>
-            </div>
-
-            {/* ─── SECTION 2: Quick Actions ─── */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <Button size="sm" icon={<Plus size={16} />} onClick={() => navigate('/admin/quizzes/create')}>Create Quiz</Button>
-                <Button size="sm" variant="outline" icon={<Plus size={16} />} onClick={() => navigate('/admin/questions')}>Add Question</Button>
-                <Button size="sm" variant="outline" icon={<BarChart3 size={16} />} onClick={() => navigate('/admin/analytics')}>View Analytics</Button>
-                <Button size="sm" variant="outline" icon={<Users size={16} />} onClick={() => navigate('/admin/students')}>Manage Students</Button>
             </div>
 
             {/* ─── SECTION 3: Stats Cards ─── */}

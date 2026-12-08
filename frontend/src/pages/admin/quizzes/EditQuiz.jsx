@@ -234,7 +234,7 @@ export default function EditQuiz() {
             toast.success('Quiz status updated');
             refetchQuiz();
         },
-        onError: () => toast.error('Failed to update status'),
+        onError: (err) => toast.error(err?.response?.data?.message || 'Failed to update status'),
     });
 
     const createCatMut = useMutation({
@@ -412,9 +412,9 @@ export default function EditQuiz() {
                             size="sm"
                             icon={<Send size={14} />}
                             loading={statusMut.isPending}
-                            onClick={() => statusMut.mutate({ status: 'PUBLISHED' })}
+                            onClick={() => statusMut.mutate({ status: 'DRAFT' })}
                         >
-                            Re-publish
+                            Restore as draft
                         </Button>
                     )}
                     <Button

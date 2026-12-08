@@ -78,7 +78,7 @@ export default function QuizList() {
             toast.success('Quiz status updated');
             refetch();
         },
-        onError: () => toast.error('Failed to update status'),
+        onError: (err) => toast.error(err?.response?.data?.message || 'Failed to update status'),
     });
 
     /* ─── dropdown items builder ─── */
@@ -97,7 +97,9 @@ export default function QuizList() {
             items.push({ label: 'Archive', icon: <Archive size={14} />, onClick: () => statusMut.mutate({ uuid: quiz.uuid, status: 'ARCHIVED' }) });
         }
         if (quiz.status === 'ARCHIVED') {
-            items.push({ label: 'Publish', icon: <Send size={14} />, onClick: () => statusMut.mutate({ uuid: quiz.uuid, status: 'PUBLISHED' }) });
+            // The backend only lets an archived quiz go back to draft; it can
+            // be published again from there.
+            items.push({ label: 'Restore as draft', icon: <Send size={14} />, onClick: () => statusMut.mutate({ uuid: quiz.uuid, status: 'DRAFT' }) });
         }
 
         items.push({ divider: true });
