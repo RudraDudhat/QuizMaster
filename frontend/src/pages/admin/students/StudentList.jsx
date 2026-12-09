@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import pressable from '../../../utils/pressable';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -132,10 +131,7 @@ export default function StudentList() {
                     }
 
                     return (
-                        <div
-                            {...pressable(() => navigate(`/admin/students/${student?.uuid}`), `Open ${student?.fullName}`)}
-                            className="flex items-center gap-3 min-w-[170px] max-w-[250px] qm-link rounded-lg"
-                        >
+                        <div className="flex items-center gap-3 min-w-[170px] max-w-[250px]">
                             <Avatar name={student?.fullName} size="sm" />
                             <div className="min-w-0">
                                 <div className="font-semibold text-[var(--color-text-primary)] truncate" title={student?.fullName}>
@@ -370,7 +366,7 @@ export default function StudentList() {
                     <>
                         {/* Table on wide screens */}
                         <div className="hidden min-[1200px]:block">
-                            <Table columns={columns} data={tableData} loading={false} />
+                            <Table columns={columns} data={tableData} loading={false} onRowClick={(s) => !s?.__skeleton && s?.uuid && navigate(`/admin/students/${s.uuid}`)} />
                         </div>
                         {/* Cards on phones, tablets and small laptops */}
                         <div className="min-[1200px]:hidden grid grid-cols-1 md:grid-cols-2 gap-3">

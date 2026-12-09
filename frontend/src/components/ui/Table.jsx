@@ -21,6 +21,16 @@ export default function Table({
     emptyIcon,
     onRowClick,
 }) {
+    const interactive = typeof onRowClick === 'function';
+    const colCount = columns.length;
+    // A click on a control inside the row (menu, button, link) or inside a
+    // portal it opened belongs to that control, not to the row.
+    const handleRowClick = (e, row) => {
+        if (!e.currentTarget.contains(e.target)) return;
+        const ctl = e.target.closest('button, a, input, select, textarea, [role="button"], [role="menuitem"]');
+        if (ctl && ctl !== e.currentTarget) return;
+        onRowClick(row);
+    };
     return (
         <div className="w-full overflow-x-auto rounded-[20px] border-2 border-[var(--color-border)] bg-[var(--color-bg-card)] shadow-[5px_5px_0_var(--color-border)]">
             <table className="w-full text-sm">
@@ -62,7 +72,7 @@ export default function Table({
                         ))
                     ) : data.length === 0 ? (
                         <tr>
-                            <td colSpan={columns.length}>
+                            <td colSpan={colCount}>
                                 <EmptyState
                                     icon={emptyIcon || <Inbox size={48} aria-hidden="true" />}
                                     title={emptyMessage}
@@ -71,14 +81,14 @@ export default function Table({
                         </tr>
                     ) : (
                         data.map((row, idx) => {
-                            const interactive = typeof onRowClick === 'function';
                             return (
                                 <tr
                                     key={row.uuid || row.id || idx}
-                                    onClick={interactive ? () => onRowClick(row) : undefined}
+                                    onClick={interactive ? (e) => handleRowClick(e, row) : undefined}
                                     onKeyDown={
                                         interactive
                                             ? (e) => {
+                                                if (e.target !== e.currentTarget) return;
                                                 if (e.key === 'Enter' || e.key === ' ') {
                                                     e.preventDefault();
                                                     onRowClick(row);
@@ -88,10 +98,7 @@ export default function Table({
                                     }
                                     role={interactive ? 'button' : undefined}
                                     tabIndex={interactive ? 0 : undefined}
-                                    className={`border-b border-[var(--color-border-soft)] last:border-b-0 transition-colors ${interactive
-                                        ? 'cursor-pointer qm-row'
-                                        : 'hover:bg-[var(--color-bg-hover)]'
-                                        }`}
+                                    className={`border-b border-[var(--color-border-soft)] last:border-b-0 transition-colors ${interactive ? 'cursor-pointer qm-row' : ''}`}
                                 >
                                     {columns.map((col) => (
                                         <td

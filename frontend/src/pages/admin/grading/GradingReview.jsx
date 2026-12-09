@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
     ArrowLeft, CheckCircle2, XCircle, Hourglass, FileText, AlertCircle,
 } from 'lucide-react';
 import { getAttemptForGrading, gradeEssayAnswer } from '../../../api/grading.api';
+import { QuestionCard } from '../../student/results/AttemptReview';
+import { formatScore, formatDateTime } from '../../../utils/formatters';
 import Card from '../../../components/ui/Card';
 import Button from '../../../components/common/Button';
 import Input from '../../../components/common/Input';
@@ -16,6 +18,19 @@ import Badge from '../../../components/common/Badge';
  * One pending-essay grading row. Holds its own form state so different
  * questions can be graded independently.
  */
+// Split questions into runs: consecutive read-only answers share one list
+// box; each essay being graded stands alone.
+function groupRuns(questions, isGrade) {
+    const runs = [];
+    questions.forEach((q, i) => {
+        const grade = isGrade(q);
+        const last = runs[runs.length - 1];
+        if (!grade && last && !last.grade) last.items.push({ q, i });
+        else runs.push({ grade, items: [{ q, i }] });
+    });
+    return runs;
+}
+
 function EssayCard({ attemptUuid, q, onGraded }) {
     const isPending = q.isCorrect == null && q.questionType === 'ESSAY' && !q.isSkipped;
     const queryClient = useQueryClient();
@@ -158,6 +173,14 @@ function EssayCard({ attemptUuid, q, onGraded }) {
 export default function GradingReview() {
     const { attemptUuid } = useParams();
     const navigate = useNavigate();
+    const { pathname } = useLocation();
+    // Opened from an attempts table (/admin/attempts/…) the page only shows
+    // what the student answered. Grading lives under /admin/grading/….
+    const readOnly = pathname.startsWith('/admin/attempts');
+    const [expanded, setExpanded] = useState(null);
+    // Opened from the grading queue or from any attempts table: go back to
+    // wherever the admin came from.
+    const goBack = () => (window.history.length > 1 ? navigate(-1) : navigate('/admin/grading'));
 
     const { data: response, isLoading, isError } = useQuery({
         queryKey: ['admin-grading-attempt', attemptUuid],
@@ -189,8 +212,8 @@ export default function GradingReview() {
                 <p className="text-sm text-[var(--color-text-secondary)] mb-4">
                     Couldn't load this attempt.
                 </p>
-                <Button onClick={() => navigate('/admin/grading')}>
-                    Back to queue
+                <Button onClick={goBack}>
+                    Go back
                 </Button>
             </Card>
         );
@@ -204,7 +227,7 @@ export default function GradingReview() {
                     variant="outline"
                     size="sm"
                     icon={<ArrowLeft size={14} />}
-                    onClick={() => navigate('/admin/grading')}
+                    onClick={goBack}
                 >
                     Back
                 </Button>
@@ -213,7 +236,15 @@ export default function GradingReview() {
                         {review?.quizTitle}
                     </h1>
                     <p className="text-sm text-[var(--color-text-secondary)] mt-0.5">
-                        {essayQuestions.length} essay question{essayQuestions.length === 1 ? '' : 's'} in this attempt
+                        {review?.studentName && (
+                            review?.studentUuid
+                                ? <><button type="button" className="qm-link font-semibold text-[var(--color-text-primary)]" onClick={() => navigate(`/admin/students/${review.studentUuid}`)}>{review.studentName}</button>{' • '}</>
+                                : <><span className="font-semibold text-[var(--color-text-primary)]">{review.studentName}</span>{' • '}</>
+                        )}
+                        {review?.attemptNumber ? `Attempt ${review.attemptNumber} • ` : ''}
+                        {review?.marksObtained != null && review?.totalMarksPossible != null ? `${formatScore(review.marksObtained, review.totalMarksPossible)} marks • ` : ''}
+                        {allQuestions.length} question{allQuestions.length === 1 ? '' : 's'}
+                        {review?.submittedAt ? ` • submitted ${formatDateTime(review.submittedAt)}` : ''}
                         {pendingCount > 0 && (
                             <>
                                 {' • '}
@@ -227,16 +258,33 @@ export default function GradingReview() {
                 </div>
             </div>
 
-            {essayQuestions.length === 0 ? (
+            {allQuestions.length === 0 ? (
                 <Card padding="lg" className="text-center bg-[var(--color-block-cream)]">
                     <p className="text-sm text-[var(--color-text-secondary)]">
-                        This attempt has no essay questions.
+                        This attempt has no answers to show.
                     </p>
                 </Card>
             ) : (
                 <div className="space-y-4">
-                    {essayQuestions.map((q) => (
-                        <EssayCard key={q.questionUuid} attemptUuid={attemptUuid} q={q} />
+                    {/* Answers read as one list; an essay to grade breaks out
+                        into its own card with the grading form. */}
+                    {groupRuns(allQuestions, (q) => q.questionType === 'ESSAY' && !readOnly).map((run) => (
+                        run.grade
+                            ? run.items.map(({ q }) => <EssayCard key={q.questionUuid} attemptUuid={attemptUuid} q={q} />)
+                            : (
+                                <div key={run.items[0].q.questionUuid} className="box-card" style={{ background: 'var(--color-bg-card)', overflow: 'hidden', padding: 0 }}>
+                                    {run.items.map(({ q, i }) => (
+                                        <QuestionCard
+                                            key={q.questionUuid}
+                                            q={q}
+                                            index={i}
+                                            answerLabel="Student's answer"
+                                            expanded={expanded === q.questionUuid}
+                                            onToggle={() => setExpanded((cur) => (cur === q.questionUuid ? null : q.questionUuid))}
+                                        />
+                                    ))}
+                                </div>
+                            )
                     ))}
                 </div>
             )}

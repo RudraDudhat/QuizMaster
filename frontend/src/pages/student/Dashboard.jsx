@@ -333,7 +333,6 @@ export default function StudentDashboard() {
                                                 {pending ? 'Awaiting grade' : a.isPassed ? 'Passed' : 'Failed'}
                                             </span>
                                         </span>
-                                        <ChevronRight size={16} aria-hidden="true" className="flex-shrink-0 text-[var(--color-text-secondary)]" />
                                     </button>
                                 );
                             })}

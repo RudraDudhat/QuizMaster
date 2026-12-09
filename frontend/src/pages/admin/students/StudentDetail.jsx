@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import pressable from '../../../utils/pressable';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -153,11 +152,7 @@ export default function StudentDetail() {
                 render: (attempt) => {
                     if (attempt?.__skeleton) return <div className="skeleton h-4 w-52 rounded" />;
                     return (
-                        <div
-                            {...pressable(() => navigate(`/admin/quizzes/${attempt?.quizUuid}/questions`), `Open quiz ${attempt?.quizTitle ?? ''}`)}
-                            className="qm-link rounded-lg min-w-[220px]"
-                            title={attempt?.quizTitle}
-                        >
+                        <div className="min-w-[220px]" title={attempt?.quizTitle}>
                             <div className="font-semibold text-gray-900">
                                 {truncateText(attempt?.quizTitle ?? '', 40)}
                             </div>
@@ -307,6 +302,12 @@ export default function StudentDetail() {
         return attempts;
     }, [isLoading, attempts]);
     const attemptPager = useClientPagination(attemptTableData, 10);
+    const openAttempt = (a) => {
+        if (a?.__skeleton) return;
+        const id = a?.attemptUuid ?? a?.uuid;
+        if (id) navigate(`/admin/attempts/${id}`);
+        else if (a?.quizUuid) navigate(`/admin/quizzes/${a.quizUuid}/questions`);
+    };
 
     const groups = student?.groupMemberships ?? [];
 
@@ -521,7 +522,7 @@ export default function StudentDetail() {
                     {activeTab === 'attempts' ? (
                         isLoading ? (
                             <div className="w-full overflow-x-auto">
-                                <Table columns={attemptColumns} data={attemptTableData} loading={false} />
+                                <Table columns={attemptColumns} data={attemptTableData} loading={false} onRowClick={openAttempt} />
                             </div>
                         ) : attempts.length === 0 ? (
                             <EmptyState
@@ -532,7 +533,7 @@ export default function StudentDetail() {
                         ) : (
                             <>
                                 <div className="w-full overflow-x-auto">
-                                    <Table columns={attemptColumns} data={attemptPager.pageItems} loading={false} />
+                                    <Table columns={attemptColumns} data={attemptPager.pageItems} loading={false} onRowClick={openAttempt} />
                                 </div>
                                 <Pagination
                                     currentPage={attemptPager.page}

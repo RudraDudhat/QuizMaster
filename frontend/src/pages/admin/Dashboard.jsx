@@ -99,9 +99,7 @@ export default function AdminDashboard() {
     const topQuizCols = [
         {
             key: 'title', label: 'Quiz Title', render: (r) => (
-                <button onClick={() => navigate(`/admin/quizzes/${r.quizUuid}/edit`)} className="text-left text-[var(--color-primary)] hover:underline font-semibold">
-                    {truncateText(r.title, 30)}
-                </button>
+                <span className="font-semibold text-[var(--color-text-primary)]">{truncateText(r.title, 30)}</span>
             )
         },
         { key: 'attemptCount', label: 'Attempts', align: 'center', render: (r) => <span className="font-semibold">{r.attemptCount}</span> },
@@ -114,13 +112,7 @@ export default function AdminDashboard() {
     const recentCols = [
         {
             key: 'student', label: 'Student', render: (r) => (
-                <button
-                    type="button"
-                    onClick={() => r.studentUuid && navigate(`/admin/students/${r.studentUuid}`)}
-                    disabled={!r.studentUuid}
-                    title={r.studentUuid ? 'Open student profile' : undefined}
-                    className={`flex items-center gap-2.5 text-left max-w-[220px] ${r.studentUuid ? 'qm-link' : 'cursor-default'}`}
-                >
+                <div className="flex items-center gap-2.5 text-left max-w-[220px]">
                     <Avatar name={r.studentName} size="sm" />
                     <span className="min-w-0">
                         <span className="block font-semibold text-[var(--color-text-primary)] truncate">{r.studentName}</span>
@@ -128,7 +120,7 @@ export default function AdminDashboard() {
                             <span className="block text-xs text-[var(--color-text-secondary)] truncate">{r.studentEmail}</span>
                         )}
                     </span>
-                </button>
+                </div>
             ),
         },
         {
@@ -258,6 +250,7 @@ export default function AdminDashboard() {
                     <Table
                         columns={topQuizCols}
                         data={response.data?.topQuizzes || []}
+                        onRowClick={(r) => r.quizUuid && navigate(`/admin/quizzes/${r.quizUuid}/edit`)}
                         loading={isLoading}
                         emptyMessage="No quizzes yet"
                         emptyIcon={<BookOpen size={40} className="text-[var(--color-border-muted)]" />}
@@ -338,6 +331,7 @@ export default function AdminDashboard() {
                 <Table
                     columns={recentCols}
                     data={response.data?.recentAttempts || []}
+                    onRowClick={(r) => r.attemptUuid ? navigate(`/admin/attempts/${r.attemptUuid}`) : r.studentUuid && navigate(`/admin/students/${r.studentUuid}`)}
                     loading={isLoading}
                     emptyMessage="No attempts yet"
                     emptyIcon={<ClipboardList size={40} className="text-[var(--color-border-muted)]" />}

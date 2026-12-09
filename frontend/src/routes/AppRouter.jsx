@@ -159,6 +159,7 @@ export default function AppRouter() {
                         <Route path="/admin/students/:userUuid" element={<StudentDetail />} />
                         <Route path="/admin/grading" element={<GradingQueue />} />
                         <Route path="/admin/grading/:attemptUuid" element={<GradingReview />} />
+                        <Route path="/admin/attempts/:attemptUuid" element={<GradingReview />} />
                         <Route path="/admin/analytics" element={<Analytics />} />
                         <Route path="/admin/settings" element={<Settings />} />
                         <Route path="/admin/profile" element={<Profile />} />

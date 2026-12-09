@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import pressable from '../../../utils/pressable';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -117,13 +116,6 @@ export default function AttemptHistory() {
                     )}
                 </span>
             ),
-        },
-        {
-            key: 'open',
-            label: '',
-            align: 'right',
-            width: 40,
-            render: () => <ChevronRight size={16} aria-hidden="true" style={{ color: 'var(--color-text-secondary)' }} />,
         },
     ];
 

@@ -116,11 +116,8 @@ export default function QuizList() {
         {
             key: 'title', label: 'Title',
             render: (q) => (
-                <button
-                    onClick={() => navigate(`/admin/quizzes/${q.uuid}/edit`)}
-                    className="text-left group"
-                >
-                    <span className="font-semibold text-[var(--color-text-primary)] group-hover:text-[var(--color-primary)] transition-colors">
+                <div className="text-left">
+                    <span className="font-semibold text-[var(--color-text-primary)]">
                         {truncateText(q.title, 40)}
                     </span>
                     {q.categoryName && (
@@ -149,7 +146,7 @@ export default function QuizList() {
                             </span>
                         )}
                     </div>
-                </button>
+                </div>
             ),
         },
         {
@@ -289,6 +286,7 @@ export default function QuizList() {
                     columns={columns}
                     data={filtered}
                     loading={isLoading}
+                    onRowClick={(q) => navigate(`/admin/quizzes/${q.uuid}/edit`)}
                     emptyMessage="No quizzes match your search"
                     emptyIcon={<BookOpen size={40} className="text-[var(--color-border-muted)]" />}
                 />
