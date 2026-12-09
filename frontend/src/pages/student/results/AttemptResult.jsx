@@ -21,23 +21,6 @@ function Shimmer({ h = 20, rounded = 8 }) {
     );
 }
 
-function CountUp({ target, duration = 1500 }) {
-    const [val, setVal] = useState(0);
-    useEffect(() => {
-        if (target == null) return;
-        const steps = 60;
-        const inc = target / steps;
-        let cur = 0;
-        const iv = setInterval(() => {
-            cur = Math.min(cur + inc, target);
-            setVal(cur);
-            if (cur >= target) clearInterval(iv);
-        }, duration / steps);
-        return () => clearInterval(iv);
-    }, [target, duration]);
-    return <>{val.toFixed(2)}</>;
-}
-
 // Why the attempt was handed in without the student pressing Submit. Comes
 // from the server, so it still shows when the result is opened later from
 // History; right after submitting, the redirect state fills the gap.
@@ -49,6 +32,22 @@ function AutoSubmitNotice({ reason, tabSwitches }) {
             <AlertTriangle size={18} style={{ color: 'var(--color-warning)', flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
             <span style={{ fontSize: 14, lineHeight: 1.5, color: 'var(--color-text-primary)' }}>{text}</span>
         </div>
+    );
+}
+
+// Same breadcrumb as the quiz page ("Quizzes > title"): results live under
+// History in the nav, so the way back is History. Browser Back right after a
+// quiz would return to the finished quiz, so it isn't relied on.
+function Breadcrumb({ title, onHistory }) {
+    return (
+        <nav aria-label="Breadcrumb" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--color-text-secondary)', minWidth: 0 }}>
+            <button type="button" className="qm-link" onClick={onHistory}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-primary)', fontWeight: 600, padding: 0, fontSize: 13 }}>
+                History
+            </button>
+            <ChevronRight size={14} aria-hidden="true" />
+            <span aria-current="page" style={{ color: 'var(--color-text-primary)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{title || 'Result'}</span>
+        </nav>
     );
 }
 
@@ -132,6 +131,7 @@ export default function AttemptResult() {
                     @keyframes popIn{0%{opacity:0;transform:scale(0.3)}70%{transform:scale(1.1)}100%{opacity:1;transform:scale(1)}}
                 `}</style>
                 <div style={{ maxWidth: 640, margin: '0 auto', padding: '24px 16px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    <Breadcrumb title={result?.quizTitle} onHistory={() => navigate('/student/history')} />
                     {autoNotice}
                     <div className="box-card" style={{ background: 'var(--color-bg-card)', borderRadius: 24, border: '3px solid var(--color-border)', boxShadow: '6px 6px 0 var(--color-border)', padding: 'clamp(32px,6vw,56px) clamp(20px,5vw,40px)', textAlign: 'center', position: 'relative', overflow: 'hidden' }}>
                         <div style={{ position: 'absolute', top: -50, right: -50, width: 180, height: 180, borderRadius: '50%', background: 'rgba(99,102,241,0.06)', pointerEvents: 'none' }} />
@@ -183,6 +183,7 @@ export default function AttemptResult() {
         <div style={{ background: 'var(--color-bg-page)', paddingBottom: 24 }}>
 
             <div style={{ maxWidth: 720, margin: '0 auto', padding: '20px 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <Breadcrumb title={result?.quizTitle} onHistory={() => navigate('/student/history')} />
                 {autoNotice}
 
                 {/* ── Summary: everything the student came to see ── */}
@@ -206,7 +207,7 @@ export default function AttemptResult() {
 
                             <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', marginTop: 14 }}>
                                 <div style={{ fontSize: 'clamp(44px,8vw,60px)', fontWeight: 900, lineHeight: 1, color: tone, letterSpacing: '-1.5px', fontVariantNumeric: 'tabular-nums' }}>
-                                    <CountUp target={pct} duration={900} />%
+                                    {Number(pct).toFixed(2)}%
                                 </div>
                                 <div className="text-left sm:text-right" style={{ fontSize: 14, color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>
                                     <div><strong style={{ color: 'var(--color-text-primary)', fontSize: 18 }}>{formatScore(result?.marksObtained, result?.totalMarksPossible)}</strong> marks</div>
