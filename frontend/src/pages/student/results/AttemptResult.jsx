@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { getAttemptResult } from '../../../api/attempt.api';
 import { autoSubmitText } from '../../../utils/autoSubmit';
+import { exitFullscreen } from '../../../utils/fullscreen';
 import { formatScore, formatDuration, formatDateTime } from '../../../utils/formatters';
 import Badge from '../../../components/common/Badge';
 import Button from '../../../components/common/Button';
@@ -75,7 +76,8 @@ export default function AttemptResult() {
         ?? (location.state?.autoSubmitted ? 'TIME_LIMIT' : null);
     const autoNotice = <AutoSubmitNotice reason={autoReason} tabSwitches={result?.tabSwitchCount} />;
 
-    useEffect(() => { window.scrollTo(0, 0); }, [attemptUuid]);
+    // Arriving from a quiz: leave full screen and start at the top.
+    useEffect(() => { exitFullscreen(); window.scrollTo(0, 0); }, [attemptUuid]);
 
     useEffect(() => {
         const t = setTimeout(() => setIconReady(true), 100);
