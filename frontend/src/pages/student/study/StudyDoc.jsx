@@ -7,7 +7,7 @@ import Button from '../../../components/common/Button';
 import Modal from '../../../components/common/Modal';
 import EmptyState from '../../../components/common/EmptyState';
 import { AI_ACCURACY_NOTE } from '../../../components/ai/AiBits';
-import MermaidDiagram from '../../../components/ai/MermaidDiagram';
+import { RichText, PagesChip, BeyondNotes, DiagramFigure, ImageFigure, CopyButton } from '../../../components/ai/AnswerParts';
 import {
     getStudyDoc, streamStudyAnswer, studyPracticeQuiz, replaceStudyFile, clearStudyChat, deleteStudyDoc,
     getStudentAiStatus, aiErrorMessage,
@@ -62,7 +62,7 @@ export function parseStreaming(raw) {
         if (section === 'answer') out.answer.push(line);
         else if (section === 'beyond') out.beyond.push(line);
     }
-    const clean = (arr) => arr.join('\n').replace(/\*\*(.+?)\*\*/g, '$1').trim();
+    const clean = (arr) => arr.join('\n').trim();
     return { ...out, answer: clean(out.answer), beyond: out.decline ? '' : clean(out.beyond), pages: out.notInNotes ? [] : out.pages };
 }
 
@@ -82,9 +82,9 @@ function StreamingAnswer({ text }) {
     if (r.decline) {
         return (
             <AiMessage>
-                <div className="flex items-start gap-2 text-[var(--color-text-secondary)]">
+                <div className="flex items-start gap-2 rounded-xl bg-[var(--color-bg-subtle)] px-4 py-3 text-[var(--color-text-secondary)]">
                     <ShieldAlert size={16} className="mt-1 shrink-0" aria-hidden="true" />
-                    <AnswerText text={r.answer} />
+                    <RichText text={r.answer} />
                 </div>
             </AiMessage>
         );
@@ -96,14 +96,9 @@ function StreamingAnswer({ text }) {
                     <AlertTriangle size={12} aria-hidden="true" /> Not covered in your notes
                 </div>
             )}
-            {r.answer && <div><AnswerText text={r.answer} />{!r.beyond && !r.diagram && caret}</div>}
-            {r.pages.length > 0 && <Pages pages={r.pages} />}
-            {r.beyond && (
-                <div className="border-l-4 border-[var(--color-primary)] pl-3">
-                    <p className="m-0 mb-1 text-xs font-bold text-[var(--color-primary)]">Beyond your notes</p>
-                    <AnswerText text={r.beyond} />{!r.diagram && caret}
-                </div>
-            )}
+            {r.answer && <div><RichText text={r.answer} lead />{!r.beyond && !r.diagram && caret}</div>}
+            <PagesChip pages={r.pages} />
+            {r.beyond && <BeyondNotes text={r.beyond}>{!r.diagram && caret}</BeyondNotes>}
             {r.diagram && (
                 <div className="flex items-center gap-2 rounded-xl border-2 border-dashed border-[var(--color-border)] px-4 py-6 text-sm text-[var(--color-text-secondary)]">
                     <Loader2 size={14} className="animate-spin" aria-hidden="true" /> Drawing a diagram…
@@ -119,28 +114,10 @@ const FOLLOW_UPS = [
     { label: 'Quiz me on this', prompt: "Quiz me on that with one question. Don't show the answer until I reply." },
 ];
 
-/** A real picture from Wikimedia Commons, with its credit. Hidden if it fails to load. */
 /** Keep the newest message in view when a picture or diagram finishes loading below it. */
 function stickToBottom() {
     const el = document.documentElement;
     if (el.scrollHeight - (window.scrollY + window.innerHeight) < 600) window.scrollTo({ top: el.scrollHeight });
-}
-
-function StudyImage({ image }) {
-    const [broken, setBroken] = useState(false);
-    if (broken) return null;
-    return (
-        <figure className="m-0 overflow-hidden rounded-xl border-2 border-[var(--color-border)] bg-[var(--color-bg-card)]">
-            <img src={image.url} alt={image.title || 'Illustration'} loading="lazy" referrerPolicy="no-referrer"
-                onError={() => setBroken(true)} onLoad={stickToBottom}
-                className="block max-h-80 w-full object-contain bg-white" />
-            <figcaption className="border-t-2 border-[var(--color-border)] px-3 py-2 text-xs text-[var(--color-text-secondary)]">
-                {image.title}
-                {(image.credit || image.license) && <> ({[image.credit, image.license].filter(Boolean).join(', ')})</>}
-                {image.pageUrl && <>, <a href={image.pageUrl} target="_blank" rel="noopener noreferrer" className="qm-link font-semibold text-[var(--color-primary)]">Wikimedia Commons</a></>}
-            </figcaption>
-        </figure>
-    );
 }
 
 function AiMessage({ children }) {
@@ -149,7 +126,7 @@ function AiMessage({ children }) {
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-[var(--color-border)] bg-[var(--color-primary-light)] text-[var(--color-primary)]" aria-hidden="true">
                 <Sparkles size={15} />
             </span>
-            <div className="min-w-0 flex-1 pt-1 flex flex-col gap-3 text-[15px] leading-relaxed text-[var(--color-text-primary)] break-words">
+            <div className="min-w-0 flex-1 pt-1 flex flex-col gap-3 text-[15px] leading-[1.7] text-[var(--color-text-primary)] break-words">
                 <span className="sr-only">AI:</span>
                 {children}
             </div>
@@ -163,29 +140,6 @@ function StudentMessage({ children }) {
             <div className="max-w-[85%] rounded-2xl rounded-br-md bg-[var(--color-primary)] px-4 py-2.5 text-[15px] text-[var(--color-text-inverse)] whitespace-pre-line break-words">
                 <span className="sr-only">You:</span>{children}
             </div>
-        </div>
-    );
-}
-
-/** AI text: blank lines split paragraphs; runs of "- " lines become lists. */
-function AnswerText({ text }) {
-    const blocks = [];
-    let list = null;
-    let para = [];
-    const flushPara = () => { if (para.length) { blocks.push({ type: 'p', text: para.join('\n') }); para = []; } };
-    const flushList = () => { if (list) { blocks.push({ type: 'ul', items: list }); list = null; } };
-    for (const line of String(text ?? '').split('\n')) {
-        const item = line.match(/^\s*[-*•]\s+(.*)$/);
-        if (item) { flushPara(); (list ??= []).push(item[1]); }
-        else if (!line.trim()) { flushPara(); flushList(); }
-        else { flushList(); para.push(line); }
-    }
-    flushPara(); flushList();
-    return (
-        <div className="space-y-2">
-            {blocks.map((b, i) => b.type === 'ul'
-                ? <ul key={i} className="m-0 list-disc pl-5 space-y-1">{b.items.map((t, j) => <li key={j}>{t}</li>)}</ul>
-                : <p key={i} className="m-0 whitespace-pre-line">{b.text}</p>)}
         </div>
     );
 }
@@ -437,9 +391,9 @@ export default function StudyDoc() {
                     <StudentMessage key={m.id}>{m.content}</StudentMessage>
                 ) : m.kind === 'DECLINE' ? (
                     <AiMessage key={m.id}>
-                        <div className="flex items-start gap-2 text-[var(--color-text-secondary)]">
+                        <div className="flex items-start gap-2 rounded-xl bg-[var(--color-bg-subtle)] px-4 py-3 text-[var(--color-text-secondary)]">
                             <ShieldAlert size={16} className="mt-1 shrink-0" aria-hidden="true" />
-                            <AnswerText text={m.content} />
+                            <RichText text={m.content} />
                         </div>
                     </AiMessage>
                 ) : (
@@ -449,24 +403,18 @@ export default function StudyDoc() {
                                 <AlertTriangle size={12} aria-hidden="true" /> Not covered in your notes
                             </div>
                         )}
-                        <AnswerText text={m.content} />
-                        {m.pages?.length > 0 && <Pages pages={m.pages} />}
+                        <RichText text={m.content} lead onPick={i === messages.length - 1 && canAsk && !busy ? send : undefined} />
+                        <PagesChip pages={m.pages} />
                         {m.stopped && <span className="text-xs italic text-[var(--color-text-secondary)]">Stopped. This answer wasn't saved.</span>}
-                        {m.beyondNotes && (
-                            <div className="border-l-4 border-[var(--color-primary)] pl-3">
-                                <p className="m-0 mb-1 text-xs font-bold text-[var(--color-primary)]">Beyond your notes</p>
-                                <AnswerText text={m.beyondNotes} />
-                            </div>
-                        )}
-                        {m.diagram && <MermaidDiagram code={m.diagram} label={`Diagram for: ${m.content.slice(0, 80)}`} onRendered={stickToBottom} />}
-                        {m.image?.url && <StudyImage image={m.image} />}
-                        {i === messages.length - 1 && canAsk && !busy && (
-                            <div className="flex flex-wrap gap-2 pt-1">
-                                {FOLLOW_UPS.map((f) => (
-                                    <button key={f.label} type="button" className={chip} onClick={() => send(f.prompt)}>{f.label}</button>
-                                ))}
-                            </div>
-                        )}
+                        {m.beyondNotes && <BeyondNotes text={m.beyondNotes} />}
+                        {m.diagram && <DiagramFigure code={m.diagram} label={`Diagram: ${m.content.replace(/\*\*/g, '').slice(0, 80)}`} onRendered={stickToBottom} />}
+                        {m.image?.url && <ImageFigure image={m.image} onLoad={stickToBottom} />}
+                        <div className="flex flex-wrap items-center gap-2">
+                            {i === messages.length - 1 && canAsk && !busy && FOLLOW_UPS.map((f) => (
+                                <button key={f.label} type="button" className={chip} onClick={() => send(f.prompt)}>{f.label}</button>
+                            ))}
+                            {!m.stopped && <span className="ml-auto"><CopyButton text={[m.content, m.beyondNotes].filter(Boolean).join('\n\n')} /></span>}
+                        </div>
                     </AiMessage>
                 ))}
                 {stream && (

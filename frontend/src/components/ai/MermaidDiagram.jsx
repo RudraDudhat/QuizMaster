@@ -19,7 +19,7 @@ function loadMermaid() {
 }
 
 /** Renders AI-made Mermaid code as a diagram; shows nothing if it can't be drawn. */
-export default function MermaidDiagram({ code, label = 'Diagram', onRendered }) {
+export default function MermaidDiagram({ code, label = 'Diagram', onRendered, footer }) {
     const id = `mmd-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
     const [svg, setSvg] = useState(null);
     const [failed, setFailed] = useState(false);
@@ -43,10 +43,11 @@ export default function MermaidDiagram({ code, label = 'Diagram', onRendered }) 
     if (failed) return null;
     if (!svg) return <div className="skeleton h-40 rounded-xl" aria-hidden="true" />;
     return (
-        <figure className="m-0 overflow-x-auto rounded-xl border-2 border-[var(--color-border)] bg-[var(--color-bg-card)] p-3">
-            <div role="img" aria-label={label} className="flex justify-center [&_svg]:h-auto [&_svg]:max-w-full"
+        <figure className="m-0 overflow-hidden rounded-xl border-2 border-[var(--color-border)] bg-[var(--color-bg-card)]">
+            <div role="img" aria-label={label} className="flex justify-center overflow-x-auto p-3 [&_svg]:h-auto [&_svg]:max-w-full"
                 // eslint-disable-next-line react/no-danger -- sanitised by mermaid (securityLevel: strict)
                 dangerouslySetInnerHTML={{ __html: svg }} />
+            {footer && <figcaption className="border-t-2 border-[var(--color-border)]">{footer}</figcaption>}
         </figure>
     );
 }
