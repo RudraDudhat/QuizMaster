@@ -14,111 +14,113 @@ main > * {
 
 :root {
     /* ─── Brand & accents ───────────────────────────── */
-    --color-primary: #6366F1;          /* indigo-500 */
-    --color-primary-hover: #4F46E5;    /* indigo-600 */
-    --color-primary-light: #EEF2FF;    /* very pale indigo */
-    --color-primary-soft: #E0E7FF;     /* soft indigo bg */
-    --color-primary-deep: #3730A3;     /* indigo-800 */
-    --color-secondary: #1F2937;
-    --color-info: #3B82F6;
-    --color-info-soft: #EFF6FF;
+    --color-primary: #0B6E63;          /* indigo-500 */
+    --color-primary-hover: #084F47;    /* indigo-600 */
+    --color-primary-light: #F1F8F6;    /* very pale indigo */
+    --color-primary-soft: #E3F2EF;     /* soft indigo bg */
+    --color-primary-deep: #084F47;     /* indigo-800 */
+    --color-secondary: #14202B;
+    --color-info: #0B6E63;
+    --color-info-soft: #E3F2EF;
 
     /* ─── Landing-page gradient stops (cool / warm) ── */
-    --color-primary-grad-1: #EEF2FF;   /* soft indigo edge */
-    --color-primary-grad-2: #C7D2FE;   /* mid indigo */
-    --color-primary-grad-3: #818CF8;   /* indigo accent */
+    --color-primary-grad-1: #E3F2EF;   /* soft indigo edge */
+    --color-primary-grad-2: #A9D3CC;   /* mid indigo */
+    --color-primary-grad-3: #3FBFAE;   /* indigo accent */
     --color-warm-grad-1: #FFEDD5;      /* warm peach */
     --color-warm-grad-2: #FED7AA;
     --color-warm-grad-3: #FB923C;      /* warm orange accent */
 
     /* ─── Surfaces ──────────────────────────────────── */
-    --color-bg-page: #FAFAFA;
+    --color-bg-page: #F5F7F9;
     --color-bg-card: #FFFFFF;
-    --color-bg-subtle: #F5F5F5;
-    --color-bg-soft: #F8FAFC;
-    --color-bg-muted: #F8FAFC;
-    --color-bg-muted-2: #F1F5F9;
-    --color-bg-hover: #F9FAFB;
+    --color-bg-subtle: #EEF1F4;
+    --color-bg-soft: #F5F7F9;
+    --color-bg-muted: #F5F7F9;
+    --color-bg-muted-2: #EEF1F4;
+    --color-bg-hover: #F5F7F9;
 
     /* ─── Avatar palette (deterministic by name hash) ─ */
-    --color-avatar-1: #14B8A6;
-    --color-avatar-2: #6366F1;
-    --color-avatar-3: #F59E0B;
-    --color-avatar-4: #EC4899;
-    --color-avatar-5: #8B5CF6;
-    --color-avatar-6: #06B6D4;
-    --color-avatar-7: #F43F5E;
-    --color-avatar-8: #84CC16;
+    --color-avatar-1: #E3F2EF;
+    --color-avatar-2: #E3F2EF;
+    --color-avatar-3: #E3F2EF;
+    --color-avatar-4: #E3F2EF;
+    --color-avatar-5: #E3F2EF;
+    --color-avatar-6: #E3F2EF;
+    --color-avatar-7: #E3F2EF;
+    --color-avatar-8: #E3F2EF;
 
     /* ─── Text ──────────────────────────────────────── */
-    --color-text-primary: #111111;
-    --color-text-secondary: #555555;
-    --color-text-muted: #9E9E9E;
-    --color-text-subtle: #6B7280;
+    --color-text-primary: #14202B;
+    --color-text-secondary: #5B6776;
+    --color-text-muted: #7C8794;
+    --color-text-subtle: #5B6776;
     --color-text-inverse: #FFFFFF;
 
     /* ─── Borders ───────────────────────────────────── */
-    --color-border: #111111;
-    --color-border-soft: #E5E7EB;
-    --color-border-muted: #CBD5E1;
-    --color-border-subtle: #F1F5F9;
+    /* The one remaining "bold" mark: crisp ink on primary actions. */
+    --color-ink: #14202B;
+    --color-border: #E1E5EB;
+    --color-border-soft: #EEF1F4;
+    --color-border-muted: #C5CCD5;
+    --color-border-subtle: #EEF1F4;
 
     /* ─── Pastel accents ────────────────────────────── */
-    --color-accent-yellow: #FACC15;
-    --color-accent-green: #A3E635;
-    --color-accent-orange: #FB923C;
-    --color-accent-pink: #EC4899;
-    --color-accent-purple: #8B5CF6;
+    --color-accent-yellow: #9A5B00;
+    --color-accent-green: #0B6E63;
+    --color-accent-orange: #9A5B00;
+    --color-accent-pink: #B23A1D;
+    --color-accent-purple: #0B6E63;
 
     /* ─── Status ────────────────────────────────────── */
-    --color-success: #84CC16;
-    --color-success-soft: #ECFCCB;
-    --color-warning: #F59E0B;
-    --color-warning-soft: #FEF3C7;
-    --color-danger: #F43F5E;
-    --color-danger-soft: #FFE4E6;
+    --color-success: #0B6E63;
+    --color-success-soft: #E3F2EF;
+    --color-warning: #9A5B00;
+    --color-warning-soft: #FFF4DC;
+    --color-danger: #B23A1D;
+    --color-danger-soft: #FCEBE6;
 
     /* ─── Block colors (illustrative blocks) ────────── */
-    --color-block-blue: #E8F1FF;
-    --color-block-red: #FDECEC;
-    --color-block-green: #EAFBEF;
-    --color-block-amber: #FFF6E0;
-    --color-block-purple: #F3ECFF;
-    --color-block-cream: #FFFBEA;
-    --color-block-mint: #ECFFF9;
-    --color-block-sky: #EAF5FF;
-    --color-block-black: #0B0B0B;
+    --color-block-blue: #FFFFFF;
+    --color-block-red: #FFFFFF;
+    --color-block-green: #FFFFFF;
+    --color-block-amber: #FFFFFF;
+    --color-block-purple: #FFFFFF;
+    --color-block-cream: #FFFFFF;
+    --color-block-mint: #FFFFFF;
+    --color-block-sky: #FFFFFF;
+    --color-block-black: #14202B;
     --color-block-white: #FFFFFF;
 
     /* ─── Code / decoration ─────────────────────────── */
     --color-code-bg: #1E1E2E;
     --color-code-border: #374151;
     --color-code-text: #CDD6F4;
-    --color-grid-dot: #DDDDDD;
+    --color-grid-dot: transparent;
     --color-grid-overlay: rgba(79, 79, 79, 0.18);
 
     /* ─── Scrollbar ─────────────────────────────────── */
-    --color-scrollbar-thumb: #CBD5E1;
-    --color-scrollbar-thumb-hover: #94A3B8;
+    --color-scrollbar-thumb: #C5CCD5;
+    --color-scrollbar-thumb-hover: #7C8794;
 
     /* ─── Overlay (modal backdrop) ──────────────────── */
-    --color-overlay: rgba(17, 17, 17, 0.55);
+    --color-overlay: rgba(20, 32, 43, 0.55);
 
     /* ─── Shadows (brutalist offset) ────────────────── */
-    --shadow-brutal-xs: 2px 2px 0 var(--color-border);
-    --shadow-brutal-sm: 3px 3px 0 var(--color-border);
-    --shadow-brutal: 5px 5px 0 var(--color-border);
-    --shadow-brutal-lg: 7px 7px 0 var(--color-border);
+    --shadow-brutal-xs: none;
+    --shadow-brutal-sm: none;
+    --shadow-brutal: none;
+    --shadow-brutal-lg: 0 12px 32px rgba(20, 32, 43, 0.12);
     --shadow-soft: 0 1px 3px rgba(0, 0, 0, 0.05);
     --shadow-soft-md: 0 4px 12px rgba(0, 0, 0, 0.06);
 
     /* ─── Radii ─────────────────────────────────────── */
     --radius-sm: 8px;
-    --radius-md: 12px;
-    --radius-lg: 16px;
-    --radius-xl: 18px;
-    --radius-card: 20px;
-    --radius-btn: 999px;
+    --radius-md: 10px;
+    --radius-lg: 12px;
+    --radius-xl: 12px;
+    --radius-card: 12px;
+    --radius-btn: 10px;
     --radius-full: 999px;
 
     /* ─── Motion ────────────────────────────────────── */
@@ -219,7 +221,7 @@ select:focus,
 textarea:focus {
     outline: none !important;
     border-color: var(--color-primary) !important;
-    box-shadow: 2px 2px 0 var(--color-primary) !important;
+    box-shadow: 0 0 0 3px var(--color-primary-soft) !important;
 }
 
 /* A field inside a box that shows focus itself (chat composer) */
@@ -231,7 +233,7 @@ input.qm-bare-field:focus {
 
 [aria-invalid="true"]:focus {
     border-color: var(--color-danger) !important;
-    box-shadow: 2px 2px 0 var(--color-danger) !important;
+    box-shadow: 0 0 0 3px var(--color-danger-soft) !important;
 }
 
 .qm-icon-btn {
@@ -266,24 +268,24 @@ input.qm-bare-field:focus {
 
    Level         Use for                                       Border            Corners  Shadow
    ────────────  ────────────────────────────────────────────  ────────────────  ───────  ─────────
-   .box-card     page sections, standalone stat boxes, cards   2px ink           20px     5px ink
-   .box-tile     items inside a card, rows, small boxes        2px ink           12px     2px ink
-   .box-status   correct / wrong / selected / info boxes       2px status colour 12px     none
+   .box-card     page sections, standalone stat boxes, cards   1px hairline      12px     soft
+   .box-tile     items inside a card, rows, small boxes        1px hairline      10px     none
+   .box-status   correct / wrong / selected / info boxes       1px status colour 12px     none
    .box-inset    read-only text inside a tile (code, answer)   none, tinted bg   12px     none
 
    <Card> renders .box-card. */
 .box-card {
-    border: 2px solid var(--color-border) !important;
-    border-radius: 20px !important;
-    box-shadow: 5px 5px 0 var(--color-border) !important;
+    border: 1px solid var(--color-border) !important;
+    border-radius: 12px !important;
+    box-shadow: var(--shadow-brutal) !important;
 }
 .box-tile {
-    border: 2px solid var(--color-border) !important;
-    border-radius: 12px !important;
-    box-shadow: 2px 2px 0 var(--color-border) !important;
+    border: 1px solid var(--color-border) !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
 }
 .box-status {
-    border-width: 2px !important;
+    border-width: 1px !important;
     border-style: solid !important;
     border-radius: 12px !important;
     box-shadow: none !important;
@@ -294,8 +296,8 @@ input.qm-bare-field:focus {
     box-shadow: none !important;
 }
 /* Clickable boxes lift by one step of shadow on hover. */
-.box-card.qm-tile:hover:not(:disabled) { box-shadow: 7px 7px 0 var(--color-border) !important; }
-.box-tile.qm-tile:hover:not(:disabled) { box-shadow: 4px 4px 0 var(--color-border) !important; }
+.box-card.qm-tile:hover:not(:disabled) { box-shadow: var(--shadow-brutal-lg) !important; border-color: var(--color-border-muted) !important; }
+.box-tile.qm-tile:hover:not(:disabled) { border-color: var(--color-border-muted) !important; background-color: var(--color-bg-hover); }
 
 .qm-tile {
     transition: transform var(--transition-fast), box-shadow var(--transition-fast);
@@ -404,3 +406,38 @@ body.modal-open {
         width: 100%;
     }
 }
+
+/* Headings: tighter tracking reads more considered at semibold/bold weights. */
+h1, h2, h3 { letter-spacing: -0.015em; }
+
+/* ═══ Quiz Master Pro design system ═══════════════════════════════════
+   Teal brand on a cool grey ground. Space Grotesk for headings and big
+   numbers, Inter for everything else. Cards are white with a 1px line and
+   12px corners; no shadows. */
+:root {
+    --color-teal-bright: #3FBFAE;
+    --color-mint-line: #A9D3CC;
+    --color-slate: #3D4957;
+    --color-amber-text: #6B4000;
+    --color-amber-line: #EBCF8F;
+    --color-red-text: #8A2A12;
+    --color-red-line: #E3B5A8;
+    --font-display: 'Space Grotesk', system-ui, sans-serif;
+}
+body { font-size: 14px; line-height: 1.45; background-image: none; }
+h1, h2, h3, .font-display { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; }
+a { color: var(--color-primary); }
+a:hover { color: var(--color-primary-hover); }
+.box-card { border-radius: 12px !important; box-shadow: none !important; }
+.box-tile { border-radius: 10px !important; }
+.box-card.qm-tile:hover:not(:disabled) { box-shadow: none !important; border-color: var(--color-border-muted) !important; }
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus,
+select:focus, textarea:focus { box-shadow: 0 0 0 3px var(--color-primary-soft) !important; }
+
+/* Every page's first block (its title, or breadcrumb + title) shares a line
+   with the bell and profile that the layout renders at the top right. */
+@media (min-width: 768px) {
+    .qm-content { margin-top: -56px; }
+    .qm-content > * > :first-child { padding-right: 17rem; min-height: 56px; }
+}
+.qm-content h1 { font-size: 26px; line-height: 1.2; }

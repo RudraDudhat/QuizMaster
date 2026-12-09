@@ -1,55 +1,34 @@
-import { useState, useEffect } from 'react';
-import { useParams, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useParams, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import {
-    Trophy, CheckCircle2, XCircle, Clock, AlertCircle, AlertTriangle, X, ArrowRight, RotateCcw, List, ChevronRight, Hourglass,
-} from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { getAttemptResult } from '../../../api/attempt.api';
 import { getStudentLeaderboard } from '../../../api/leaderboard.api';
 import StudySummary from '../../../components/ai/StudySummary';
 import { autoSubmitText } from '../../../utils/autoSubmit';
 import { exitFullscreen } from '../../../utils/fullscreen';
-import { formatScore, formatDuration, formatDateTime } from '../../../utils/formatters';
-import Badge from '../../../components/common/Badge';
+import { formatDuration, formatDateTime } from '../../../utils/formatters';
 import Button from '../../../components/common/Button';
+import PageHeader, { CARD } from '../../../components/layout/PageHeader';
 
-function Shimmer({ h = 20, rounded = 8 }) {
-    return (
-        <div style={{
-            height: h, borderRadius: rounded,
-            background: 'linear-gradient(90deg,var(--color-skeleton-1) 25%,var(--color-skeleton-2) 50%,var(--color-skeleton-1) 75%)',
-            backgroundSize: '200% 100%', animation: 'shimmer 1.4s infinite',
-        }} />
-    );
-}
+const num = (v) => (v == null ? '—' : Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 }));
+const OUTLINE_LINK = 'inline-flex h-11 items-center rounded-[10px] border border-[var(--color-border-muted)] bg-[var(--color-bg-card)] px-[18px] font-semibold text-[var(--color-text-primary)] no-underline hover:bg-[var(--color-bg-muted)] hover:text-[var(--color-text-primary)]';
 
-// Why the attempt was handed in without the student pressing Submit. Comes
-// from the server, so it still shows when the result is opened later from
-// History; right after submitting, the redirect state fills the gap.
-function AutoSubmitNotice({ reason, tabSwitches }) {
-    const text = autoSubmitText(reason, { tabSwitches });
-    if (!text) return null;
+function Tile({ label, value }) {
     return (
-        <div role="status" className="box-status" style={{ borderColor: 'var(--color-warning)', background: 'var(--color-warning-soft)', padding: '12px 16px', display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-            <AlertTriangle size={18} style={{ color: 'var(--color-warning)', flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
-            <span style={{ fontSize: 14, lineHeight: 1.5, color: 'var(--color-text-primary)' }}>{text}</span>
+        <div className={`${CARD} p-4 flex flex-col gap-1`}>
+            <span className="text-[13px] font-medium text-[var(--color-text-secondary)]">{label}</span>
+            <span className="font-display text-[28px] font-semibold leading-tight">{value}</span>
         </div>
     );
 }
 
-// Same breadcrumb as the quiz page ("Quizzes > title"): results live under
-// History in the nav, so the way back is History. Browser Back right after a
-// quiz would return to the finished quiz, so it isn't relied on.
-function Breadcrumb({ title, onHistory }) {
+function Row({ label, value, red, last }) {
     return (
-        <nav aria-label="Breadcrumb" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--color-text-secondary)', minWidth: 0 }}>
-            <button type="button" className="qm-link" onClick={onHistory}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-primary)', fontWeight: 600, padding: 0, fontSize: 13 }}>
-                History
-            </button>
-            <ChevronRight size={14} aria-hidden="true" />
-            <span aria-current="page" style={{ color: 'var(--color-text-primary)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{title || 'Result'}</span>
-        </nav>
+        <div className={`flex justify-between gap-4 py-3 ${last ? '' : 'border-b border-[var(--color-border-soft)]'}`}>
+            <dt className="text-[var(--color-text-secondary)]">{label}</dt>
+            <dd className={`m-0 font-semibold ${red ? 'text-[var(--color-danger)]' : ''}`}>{value}</dd>
+        </div>
     );
 }
 
@@ -57,8 +36,6 @@ export default function AttemptResult() {
     const { attemptUuid } = useParams();
     const location = useLocation();
     const navigate = useNavigate();
-
-    const [iconReady, setIconReady] = useState(false);
 
     // Always hit the full result endpoint — the submit-time response (passed
     // via location.state on redirect) doesn't include pendingReviewCount,
@@ -85,202 +62,108 @@ export default function AttemptResult() {
     const autoReason = result?.autoSubmitReason
         ?? location.state?.autoSubmitReason
         ?? (location.state?.autoSubmitted ? 'TIME_LIMIT' : null);
-    const autoNotice = <AutoSubmitNotice reason={autoReason} tabSwitches={result?.tabSwitchCount} />;
 
     // Arriving from a quiz: leave full screen and start at the top.
     useEffect(() => { exitFullscreen(); window.scrollTo(0, 0); }, [attemptUuid]);
 
-    useEffect(() => {
-        const t = setTimeout(() => setIconReady(true), 100);
-        return () => clearTimeout(t);
-    }, []);
-
     if (isLoading && !result) {
         return (
-            <div style={{ background: 'var(--color-bg-page)', padding: '24px 16px' }}>
-                <style>{`@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}`}</style>
-                <div style={{ maxWidth: 760, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 20 }}>
-                    <Shimmer h={280} rounded={20} />
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12 }}>
-                        {[...Array(6)].map((_, i) => <Shimmer key={i} h={100} rounded={14} />)}
-                    </div>
-                    <Shimmer h={160} rounded={16} />
-                    <Shimmer h={100} rounded={16} />
-                </div>
+            <div className="flex flex-col gap-6">
+                <PageHeader title="Result" subtitle=" " />
+                <div className={`${CARD} skeleton h-56`} />
+                <div className={`${CARD} skeleton h-24`} />
             </div>
         );
     }
-
     if (isError && !result) {
         return (
-            <div style={{ minHeight: '60vh', background: 'var(--color-bg-page)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-                <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-                    <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'var(--color-danger-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <AlertCircle size={32} style={{ color: 'var(--color-danger)' }} />
-                    </div>
-                    <h2 style={{ fontSize: 20, fontWeight: 700 }}>Failed to load result</h2>
-                    <Button onClick={() => navigate('/student/quizzes')}>Back to Quizzes</Button>
-                </div>
+            <div className="flex flex-col gap-6">
+                <PageHeader title="Result" subtitle="This result could not be loaded." />
+                <div><Button onClick={() => navigate('/student/history')}>Back to history</Button></div>
             </div>
         );
     }
 
-    const pendingReviewCount = result?.pendingReviewCount ?? 0;
-    const isPending = pendingReviewCount > 0;
-    const isPassed = !isPending && result?.isPassed;
-    const pct = result?.percentage ?? 0;
-    const totalQ = (result?.correctCount ?? 0) + (result?.wrongCount ?? 0) + (result?.skippedCount ?? 0);
-
-    // Pending screen: while any essay is awaiting an admin's grade we hide
-    // ALL result detail (score, breakdown, performance bars) and only show
-    // the "awaiting review" notice. Keeps students from acting on partial
-    // numbers and prevents the "Keep Trying / 0%" failure state from being
-    // shown when essays haven't been graded yet.
-    if (isPending) {
-        return (
-            <div style={{ background: 'var(--color-bg-page)', paddingBottom: 24 }}>
-                <style>{`
-                    @keyframes popIn{0%{opacity:0;transform:scale(0.3)}70%{transform:scale(1.1)}100%{opacity:1;transform:scale(1)}}
-                `}</style>
-                <div style={{ maxWidth: 640, margin: '0 auto', padding: '24px 16px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-                    <Breadcrumb title={result?.quizTitle} onHistory={() => navigate('/student/history')} />
-                    {autoNotice}
-                    <div className="box-card" style={{ background: 'var(--color-bg-card)', borderRadius: 24, border: '3px solid var(--color-border)', boxShadow: '6px 6px 0 var(--color-border)', padding: 'clamp(32px,6vw,56px) clamp(20px,5vw,40px)', textAlign: 'center', position: 'relative', overflow: 'hidden' }}>
-                        <div style={{ position: 'absolute', top: -50, right: -50, width: 180, height: 180, borderRadius: '50%', background: 'rgba(99,102,241,0.06)', pointerEvents: 'none' }} />
-                        <div style={{ position: 'absolute', bottom: -40, left: -40, width: 140, height: 140, borderRadius: '50%', background: 'rgba(99,102,241,0.04)', pointerEvents: 'none' }} />
-                        <div style={{ display: 'inline-flex', marginBottom: 24, animation: iconReady ? 'popIn 0.6s cubic-bezier(0.34,1.56,0.64,1)' : 'none', opacity: iconReady ? 1 : 0 }}>
-                            <div style={{ width: 88, height: 88, borderRadius: '50%', background: 'var(--color-primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 14px rgba(99,102,241,0.1)' }}>
-                                <Hourglass size={42} style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
-                            </div>
-                        </div>
-                        <h1 style={{ fontSize: 'clamp(22px,4.5vw,30px)', fontWeight: 800, color: 'var(--color-primary)', marginBottom: 8 }}>
-                            Awaiting instructor review
-                        </h1>
-                        <p style={{ fontSize: 15, color: 'var(--color-text-secondary)', fontWeight: 500, marginBottom: 24, maxWidth: 460, marginLeft: 'auto', marginRight: 'auto', lineHeight: 1.6 }}>
-                            {pendingReviewCount === 1
-                                ? "Your essay answer is being graded. Your final score and a full breakdown will appear here once your instructor finishes the review."
-                                : `${pendingReviewCount} of your essay answers are being graded. Your final score and a full breakdown will appear here once your instructor finishes the review.`}
-                        </p>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: '10px 18px', borderRadius: 999, background: 'var(--color-primary-light)', border: '2px solid var(--color-primary)', color: 'var(--color-primary)', fontWeight: 700, fontSize: 14 }}>
-                            <Hourglass size={16} aria-hidden="true" />
-                            {pendingReviewCount} pending review{pendingReviewCount === 1 ? '' : 's'}
-                        </div>
-                    </div>
-
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
-                        <Button variant="outline" icon={<RotateCcw size={15} />} onClick={() => window.location.reload()}>
-                            Check again
-                        </Button>
-                        <Button variant="outline" icon={<ArrowRight size={15} />} onClick={() => navigate('/student/quizzes')}>
-                            Browse other quizzes
-                        </Button>
-                        <Button variant="ghost" icon={<ChevronRight size={15} />} onClick={() => navigate('/student/history')}>
-                            My history
-                        </Button>
-                    </div>
-                </div>
-            </div>
-        );
-    }
-    const tone = isPassed ? 'var(--color-success)' : 'var(--color-danger)';
-    const deducted = Number(result?.negativeMarksDeducted ?? 0);
-    const tiles = [
-        { label: 'Correct', value: result?.correctCount ?? 0, color: 'var(--color-success)' },
-        { label: 'Wrong', value: result?.wrongCount ?? 0, color: 'var(--color-danger)' },
-        { label: 'Skipped', value: result?.skippedCount ?? 0, color: 'var(--color-text-secondary)' },
-        { label: 'Time taken', value: formatDuration(result?.timeTakenSeconds) || '—', color: 'var(--color-text-primary)' },
-    ];
+    const pendingCount = result?.pendingReviewCount ?? 0;
+    const pending = pendingCount > 0;
+    const passed = !pending && result?.isPassed;
+    const notice = autoSubmitText(autoReason, { tabSwitches: result?.tabSwitchCount });
+    const deduction = Number(result?.negativeMarksDeducted ?? 0);
+    const wrong = result?.wrongCount ?? 0;
 
     return (
-        <div style={{ background: 'var(--color-bg-page)', paddingBottom: 24 }}>
+        <div className="flex flex-col gap-6">
+            <PageHeader title={result?.quizTitle ?? 'Result'}
+                subtitle={`Attempt ${result?.attemptNumber ?? 1}${result?.submittedAt ? `, submitted ${formatDateTime(result.submittedAt)}` : ''}`}>
+                <nav aria-label="Breadcrumb" className="text-[13px]">
+                    <Link to="/student/history" className="font-semibold no-underline">History</Link>
+                    <span className="mx-1.5 text-[var(--color-text-secondary)]" aria-hidden="true">/</span>
+                    <span className="text-[var(--color-text-secondary)]">Result</span>
+                </nav>
+            </PageHeader>
 
-            <div style={{ maxWidth: 720, margin: '0 auto', padding: '20px 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <Breadcrumb title={result?.quizTitle} onHistory={() => navigate('/student/history')} />
-                {autoNotice}
+            {notice && (
+                <div role="status" className="flex items-start gap-3 rounded-xl border border-[var(--color-red-line)] bg-[var(--color-danger-soft)] px-[18px] py-3.5 text-[var(--color-red-text)]">
+                    <AlertTriangle size={20} strokeWidth={1.8} className="mt-px flex-none" aria-hidden="true" />
+                    <p>{notice}</p>
+                </div>
+            )}
 
-                {/* ── Summary: everything the student came to see ── */}
-                <div className="box-card" style={{ background: 'var(--color-bg-card)', padding: 'clamp(18px,3vw,26px)' }}>
-                    {isLoading ? (
-                        <><Shimmer h={18} /><div style={{ height: 14 }} /><Shimmer h={56} /></>
+            <div className="flex flex-wrap items-stretch gap-6">
+                <section className={`${CARD} flex-[2_1_480px] min-w-0 p-7 flex flex-wrap items-center gap-8`}>
+                    {pending ? (
+                        <div className="flex flex-col gap-2.5">
+                            <span className="self-start rounded-lg bg-[var(--color-warning-soft)] px-3.5 py-1.5 font-semibold text-[var(--color-amber-text)]">Awaiting grade</span>
+                            <span className="font-display text-[34px] font-semibold leading-[1.1] tracking-[-0.02em]">
+                                {pendingCount === 1 ? '1 essay is' : `${pendingCount} essays are`} still being marked
+                            </span>
+                            <p className="max-w-[520px] text-[15px] text-[var(--color-text-secondary)]">
+                                Your score, pass or fail, and rank appear once your teacher has marked {pendingCount === 1 ? 'it' : 'them'}. We will notify you when everything is graded.
+                            </p>
+                        </div>
                     ) : (
                         <>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
-                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 800, color: tone }}>
-                                    {isPassed ? <CheckCircle2 size={18} aria-hidden="true" /> : <XCircle size={18} aria-hidden="true" />}
-                                    {isPassed ? 'You passed' : 'Not passed this time'}
-                                </span>
+                            <div className="flex flex-col gap-2">
+                                <span className="font-medium text-[var(--color-text-secondary)]">Your score</span>
+                                <span className="font-display text-[72px] font-semibold leading-none tracking-[-0.03em]">{num(result?.percentage ?? 0)}%</span>
+                                <span className={`self-start rounded-lg px-3.5 py-1.5 font-semibold ${passed
+                                    ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)]'
+                                    : 'bg-[var(--color-danger-soft)] text-[var(--color-red-text)]'}`}>{passed ? 'Passed' : 'Failed'}</span>
                             </div>
-                            <h1 style={{ fontSize: 'clamp(18px,3vw,22px)', fontWeight: 800, color: 'var(--color-text-primary)', margin: 0, lineHeight: 1.3 }}>
-                                {result?.quizTitle}
-                            </h1>
-                            <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: '4px 0 0' }}>
-                                {result?.attemptNumber ? `Attempt ${result.attemptNumber}, ` : ''}submitted {formatDateTime(result?.submittedAt)}
-                            </p>
-
-                            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', marginTop: 14 }}>
-                                <div style={{ fontSize: 'clamp(44px,8vw,60px)', fontWeight: 900, lineHeight: 1, color: tone, letterSpacing: '-1.5px', fontVariantNumeric: 'tabular-nums' }}>
-                                    {Number(pct).toFixed(2)}%
-                                </div>
-                                <div className="text-left sm:text-right" style={{ fontSize: 14, color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>
-                                    <div><strong style={{ color: 'var(--color-text-primary)', fontSize: 18 }}>{formatScore(result?.marksObtained, result?.totalMarksPossible)}</strong> marks</div>
-                                    {result?.passMarks != null && <div>{result.passMarks} needed to pass</div>}
-                                </div>
-                            </div>
-                            {deducted > 0 && (
-                                <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: '14px 0 0' }}>
-                                    {deducted} mark{deducted === 1 ? ' was' : 's were'} taken off for wrong answers.
-                                </p>
-                            )}
+                            <dl className="m-0 flex flex-[1_1_260px] flex-col">
+                                <Row label="Marks" value={`${num(result?.marksObtained)} of ${num(result?.totalMarksPossible)}`} />
+                                <Row label="Pass marks" value={num(result?.passMarks)} last={result?.positiveMarks == null && deduction === 0} />
+                                {result?.positiveMarks != null && <Row label="Earned from correct answers" value={num(result.positiveMarks)} last={deduction === 0} />}
+                                {deduction > 0 && <Row label={`Deduction for ${wrong} wrong answer${wrong === 1 ? '' : 's'}`} value={`-${num(deduction)}`} red last />}
+                            </dl>
                         </>
                     )}
-                </div>
-
-                {/* ── Four numbers ── */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    {tiles.map((t) => (
-                        <div key={t.label} className="box-tile" style={{ background: 'var(--color-bg-card)', padding: '12px 14px' }}>
-                            <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{t.label}</div>
-                            <div style={{ fontSize: 20, fontWeight: 800, color: t.color, marginTop: 2 }}>{isLoading ? '…' : t.value}</div>
-                        </div>
-                    ))}
-                </div>
-
-                {/* ── Leaderboard ── */}
-                {board?.you && (
-                    <div className="box-tile" style={{ background: 'var(--color-bg-card)', padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                        <Trophy size={18} aria-hidden="true" style={{ color: 'var(--color-warning)', flexShrink: 0 }} />
-                        <span style={{ flex: 1, minWidth: 180, fontSize: 14, color: 'var(--color-text-primary)' }}>
-                            You're <strong>#{board.you.rank}</strong> of {board.totalParticipants} on the leaderboard
-                        </span>
-                        <Button variant="outline" size="sm" onClick={() => navigate(`/student/quizzes/${result.quizUuid}/leaderboard`)}>
-                            View leaderboard
-                        </Button>
-                    </div>
+                </section>
+                {!pending && board?.you && (
+                    <section className="flex flex-[1_1_280px] min-w-0 flex-col justify-center gap-2.5 rounded-xl bg-[var(--color-ink)] p-7 text-white">
+                        <span className="font-medium text-[#C9D1DA]">Your rank</span>
+                        <span className="font-display text-[40px] font-semibold leading-[1.1] tracking-[-0.02em]">You're #{board.you.rank} of {board.totalParticipants}</span>
+                        <Link to={`/student/quizzes/${result.quizUuid}/leaderboard`} className="inline-flex min-h-[44px] items-center self-start font-semibold text-white hover:text-white">View leaderboard</Link>
+                    </section>
                 )}
-
-                {/* ── AI study help ── */}
-                {!isLoading && result && (
-                    <StudySummary
-                        attemptUuid={attemptUuid}
-                        hasMisses={(result.wrongCount ?? 0) + (result.skippedCount ?? 0) > 0}
-                    />
-                )}
-
-                {/* ── What next ── */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, paddingTop: 4 }}>
-                    <Button variant="primary" icon={<List size={15} />} onClick={() => navigate(`/student/results/${attemptUuid}/review`)}>
-                        Review answers
-                    </Button>
-                    {!isPassed && result?.quizUuid && (
-                        <Button variant="outline" icon={<RotateCcw size={15} />} onClick={() => navigate(`/student/quizzes/${result.quizUuid}`)}>
-                            Try again
-                        </Button>
-                    )}
-                    <Button variant="ghost" onClick={() => navigate('/student/quizzes')}>
-                        Back to quizzes
-                    </Button>
-                </div>
             </div>
+
+            {!pending && (
+                <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))' }}>
+                    <Tile label="Correct" value={result?.correctCount ?? 0} />
+                    <Tile label="Wrong" value={wrong} />
+                    <Tile label="Skipped" value={result?.skippedCount ?? 0} />
+                    <Tile label="Time taken" value={result?.timeTakenSeconds != null ? formatDuration(result.timeTakenSeconds) : '—'} />
+                </div>
+            )}
+
+            {!pending && result && (
+                <StudySummary attemptUuid={attemptUuid} hasMisses={wrong + (result.skippedCount ?? 0) > 0}
+                    reviewLink={<Link to={`/student/results/${attemptUuid}/review`} className={OUTLINE_LINK}>Review answers</Link>} />
+            )}
+            {pending && (
+                <div><Link to="/student/quizzes" className={OUTLINE_LINK}>Back to quizzes</Link></div>
+            )}
         </div>
     );
 }

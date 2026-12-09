@@ -41,7 +41,7 @@ export function Squiggle({ className = '', color = 'var(--color-primary)' }) {
 export function FloatingBadge({ text = 'Free+', className = '' }) {
     return (
         <span
-            className={`inline-flex items-center px-3 py-1 text-xs font-extrabold text-[var(--color-text-inverse)] bg-[var(--color-text-primary)] rounded-full shadow-[2px_2px_0_var(--color-border)] ${className}`}
+            className={`inline-flex items-center px-3 py-1 text-xs font-extrabold text-[var(--color-text-inverse)] bg-[var(--color-text-primary)] rounded-full shadow-brutal-xs ${className}`}
         >
             {text}
         </span>

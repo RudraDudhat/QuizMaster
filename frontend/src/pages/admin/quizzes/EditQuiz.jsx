@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -56,14 +56,9 @@ function Toggle({ checked, onChange, label, description }) {
 // eslint-disable-next-line no-unused-vars -- `Icon` is the destructured rename used as <Icon /> in JSX
 function SectionHeading({ icon: Icon, title, subtitle }) {
     return (
-        <div className="flex items-center gap-3 mb-5 pb-3 border-b border-gray-100">
-            <div className="w-9 h-9 rounded-lg bg-[var(--color-primary-light)] flex items-center justify-center flex-shrink-0">
-                <Icon size={18} className="text-primary" />
-            </div>
-            <div>
-                <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
-                {subtitle && <p className="text-xs text-gray-400 mt-0.5">{subtitle}</p>}
-            </div>
+        <div className="mb-4">
+            <h2 className="text-lg">{title}</h2>
+            {subtitle && <p className="mt-0.5 text-[var(--color-text-secondary)]">{subtitle}</p>}
         </div>
     );
 }
@@ -366,77 +361,31 @@ export default function EditQuiz() {
     }
 
     return (
-        <div className="space-y-6">
-            {/* ─── Header ─── */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div className="flex items-center gap-3">
-                    <button
-                        onClick={() => navigate('/admin/quizzes')}
-                        className="p-2 rounded-lg text-gray-400 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-primary-soft)] transition-colors"
-                    >
-                        <ArrowLeft size={20} />
-                    </button>
-                    <div>
-                        <h1 className="text-2xl font-bold text-gray-900">Edit Quiz</h1>
-                        <p className="text-sm text-gray-500 mt-0.5">
-                            {quiz?.title || 'Loading...'}
-                        </p>
-                    </div>
-                </div>
-                <div className="flex items-center gap-2 ml-auto flex-wrap">
-                    {quiz && (
-                        <Badge variant={getStatusColor(quiz.status)} size="md" dot>
-                            {quiz.status}
-                        </Badge>
-                    )}
+        <div className="flex flex-col gap-6">
+            <header className="flex flex-col justify-center gap-1">
+                <Link to="/admin/quizzes" className="inline-flex min-h-[28px] items-center self-start font-medium no-underline">Back to quizzes</Link>
+                <h1>Edit quiz</h1>
+                <p className="truncate text-[var(--color-text-secondary)]">{quiz?.title || 'Loading…'}</p>
+            </header>
+
+            <div className="flex flex-wrap items-center gap-3">
+                {quiz && (
+                    <span className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${quiz.status === 'PUBLISHED' ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary-hover)]' : quiz.status === 'ARCHIVED' ? 'bg-[var(--color-warning-soft)] text-[var(--color-amber-text)]' : 'bg-[var(--color-bg-subtle)] text-[var(--color-slate)]'}`}>
+                        {{ PUBLISHED: 'Published', ARCHIVED: 'Closed', DRAFT: 'Draft', SCHEDULED: 'Scheduled' }[quiz.status] ?? quiz.status}
+                    </span>
+                )}
+                <div className="ml-auto flex flex-wrap items-center gap-3">
                     {quiz?.status === 'DRAFT' && (
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            icon={<Send size={14} />}
-                            loading={statusMut.isPending}
-                            onClick={() => statusMut.mutate({ status: 'PUBLISHED' })}
-                        >
-                            Publish
-                        </Button>
+                        <Button variant="outline" loading={statusMut.isPending} onClick={() => statusMut.mutate({ status: 'PUBLISHED' })}>Publish</Button>
                     )}
                     {quiz?.status === 'PUBLISHED' && (
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            icon={<Archive size={14} />}
-                            loading={statusMut.isPending}
-                            onClick={() => statusMut.mutate({ status: 'ARCHIVED' })}
-                        >
-                            Archive
-                        </Button>
+                        <Button variant="outline" loading={statusMut.isPending} onClick={() => statusMut.mutate({ status: 'ARCHIVED' })}>Close quiz</Button>
                     )}
                     {quiz?.status === 'ARCHIVED' && (
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            icon={<Send size={14} />}
-                            loading={statusMut.isPending}
-                            onClick={() => statusMut.mutate({ status: 'DRAFT' })}
-                        >
-                            Restore as draft
-                        </Button>
+                        <Button variant="outline" loading={statusMut.isPending} onClick={() => statusMut.mutate({ status: 'DRAFT' })}>Restore as draft</Button>
                     )}
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        icon={<ListChecks size={14} />}
-                        onClick={() => navigate(`/admin/quizzes/${quizUuid}/questions`)}
-                    >
-                        Manage Questions
-                    </Button>
-                    <Button
-                        icon={<Save size={16} />}
-                        loading={updateMut.isPending}
-                        onClick={handleSubmit(onSave)}
-                    >
-                        Save Changes
-                    </Button>
+                    <Button variant="outline" onClick={() => navigate(`/admin/quizzes/${quizUuid}/questions`)}>Manage questions</Button>
+                    <Button loading={updateMut.isPending} onClick={handleSubmit(onSave)}>Save quiz</Button>
                 </div>
             </div>
 
@@ -449,7 +398,7 @@ export default function EditQuiz() {
                     <div className="space-y-6">
                         {/* Section A: Basic Info */}
                         <Card padding="md">
-                            <SectionHeading icon={BookOpen} title="Basic Information" subtitle="Title, description, and classification" />
+                            <SectionHeading icon={BookOpen} title="Basics" />
 
                             <div className="space-y-4">
                                 <Input
@@ -798,7 +747,7 @@ export default function EditQuiz() {
 
                         {/* Section B: Settings */}
                         <Card padding="md">
-                            <SectionHeading icon={Zap} title="Settings" subtitle="Scoring, time limits, and behavior" />
+                            <SectionHeading icon={Zap} title="Plan" subtitle="AI generation and the question list both follow these numbers." />
 
                             <div className="space-y-4">
                                 <div className="grid sm:grid-cols-2 gap-4">
@@ -900,7 +849,7 @@ export default function EditQuiz() {
 
                         {/* Section C: Access & Schedule */}
                         <Card padding="md">
-                            <SectionHeading icon={Calendar} title="Access & Schedule" subtitle="Control who can access and when" />
+                            <SectionHeading icon={Calendar} title="More options" subtitle="Who can take the quiz, and when." />
 
                             <div className="space-y-4">
                                 <div>
@@ -1091,7 +1040,7 @@ export default function EditQuiz() {
                                     <div className="mt-2">
                                         {selectedGroupUuids.length === 0 ? (
                                             <p className="text-xs text-emerald-600 bg-emerald-50 inline-flex items-center px-2 py-0.5 rounded-full">
-                                                🌐 Open access — available to all students
+                                                Open access: available to all students
                                             </p>
                                         ) : (
                                             <div className="flex flex-wrap gap-1.5 items-center">
@@ -1142,7 +1091,7 @@ export default function EditQuiz() {
                                                 )}
                                                 {selectedGroupUuids.length >= 4 && (
                                                     <span className="text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
-                                                        🔒 Restricted to {selectedGroupUuids.length} groups
+                                                        Restricted to {selectedGroupUuids.length} groups
                                                     </span>
                                                 )}
                                             </div>
@@ -1186,7 +1135,7 @@ export default function EditQuiz() {
                 {/* ─── RIGHT: Sidebar Preview ─── */}
                 <div className="lg:sticky lg:top-6 space-y-4">
                     <Card padding="md">
-                        <h3 className="text-sm font-semibold text-gray-900 mb-4">Quiz Preview</h3>
+                        <h2 className="mb-4 text-lg">Summary</h2>
 
                         {quizLoading ? (
                             <div className="space-y-3">
@@ -1284,7 +1233,7 @@ export default function EditQuiz() {
                             loading={updateMut.isPending}
                             onClick={handleSubmit(onSave)}
                         >
-                            Save Changes
+                            Save quiz
                         </Button>
                         <Button
                             fullWidth
@@ -1292,7 +1241,7 @@ export default function EditQuiz() {
                             icon={<ListChecks size={16} />}
                             onClick={() => navigate(`/admin/quizzes/${quizUuid}/questions`)}
                         >
-                            Manage Questions
+                            Manage questions
                         </Button>
                     </div>
                 </div>

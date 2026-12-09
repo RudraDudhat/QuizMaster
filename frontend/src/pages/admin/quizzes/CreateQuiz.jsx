@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -191,23 +191,17 @@ export default function CreateQuiz() {
     const saving = createMut.isPending;
 
     return (
-        <div className="max-w-3xl mx-auto space-y-6 pb-8">
-            {/* ─── Header ─── */}
-            <div className="flex items-center gap-3">
-                <button type="button" onClick={() => navigate('/admin/quizzes')} aria-label="Back to quizzes"
-                    className="qm-icon-btn p-2 rounded-xl text-[var(--color-text-secondary)]">
-                    <ArrowLeft size={20} />
-                </button>
-                <div>
-                    <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">Create quiz</h1>
-                    <p className="text-sm text-[var(--color-text-secondary)] mt-0.5">Set the basics. You'll add questions next.</p>
-                </div>
-            </div>
+        <div className="flex max-w-[1040px] flex-col gap-6 pb-8">
+            <header className="flex flex-col justify-center gap-1">
+                <Link to="/admin/quizzes" className="inline-flex min-h-[28px] items-center self-start font-medium no-underline">Back to quizzes</Link>
+                <h1>Create quiz</h1>
+                <p className="text-[var(--color-text-secondary)]">Everything on one page. You add the questions after saving.</p>
+            </header>
 
-            <form onSubmit={handleSubmit(onSaveDraft, onInvalid)} className="space-y-6" noValidate>
+            <form onSubmit={handleSubmit(onSaveDraft, onInvalid)} className="flex flex-col gap-6" noValidate>
                 {/* ─── Details ─── */}
                 <Card padding="md">
-                    <h2 className="text-base font-bold text-[var(--color-text-primary)] mb-4">Quiz details</h2>
+                    <h2 className="mb-4 text-lg">Basics</h2>
                     <div className="space-y-4">
                         <Input label="Title" name="title" placeholder="e.g. JavaScript fundamentals"
                             register={register('title')} error={errors.title?.message} required />
@@ -226,7 +220,7 @@ export default function CreateQuiz() {
                                         return (
                                             <button key={v} type="button" role="radio" aria-checked={on}
                                                 onClick={() => setValue('difficulty', v, { shouldValidate: true })}
-                                                className={`rounded-xl border-2 border-[var(--color-border)] py-2 text-sm font-semibold ${on ? 'bg-[var(--color-primary)] text-[var(--color-text-inverse)]' : 'bg-[var(--color-bg-card)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)]'}`}>
+                                                className={`h-11 rounded-[10px] border font-semibold ${on ? 'border-[var(--color-ink)] bg-[var(--color-ink)] text-white' : 'border-[var(--color-border-muted)] bg-[var(--color-bg-card)] hover:bg-[var(--color-bg-muted)]'}`}>
                                                 {label}
                                             </button>
                                         );
@@ -240,8 +234,8 @@ export default function CreateQuiz() {
 
                 {/* ─── Marks and time ─── */}
                 <Card padding="md">
-                    <h2 className="text-base font-bold text-[var(--color-text-primary)]">Marks and time</h2>
-                    <p className="text-sm text-[var(--color-text-secondary)] mt-0.5 mb-4">AI-drafted questions share these marks and fit inside this time.</p>
+                    <h2 className="text-lg">Plan</h2>
+                    <p className="mt-0.5 mb-4 text-[var(--color-text-secondary)]">AI generation and the question list both follow these numbers.</p>
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                         <Input label="Questions" name="plannedQuestions" type="number" placeholder="e.g. 5"
                             register={register('plannedQuestions')} error={errors.plannedQuestions?.message} required />
@@ -258,10 +252,12 @@ export default function CreateQuiz() {
 
                 {/* ─── More options (collapsed) ─── */}
                 <button type="button" onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen}
-                    className="qm-link inline-flex flex-wrap items-center gap-2 text-sm font-semibold text-[var(--color-text-primary)]">
-                    <ChevronDown size={16} className={`transition-transform ${moreOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-                    More options
-                    <span className="font-normal text-[var(--color-text-secondary)]">Quiz type, tags, attempts, groups, schedule</span>
+                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-card)] px-6 py-4 text-left hover:bg-[var(--color-bg-muted)]">
+                    <span className="flex flex-col">
+                        <span className="font-display text-lg font-semibold">More options</span>
+                        <span className="text-[var(--color-text-secondary)]">Quiz type, tags, attempts, groups, access code and dates</span>
+                    </span>
+                    <ChevronDown size={18} className={`transition-transform ${moreOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
                 </button>
 
                 {moreOpen && (
@@ -660,7 +656,7 @@ export default function CreateQuiz() {
                                 <div className="mt-2">
                                     {selectedGroupUuids.length === 0 ? (
                                         <p className="text-xs text-emerald-600 bg-emerald-50 inline-flex items-center px-2 py-0.5 rounded-full">
-                                            🌐 Open access — available to all students
+                                            Open access: available to all students
                                         </p>
                                     ) : (
                                         <div className="flex flex-wrap gap-1.5 items-center">
@@ -701,7 +697,7 @@ export default function CreateQuiz() {
                                             )}
                                             {selectedGroupUuids.length >= 4 && (
                                                 <span className="text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
-                                                    🔒 Restricted to {selectedGroupUuids.length} groups
+                                                    Restricted to {selectedGroupUuids.length} groups
                                                 </span>
                                             )}
                                         </div>
@@ -725,8 +721,8 @@ export default function CreateQuiz() {
 
                 {/* ─── Actions ─── */}
                 <div className="flex items-center justify-end gap-3">
-                    <Button type="button" variant="ghost" onClick={() => navigate('/admin/quizzes')} disabled={saving}>Cancel</Button>
-                    <Button type="submit" loading={saving}>Save and add questions</Button>
+                    <Button type="button" variant="outline" onClick={() => navigate('/admin/quizzes')} disabled={saving}>Cancel</Button>
+                    <Button type="submit" loading={saving}>Save quiz</Button>
                 </div>
             </form>
         </div>

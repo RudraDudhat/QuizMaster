@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import PageHeader, { FIELD, CARD } from '../../../components/layout/PageHeader';
 import toast from 'react-hot-toast';
 import {
     Search, Plus, Users, MoreVertical, Edit3, Trash2,
@@ -249,305 +250,118 @@ export default function GroupManagement() {
         ];
     }
 
-    const isMobileDrawer = !!selectedGroup;
+    // On a wide screen the first group opens straight away, so the right side is never empty.
+    useEffect(() => {
+        if (!selectedGroup && groups.length > 0 && window.matchMedia('(min-width: 768px)').matches) setSelectedGroup(groups[0]);
+    }, [groups, selectedGroup]);
 
-    const membersPanel = (
-        <Card padding="sm" className="h-full flex flex-col">
-            {/* Header */}
-            <div className="flex items-start justify-between gap-3 p-2 sm:p-3">
-                <div className="flex items-center gap-3 min-w-0">
-                    <GroupInitial name={selectedGroup?.name} size="md" />
-                    <div className="min-w-0">
-                        <h2 className="text-lg font-bold text-gray-900 truncate">{selectedGroup?.name}</h2>
-                        <p className="text-xs text-gray-500 mt-0.5">{members?.length ?? 0} members</p>
-                    </div>
+    const initials = (name) => (name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+
+    const membersPanel = selectedGroup && (
+        <section className={`${CARD} flex min-w-0 flex-[2_1_420px] flex-col gap-4 p-6`}>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex min-w-0 flex-col gap-0.5">
+                    <h2 className="truncate text-xl">{selectedGroup.name}</h2>
+                    <p className="text-[var(--color-text-secondary)]">
+                        {members.length} student{members.length === 1 ? '' : 's'}{selectedGroup.description ? ` · ${selectedGroup.description}` : ''}
+                    </p>
                 </div>
-                <div className="flex items-center gap-2 flex-shrink-0">
-                    <Button
-                        size="sm"
-                        icon={<UserPlus size={16} />}
-                        onClick={() => setAddMemberModal(true)}
-                    >
-                        Add Members
-                    </Button>
-                    <button
-                        onClick={() => setSelectedGroup(null)}
-                        className="p-2 rounded-lg text-gray-400 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-primary-soft)] transition-colors"
-                        aria-label="Close"
-                    >
-                        <X size={18} />
+                <div className="flex gap-2">
+                    <Button variant="outline" onClick={() => setGroupModal({ mode: 'edit', group: selectedGroup })}>Rename</Button>
+                    <button type="button" onClick={() => setDeleteModal({ open: true, groupUuid: selectedGroup.uuid, groupName: selectedGroup.name })}
+                        className="h-11 rounded-[10px] border border-[var(--color-red-line)] bg-[var(--color-bg-card)] px-4 font-semibold text-[var(--color-danger)] hover:bg-[var(--color-danger-soft)]">
+                        Delete group
                     </button>
                 </div>
             </div>
 
-            {/* Search */}
-            <div className="px-2 sm:px-3 pb-3">
-                <Input
-                    name="memberSearch"
-                    placeholder="Search members..."
-                    prefixIcon={<Search size={16} />}
-                    value={memberSearch}
-                    onChange={(e) => setMemberSearch(e.target.value)}
-                />
+            <div className="flex flex-wrap items-end gap-3">
+                <div className="flex min-w-0 flex-[1_1_240px] flex-col gap-1.5">
+                    <label htmlFor="member-search" className="font-medium">Find a member</label>
+                    <input id="member-search" type="search" placeholder="Search by name or email" value={memberSearch}
+                        onChange={(e) => setMemberSearch(e.target.value)} className={`${FIELD} w-full`} />
+                </div>
+                <Button variant="outlinePrimary" onClick={() => setAddMemberModal(true)}>Add students</Button>
             </div>
 
-            {/* List */}
-            <div className="flex-1 overflow-y-auto px-2 sm:px-3 pb-3">
-                {membersLoading ? (
-                    <div className="space-y-2">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                            <div key={i} className="flex items-center justify-between gap-3 py-3">
-                                <div className="flex items-center gap-3 min-w-0 flex-1">
-                                    <Skeleton className="w-8 h-8 rounded-full" />
-                                    <div className="min-w-0 flex-1 space-y-2">
-                                        <Skeleton className="h-3 w-40 rounded-lg" />
-                                        <Skeleton className="h-2.5 w-56 rounded-lg" />
-                                    </div>
+            <div className="flex flex-col">
+                <h3 className="pb-2 text-[15px]">Members</h3>
+                {membersLoading ? <div className="skeleton h-40 rounded-md" /> : members.length === 0 ? (
+                    <p className="border-t border-[var(--color-border-soft)] py-3.5 text-[var(--color-text-secondary)]">No students in this group yet. Add students to give them its quizzes.</p>
+                ) : filteredMembers.length === 0 ? (
+                    <p className="border-t border-[var(--color-border-soft)] py-3.5 text-[var(--color-text-secondary)]">No member matches that search.</p>
+                ) : filteredMembers.map((m) => {
+                    const confirming = confirmRemoveUserUuid === m.userUuid;
+                    return (
+                        <div key={m.userUuid} className="flex items-center justify-between gap-3 border-t border-[var(--color-border-soft)] py-2.5">
+                            <div className="flex min-w-0 items-center gap-3">
+                                <span aria-hidden="true" className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-[var(--color-bg-subtle)] text-xs font-semibold text-[var(--color-slate)]">{initials(m.fullName)}</span>
+                                <div className="flex min-w-0 flex-col">
+                                    <span className="truncate font-semibold">{m.fullName}</span>
+                                    <span className="truncate text-[13px] text-[var(--color-text-secondary)]">{m.email}</span>
                                 </div>
-                                <Skeleton className="h-7 w-20 rounded-lg" />
                             </div>
-                        ))}
-                    </div>
-                ) : members.length === 0 ? (
-                    <div className="py-6">
-                        <EmptyState
-                            icon={<UserPlus size={48} />}
-                            title="No members yet"
-                            description="Add students to this group"
-                            action={{ label: 'Add Members', onClick: () => setAddMemberModal(true) }}
-                        />
-                    </div>
-                ) : filteredMembers.length === 0 && memberSearch ? (
-                    <div className="py-6">
-                        <EmptyState
-                            icon={<Search size={48} />}
-                            title="No members found"
-                            description="Try a different search term"
-                        />
-                    </div>
-                ) : (
-                    <div className="divide-y divide-gray-100">
-                        {filteredMembers.map((m) => {
-                            const confirming = confirmRemoveUserUuid === m.userUuid;
-                            return (
-                                <div key={m.userUuid} className="py-3 flex items-center justify-between gap-3">
-                                    <div className="flex items-center gap-3 min-w-0">
-                                        <Avatar name={m.fullName} size="sm" />
-                                        <div className="min-w-0">
-                                            <p className="text-sm font-semibold text-gray-900 truncate">{m.fullName}</p>
-                                            <p className="text-xs text-gray-500 truncate">{m.email}</p>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-2 flex-shrink-0">
-                                        <p className="text-[11px] text-gray-400 whitespace-nowrap hidden sm:block">
-                                            Joined {formatDate(m.joinedAt)}
-                                        </p>
-                                        {confirming ? (
-                                            <div className="flex items-center gap-1.5">
-                                                <button
-                                                    onClick={() => removeMemberMut.mutate(m.userUuid)}
-                                                    disabled={removeMemberMut.isPending}
-                                                    className="w-8 h-8 rounded-lg flex items-center justify-center bg-red-50 text-red-600 hover:bg-[var(--color-danger-soft)] transition-colors disabled:opacity-50"
-                                                    title="Confirm remove"
-                                                    aria-label="Confirm remove"
-                                                >
-                                                    <Check size={16} />
-                                                </button>
-                                                <button
-                                                    onClick={() => setConfirmRemoveUserUuid(null)}
-                                                    className="w-8 h-8 rounded-lg flex items-center justify-center bg-gray-100 text-gray-600 hover:bg-[var(--color-primary-soft)] transition-colors"
-                                                    title="Cancel"
-                                                    aria-label="Cancel"
-                                                >
-                                                    <X size={16} />
-                                                </button>
-                                            </div>
-                                        ) : (
-                                            <button
-                                                onClick={() => setConfirmRemoveUserUuid(m.userUuid)}
-                                                className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-[var(--color-danger)] hover:bg-[var(--color-danger-soft)] transition-colors"
-                                                title="Remove from group"
-                                                aria-label="Remove from group"
-                                            >
-                                                <UserMinus size={16} />
-                                            </button>
-                                        )}
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
+                            {confirming ? (
+                                <span className="flex flex-none items-center gap-2">
+                                    <button type="button" disabled={removeMemberMut.isPending} onClick={() => removeMemberMut.mutate(m.userUuid)}
+                                        className="h-11 rounded-[10px] bg-[var(--color-danger)] px-3.5 font-semibold text-white">Remove</button>
+                                    <button type="button" onClick={() => setConfirmRemoveUserUuid(null)}
+                                        className="h-11 rounded-[10px] border border-[var(--color-border-muted)] px-3.5 font-semibold">Keep</button>
+                                </span>
+                            ) : (
+                                <button type="button" onClick={() => setConfirmRemoveUserUuid(m.userUuid)} aria-label={`Remove ${m.fullName} from this group`}
+                                    className="qm-link min-h-[44px] flex-none px-1 font-semibold text-[var(--color-danger)]">Remove</button>
+                            )}
+                        </div>
+                    );
+                })}
+                {!membersLoading && members.length > 0 && (
+                    <p className="border-t border-[var(--color-border-soft)] pt-3 text-[13px] text-[var(--color-text-secondary)]">Showing {filteredMembers.length} of {members.length} members</p>
                 )}
             </div>
-        </Card>
+        </section>
     );
 
     return (
-        <div className="space-y-6">
-            {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-                <div>
-                    <h1 className="text-2xl font-bold text-gray-900">Groups</h1>
-                    <p className="text-sm text-gray-500 mt-0.5">{totalElements} groups total</p>
-                </div>
-                <Button icon={<Plus size={16} />} onClick={() => setGroupModal({ mode: 'create', group: null })}>
-                    Create Group
-                </Button>
-            </div>
+        <div className="flex flex-col gap-6">
+            <PageHeader title="Groups" subtitle="Groups decide which students see which quizzes." />
 
-            <div className="grid lg:grid-cols-[55%_45%] gap-6 items-stretch">
-                {/* Left panel */}
-                <Card padding="sm" className="h-full flex flex-col">
-                    <div className="p-2 sm:p-3">
-                        <Input
-                            name="search"
-                            placeholder="Search groups..."
-                            prefixIcon={<Search size={16} />}
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                        />
-                    </div>
-
-                    <div className="flex-1 px-2 sm:px-3 pb-3">
-                        {isLoading ? (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                {Array.from({ length: 6 }).map((_, i) => (
-                                    <div key={i} className="border border-gray-200 rounded-xl p-4 bg-white">
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div className="flex items-center gap-3 min-w-0">
-                                                <Skeleton className="w-10 h-10 rounded-full" />
-                                                <div className="min-w-0 space-y-2">
-                                                    <Skeleton className="h-3 w-28 rounded-lg" />
-                                                    <Skeleton className="h-2.5 w-40 rounded-lg" />
-                                                </div>
-                                            </div>
-                                            <Skeleton className="w-8 h-8 rounded-lg" />
-                                        </div>
-                                        <div className="mt-3 space-y-2">
-                                            <Skeleton className="h-2.5 w-full rounded-lg" />
-                                            <Skeleton className="h-2.5 w-4/5 rounded-lg" />
-                                        </div>
-                                        <div className="mt-4 flex items-center justify-between">
-                                            <Skeleton className="h-2.5 w-24 rounded-lg" />
-                                            <Skeleton className="h-2.5 w-20 rounded-lg" />
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        ) : filteredGroups.length === 0 && groups.length === 0 ? (
-                            <div className="py-6">
-                                <EmptyState
-                                    icon={<Users size={48} />}
-                                    title="No groups yet"
-                                    description="Create your first group to organize students"
-                                    action={{ label: 'Create Group', onClick: () => setGroupModal({ mode: 'create', group: null }) }}
-                                />
-                            </div>
-                        ) : filteredGroups.length === 0 && search ? (
-                            <div className="py-6">
-                                <EmptyState
-                                    icon={<Search size={48} />}
-                                    title="No groups found"
-                                    description="Try a different search term"
-                                />
-                            </div>
-                        ) : (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                {filteredGroups.map((g) => {
-                                    const selected = selectedGroup?.uuid === g.uuid;
-                                    return (
-                                        <div
-                                            key={g.uuid}
-                                            {...pressable(() => openGroup(g), `Open group ${g.name}`)}
-                                            aria-pressed={selected}
-                                            className={`
-                                                group border-2 rounded-xl p-4 cursor-pointer
-                                                ${selected ? 'border-[var(--color-primary)] bg-[var(--color-primary-light)] shadow-[2px_2px_0_var(--color-primary)]' : 'border-[var(--color-border)] bg-[var(--color-bg-card)] shadow-[2px_2px_0_var(--color-border)] qm-tile'}
-                                            `}
-                                        >
-                                            <div className="flex items-start justify-between gap-3">
-                                                <div className="flex items-center gap-3 min-w-0">
-                                                    <GroupInitial name={g.name} size="sm" />
-                                                    <div className="min-w-0">
-                                                        <p className="font-semibold text-gray-900 truncate">{g.name}</p>
-                                                    </div>
-                                                </div>
-                                                <div
-                                                    onClick={(e) => e.stopPropagation()}
-                                                    className="flex-shrink-0"
-                                                >
-                                                    <Dropdown
-                                                        trigger={
-                                                            <button className="p-1.5 rounded-lg text-gray-400 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-primary-soft)] transition-colors">
-                                                                <MoreVertical size={16} />
-                                                            </button>
-                                                        }
-                                                        items={actionsForGroup(g)}
-                                                    />
-                                                </div>
-                                            </div>
-
-                                            <div className="mt-3">
-                                                {g.description ? (
-                                                    <p className="text-sm text-gray-600 line-clamp-2">{g.description}</p>
-                                                ) : (
-                                                    <p className="text-sm text-gray-400 italic">No description</p>
-                                                )}
-                                            </div>
-
-                                            <div className="mt-4 flex items-center justify-between text-xs text-gray-500">
-                                                <span className="flex items-center gap-1.5">
-                                                    <span aria-hidden>👥</span> {g.memberCount} members
-                                                </span>
-                                                <span className="flex items-center gap-1.5">
-                                                    <span aria-hidden>📅</span> {formatDate(g.createdAt)}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        )}
-                    </div>
-
-                    <div className="px-3 pb-3 pt-1">
-                        <Pagination
-                            currentPage={page}
-                            totalPages={totalPages}
-                            totalElements={totalElements}
-                            onPageChange={(p) => setPage(p)}
-                        />
-                    </div>
-                </Card>
-
-                {/* Right panel (desktop/tablet) */}
-                <div className="hidden md:block">
-                    {selectedGroup ? membersPanel : (
-                        <Card padding="lg" className="h-full">
-                            <EmptyState
-                                icon={<Users size={48} />}
-                                title="Select a group"
-                                description="Pick a group from the left to view and manage members"
-                            />
-                        </Card>
+            <div className="flex flex-wrap items-start gap-6">
+                <section className={`${CARD} flex min-w-0 flex-[1_1_300px] flex-col gap-2 p-3 ${selectedGroup ? 'max-md:hidden' : ''}`}>
+                    <Button className="w-full" onClick={() => setGroupModal({ mode: 'create', group: null })}>New group</Button>
+                    {totalElements > 8 && (
+                        <>
+                            <label htmlFor="group-search" className="sr-only">Search groups</label>
+                            <input id="group-search" type="search" placeholder="Search groups" value={search} onChange={(e) => setSearch(e.target.value)} className={`${FIELD} w-full`} />
+                        </>
                     )}
-                </div>
-            </div>
+                    {isLoading ? Array.from({ length: 5 }).map((_, i) => <div key={i} className="skeleton h-14 rounded-[10px]" />) : filteredGroups.length === 0 ? (
+                        <p className="px-2 py-3 text-[var(--color-text-secondary)]">{groups.length === 0 ? 'No groups yet. Create one, then add students to it.' : 'No group matches that search.'}</p>
+                    ) : filteredGroups.map((g) => {
+                        const selected = selectedGroup?.uuid === g.uuid;
+                        return (
+                            <button key={g.uuid} type="button" aria-pressed={selected} onClick={() => openGroup(g)}
+                                className={`flex min-h-[56px] items-center justify-between gap-3 rounded-[10px] px-3 py-2 text-left ${selected ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]' : 'border-transparent hover:bg-[var(--color-bg-muted)]'}`}
+                                style={{ borderWidth: 2, borderStyle: 'solid' }}>
+                                <span className="flex min-w-0 flex-col">
+                                    <span className="truncate font-semibold">{g.name}</span>
+                                    <span className="truncate text-[13px] text-[var(--color-text-secondary)]">{g.description || `Created ${formatDate(g.createdAt)}`}</span>
+                                </span>
+                                <span className="flex-none font-display text-lg font-semibold">{g.memberCount ?? 0}</span>
+                            </button>
+                        );
+                    })}
+                    <Pagination currentPage={page} totalPages={totalPages} totalElements={totalElements} onPageChange={(p) => setPage(p)} />
+                </section>
 
-            {/* Mobile drawer */}
-            <div className="md:hidden">
-                <div
-                    className={`fixed inset-0 z-40 transition-opacity duration-300 ${isMobileDrawer ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
-                    style={{ background: 'rgba(0,0,0,0.45)' }}
-                    onClick={() => setSelectedGroup(null)}
-                />
-                <div
-                    className={`fixed inset-y-0 right-0 z-50 w-full max-w-[520px] bg-transparent transition-transform duration-300 ease-out ${isMobileDrawer ? 'translate-x-0' : 'translate-x-full'}`}
-                >
-                    <div className="h-full p-4">
-                        {selectedGroup ? membersPanel : null}
+                {selectedGroup ? (
+                    <div className="flex min-w-0 flex-[2_1_420px] flex-col gap-3">
+                        <button type="button" onClick={() => setSelectedGroup(null)} className="qm-link self-start font-medium text-[var(--color-primary)] md:hidden">Back to all groups</button>
+                        {membersPanel}
                     </div>
-                </div>
+                ) : !isLoading && groups.length > 0 && (
+                    <p className="hidden min-w-0 flex-[2_1_420px] text-[var(--color-text-secondary)] md:block">Choose a group to see its students.</p>
+                )}
             </div>
 
             {/* Create/Edit Modal */}
@@ -587,7 +401,7 @@ export default function GroupManagement() {
                     </>
                 )}
             >
-                <div className="space-y-4 p-4 rounded-xl bg-[var(--color-block-cream)] border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)]">
+                <div className="space-y-4 p-4 rounded-xl bg-[var(--color-block-cream)] border-2 border-[var(--color-border)] shadow-brutal-xs">
                     <Input
                         label="Group Name"
                         required
@@ -649,7 +463,7 @@ export default function GroupManagement() {
                         onChange={(e) => setStudentSearch(e.target.value)}
                     />
 
-                    <div className="border-2 border-[var(--color-border)] rounded-xl overflow-hidden bg-[var(--color-block-white)] shadow-[2px_2px_0_var(--color-border)]">
+                    <div className="border-2 border-[var(--color-border)] rounded-xl overflow-hidden bg-[var(--color-block-white)] shadow-brutal-xs">
                         <div className="max-h-[240px] overflow-y-auto divide-y divide-[var(--color-border-muted)]">
                             {studentsLoading ? (
                                 <div className="p-3 space-y-3">
@@ -708,7 +522,7 @@ export default function GroupManagement() {
                     </div>
 
                     {selectedStudents.length > 0 && (
-                        <div className="bg-[var(--color-block-amber)] border-2 border-[var(--color-border)] rounded-xl p-4 shadow-[2px_2px_0_var(--color-border)]">
+                        <div className="bg-[var(--color-block-amber)] border-2 border-[var(--color-border)] rounded-xl p-4 shadow-brutal-xs">
                             <p className="text-sm font-semibold text-[var(--color-text-primary)] mb-3">
                                 Adding {selectedStudents.length} student(s):
                             </p>
@@ -716,7 +530,7 @@ export default function GroupManagement() {
                                 {selectedStudents.map((s) => (
                                     <div
                                         key={s.uuid}
-                                        className="flex items-center gap-2 px-3 py-2 rounded-full bg-[var(--color-block-white)] border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)] whitespace-nowrap"
+                                        className="flex items-center gap-2 px-3 py-2 rounded-full bg-[var(--color-block-white)] border-2 border-[var(--color-border)] shadow-brutal-xs whitespace-nowrap"
                                     >
                                         <span className="w-6 h-6 rounded-full bg-[var(--color-primary-soft)] text-[var(--color-primary)] flex items-center justify-center text-[11px] font-bold">
                                             {(s.fullName || '?')[0]?.toUpperCase?.() ?? '?'}
@@ -759,7 +573,7 @@ export default function GroupManagement() {
                 )}
             >
                 <div className="text-center">
-                    <div className="mx-auto w-12 h-12 rounded-full bg-[var(--color-block-red)] border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)] flex items-center justify-center mb-4">
+                    <div className="mx-auto w-12 h-12 rounded-full bg-[var(--color-block-red)] border-2 border-[var(--color-border)] shadow-brutal-xs flex items-center justify-center mb-4">
                         <AlertTriangle size={24} className="text-[var(--color-danger)]" />
                     </div>
                     <p className="text-sm text-[var(--color-text-secondary)] mb-2">Are you sure you want to delete:</p>

@@ -1,96 +1,58 @@
 import { memo } from 'react';
-import { X } from 'lucide-react';
 import { getNavState } from './answerState';
 
-const NAV_COLORS = {
-    current:          { bg: 'var(--color-primary)', color: 'var(--color-text-inverse)', border: 'var(--color-primary)' },
-    answered_flagged: { bg: 'var(--color-warning)', color: 'var(--color-text-inverse)', border: 'var(--color-warning)' },
-    answered:         { bg: 'var(--color-success)', color: 'var(--color-text-inverse)', border: 'var(--color-success)' },
-    flagged:          { bg: 'var(--color-warning-soft)', color: 'var(--color-warning)', border: 'var(--color-warning)' },
-    empty:            { bg: 'var(--color-bg-card)', color: 'var(--color-text-subtle)', border: 'var(--color-border-soft)' },
+const CELL = {
+    current: { background: '#FFFFFF', color: 'var(--color-ink)', border: '2px solid var(--color-ink)' },
+    answered_flagged: { background: 'var(--color-warning-soft)', color: 'var(--color-amber-text)', border: '1px solid #D9A441' },
+    flagged: { background: 'var(--color-warning-soft)', color: 'var(--color-amber-text)', border: '1px solid #D9A441' },
+    answered: { background: 'var(--color-primary)', color: '#FFFFFF', border: '1px solid var(--color-primary)' },
+    locked: { background: 'var(--color-bg-subtle)', color: 'var(--color-text-secondary)', border: '1px dashed #7C8794' },
+    empty: { background: '#FFFFFF', color: 'var(--color-ink)', border: '1px solid var(--color-border-muted)' },
 };
-
-// Built once: one style object per state, shared by every button.
-const NAV_BTN_STYLES = Object.fromEntries(
-    Object.entries(NAV_COLORS).map(([state, c]) => [state, {
-        width: 40, height: 40, borderRadius: 10, cursor: 'pointer',
-        border: `2px solid ${c.border}`, background: c.bg,
-        color: c.color, fontSize: 13, fontWeight: 600,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        transition: 'all 0.15s',
-    }])
-);
-
-const LEGEND = [
-    { color: 'var(--color-success)', label: 'Answered' },
-    { color: 'var(--color-primary)', label: 'Current' },
-    { color: 'var(--color-warning)', label: 'Flagged' },
-    { color: 'var(--color-border-soft)', label: 'Not answered' },
-];
+const WORD = { current: 'current', answered_flagged: 'answered, flagged', flagged: 'flagged', answered: 'answered', locked: 'locked', empty: 'not answered' };
+const LEGEND = [['answered', 'Answered'], ['current', 'Current'], ['flagged', 'Flagged'], ['locked', 'Locked'], ['empty', 'Not answered']];
 
 // Memoised per button: in a 100-question quiz, answering one question
 // re-renders one button instead of all 100.
 const NavButton = memo(function NavButton({ idx, state, onSelect }) {
     return (
-        <button className={state === 'current' ? undefined : 'qm-icon-btn'}
-            onClick={() => onSelect(idx)}
-            aria-label={`Question ${idx + 1}`}
+        <button type="button" onClick={() => onSelect(idx)}
+            aria-label={`Question ${idx + 1}, ${WORD[state]}`}
             aria-current={state === 'current' ? 'true' : undefined}
-            style={NAV_BTN_STYLES[state] ?? NAV_BTN_STYLES.empty}
-        >
+            style={{ height: 44, borderRadius: 10, fontWeight: 600, cursor: 'pointer', ...CELL[state] }}>
             {idx + 1}
         </button>
     );
 });
 
-function QuestionNavigator({ questions, answers, currentIndex, answeredCount, flaggedCount, onSelect, onClose }) {
-    const stats = [
-        { label: 'Answered',  val: answeredCount,                    color: 'var(--color-success)' },
-        { label: 'Flagged',   val: flaggedCount,                     color: 'var(--color-warning)' },
-        { label: 'Remaining', val: questions.length - answeredCount, color: 'var(--color-text-subtle)' },
-    ];
-
+/** The question grid beside the quiz: jump to a question and see what is left. */
+function QuestionNavigator({ questions, answers, currentIndex, answeredCount, flaggedCount, lockedKeys, onSelect }) {
+    const lockedCount = lockedKeys?.size ?? 0;
     return (
-        <div className="qt-navigator" style={{ width: 300, background: 'var(--color-bg-card)', borderLeft: '1px solid var(--color-border-soft)', overflowY: 'auto', padding: '20px', flexShrink: 0, boxShadow: '-4px 0 12px rgba(0,0,0,0.06)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
-                <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700 }}>Question Navigator</h3>
-                <button className="qm-icon-btn rounded-full" onClick={onClose} aria-label="Close navigator" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text-subtle)' }}>
-                    <X size={16} />
-                </button>
+        <aside className="qt-navigator flex min-w-0 flex-[1_1_300px] flex-col gap-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-[22px]">
+            <div className="flex flex-col gap-0.5">
+                <h2 className="text-base">Questions</h2>
+                <p className="text-[13px] text-[var(--color-text-secondary)]">
+                    {answeredCount} answered · {flaggedCount} flagged{lockedCount > 0 && ` · ${lockedCount} locked`}
+                </p>
             </div>
-
-            {/* Stats */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 18 }}>
-                {stats.map(({ label, val, color }) => (
-                    <div key={label} style={{ textAlign: 'center', padding: '8px 4px', background: 'var(--color-bg-muted)', borderRadius: 8, border: '1px solid var(--color-border-soft)' }}>
-                        <div style={{ fontSize: 18, fontWeight: 700, color }}>{val}</div>
-                        <div style={{ fontSize: 10, color: 'var(--color-text-secondary)', fontWeight: 500 }}>{label}</div>
-                    </div>
-                ))}
+            <div className="grid grid-cols-5 gap-2">
+                {questions.map((q, idx) => {
+                    let state = getNavState(answers, questions, idx, currentIndex);
+                    if (state !== 'current' && lockedKeys?.has(q.quizQuestionUuid)) state = 'locked';
+                    return <NavButton key={q.quizQuestionUuid ?? idx} idx={idx} state={state} onSelect={onSelect} />;
+                })}
             </div>
-
-            {/* Legend */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16, fontSize: 11, color: 'var(--color-text-secondary)' }}>
-                {LEGEND.map(({ color, label }) => (
-                    <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                        <div style={{ width: 12, height: 12, borderRadius: 3, background: color, border: color === 'var(--color-border-soft)' ? '1px solid var(--color-border-muted)' : 'none' }} />
+            <ul className="m-0 grid list-none grid-cols-2 gap-2.5 border-t border-[var(--color-border-soft)] p-0 pt-3.5 text-[13px] text-[var(--color-slate)]">
+                {LEGEND.map(([state, label]) => (
+                    <li key={state} className="flex items-center gap-2">
+                        <span aria-hidden="true" className="h-4 w-4 flex-none rounded-[5px]" style={{ background: CELL[state].background, border: CELL[state].border }} />
                         {label}
-                    </div>
+                    </li>
                 ))}
-            </div>
-
-            {/* Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8 }}>
-                {questions.map((q, idx) => (
-                    <NavButton
-                        key={q.quizQuestionUuid ?? idx}
-                        idx={idx}
-                        state={getNavState(answers, questions, idx, currentIndex)}
-                        onSelect={onSelect}
-                    />
-                ))}
-            </div>
-        </div>
+            </ul>
+            {lockedCount > 0 && <p className="text-[13px] text-[var(--color-text-secondary)]">A locked question ran out of time. You can read it, but not change it.</p>}
+        </aside>
     );
 }
 

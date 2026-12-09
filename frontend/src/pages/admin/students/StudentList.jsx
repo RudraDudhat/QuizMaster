@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { ChevronRight } from 'lucide-react';
+import pressable from '../../../utils/pressable';
+import PageHeader, { FIELD, CARD, CHIP, CHIP_TONE } from '../../../components/layout/PageHeader';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { MoreVertical, Search, UserCheck, UserX, Users } from 'lucide-react';
@@ -113,172 +116,6 @@ export default function StudentList() {
         },
     });
 
-    const columns = useMemo(
-        () => [
-            {
-                key: 'student',
-                label: 'Student',
-                render: (student) => {
-                    if (student?.__skeleton) {
-                        return (
-                            <div className="flex items-center gap-3">
-                                <div className="skeleton h-8 w-8 rounded-full" />
-                                <div className="min-w-0 flex-1">
-                                    <div className="skeleton h-4 w-40 rounded" />
-                                    <div className="mt-1.5 skeleton h-3 w-52 rounded" />
-                                </div>
-                            </div>
-                        );
-                    }
-
-                    return (
-                        <div className="flex items-center gap-3 min-w-[170px] max-w-[250px]">
-                            <Avatar name={student?.fullName} size="sm" />
-                            <div className="min-w-0">
-                                <div className="font-semibold text-[var(--color-text-primary)] truncate" title={student?.fullName}>
-                                    {student?.fullName}
-                                </div>
-                                <div className="text-xs text-[var(--color-text-secondary)] truncate" title={student?.email}>{student?.email}</div>
-                            </div>
-                        </div>
-                    );
-                },
-            },
-            {
-                key: 'status',
-                label: 'Status',
-                render: (student) => {
-                    if (student?.__skeleton) return <div className="skeleton h-6 w-20 rounded-full" />;
-                    return student?.isActive ? (
-                        <Badge variant="success">Active</Badge>
-                    ) : (
-                        <Badge variant="danger">Suspended</Badge>
-                    );
-                },
-            },
-            {
-                key: 'attempts',
-                label: 'Attempts',
-                align: 'center',
-                render: (student) => {
-                    if (student?.__skeleton) return <div className="skeleton h-5 w-10 rounded mx-auto" />;
-                    return <span className="font-semibold text-[var(--color-text-primary)]">{student?.totalAttempts ?? 0}</span>;
-                },
-            },
-            {
-                key: 'avgScore',
-                label: 'Avg Score',
-                render: (student) => {
-                    if (student?.__skeleton) return <div className="skeleton h-8 w-24 rounded" />;
-                    if (!student?.totalAttempts) return <span className="text-[var(--color-text-muted)]">—</span>;
-                    return (
-                        <div className="w-24">
-                            <div className="text-sm font-semibold text-[var(--color-text-primary)]">
-                                {formatPercentage(student?.averageScore ?? 0)}
-                            </div>
-                            <MiniBar value={student?.averageScore ?? 0} />
-                        </div>
-                    );
-                },
-            },
-            {
-                key: 'passRate',
-                label: 'Pass Rate',
-                render: (student) => {
-                    if (student?.__skeleton) return <div className="skeleton h-8 w-24 rounded" />;
-                    if (!student?.totalAttempts) return <span className="text-[var(--color-text-muted)]">—</span>;
-                    return (
-                        <div className="w-24">
-                            <div className="text-sm font-semibold text-[var(--color-text-primary)]">
-                                {formatPercentage(student?.passRate ?? 0)}
-                            </div>
-                            <MiniBar value={student?.passRate ?? 0} />
-                        </div>
-                    );
-                },
-            },
-            {
-                key: 'joined',
-                label: 'Joined',
-                render: (student) => {
-                    if (student?.__skeleton) return <div className="skeleton h-8 w-28 rounded" />;
-                    return (
-                        <div className="whitespace-nowrap">
-                            <div className="text-sm text-[var(--color-text-primary)]">{formatDate(student?.createdAt)}</div>
-                            <div className="text-xs text-[var(--color-text-secondary)] mt-0.5">
-                                {`Last seen ${formatDate(student?.lastLoginAt ?? student?.createdAt)}`}
-                            </div>
-                        </div>
-                    );
-                },
-            },
-            {
-                key: 'actions',
-                label: '',
-                align: 'right',
-                render: (student) => {
-                    if (student?.__skeleton) return <div className="skeleton h-8 w-10 rounded ml-auto" />;
-                    return (
-                        <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
-                            <Dropdown
-                                trigger={
-                                    <button
-                                        className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[var(--color-border-soft)] bg-[var(--color-bg-card)] text-[var(--color-text-secondary)] hover:bg-[var(--color-primary-soft)] hover:text-[var(--color-text-primary)] transition-colors shadow-sm"
-                                        aria-label="Actions"
-                                        type="button"
-                                    >
-                                        <MoreVertical size={16} />
-                                    </button>
-                                }
-                                items={[
-                                    {
-                                        label: 'View Profile',
-                                        onClick: () => navigate(`/admin/students/${student?.uuid}`),
-                                    },
-                                    { divider: true },
-                                    student?.isActive
-                                        ? {
-                                              label: 'Suspend',
-                                              danger: true,
-                                              icon: <UserX size={16} />,
-                                              onClick: () =>
-                                                  setSuspendModal({
-                                                      open: true,
-                                                      userUuid: student?.uuid,
-                                                      fullName: student?.fullName ?? '',
-                                                      isActive: true,
-                                                  }),
-                                          }
-                                        : {
-                                              label: 'Reinstate',
-                                              icon: <UserCheck size={16} />,
-                                              onClick: () =>
-                                                  setSuspendModal({
-                                                      open: true,
-                                                      userUuid: student?.uuid,
-                                                      fullName: student?.fullName ?? '',
-                                                      isActive: false,
-                                                  }),
-                                          },
-                                ]}
-                            />
-                        </div>
-                    );
-                },
-            },
-        ],
-        [navigate]
-    );
-
-    const showClear = Boolean((keyword || searchInput) || statusFilter);
-
-    const tableData = useMemo(() => {
-        if (isLoading) {
-            return Array.from({ length: 10 }).map((_, i) => ({ uuid: `sk-${i}`, __skeleton: true }));
-        }
-        return filteredStudents;
-    }, [isLoading, filteredStudents]);
-
     const modalTitle = suspendModal?.isActive ? 'Suspend Student' : 'Reinstate Student';
     const modalIcon = suspendModal?.isActive ? (
         <UserX size={44} className="text-[var(--color-danger)]" />
@@ -286,135 +123,65 @@ export default function StudentList() {
         <UserCheck size={44} className="text-[var(--color-success)]" />
     );
 
-    return (
-        <div className="space-y-5">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h1 className="text-3xl font-extrabold text-[var(--color-text-primary)]">Students</h1>
-                    <p className="text-sm text-[var(--color-text-secondary)] mt-1">{totalElements} students registered</p>
-                </div>
+    const COLS = 'minmax(0, 1.3fr) minmax(0, 1.6fr) 90px 100px 100px 110px 20px';
+    const tab = (value, count, label) => {
+        const on = statusFilter === value;
+        return (
+            <button type="button" aria-pressed={on} onClick={() => setStatusFilter(on ? '' : value)}
+                className={`flex h-11 items-center gap-2 rounded-[10px] px-4 ${on ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]' : 'border-[var(--color-border)] bg-[var(--color-bg-card)] hover:bg-[var(--color-bg-muted)]'}`}
+                style={{ borderWidth: on ? 2 : 1, borderStyle: 'solid' }}>
+                <span className="font-display text-xl font-semibold">{count}</span>
+                <span className="text-[13px] font-medium">{label}</span>
+            </button>
+        );
+    };
 
-                <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-2 rounded-full border-2 border-[var(--color-border)] bg-[var(--color-bg-card)] px-3 py-1.5 text-sm shadow-[2px_2px_0_var(--color-border)]">
-                        <span className="text-[var(--color-success)]">✅</span>
-                        <span className="font-semibold text-[var(--color-text-primary)]">{totalPages > 1 ? 'Active on this page:' : 'Active:'}</span>
-                        <span className="text-[var(--color-text-secondary)] font-medium">{activeCount}</span>
-                    </span>
-                    <span className="inline-flex items-center gap-2 rounded-full border-2 border-[var(--color-border)] bg-[var(--color-bg-card)] px-3 py-1.5 text-sm shadow-[2px_2px_0_var(--color-border)]">
-                        <span className="text-[var(--color-danger)]">🚫</span>
-                        <span className="font-semibold text-[var(--color-text-primary)]">{totalPages > 1 ? 'Suspended on this page:' : 'Suspended:'}</span>
-                        <span className="text-[var(--color-text-secondary)] font-medium">{suspendedCount}</span>
-                    </span>
-                </div>
+    return (
+        <div className="flex flex-col gap-6">
+            <PageHeader title="Students" subtitle={`Everyone who has registered. ${Number(totalElements).toLocaleString()} in total.`} />
+
+            <div className="flex flex-wrap items-center gap-3">
+                {tab('active', activeCount, totalPages > 1 ? 'Active on this page' : 'Active')}
+                {tab('suspended', suspendedCount, totalPages > 1 ? 'Suspended on this page' : 'Suspended')}
+                <label htmlFor="student-search" className="sr-only">Search students</label>
+                <input id="student-search" type="search" placeholder="Search by name or email" value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)} className={`${FIELD} ml-auto flex-[0_1_340px]`} />
             </div>
 
-            <Card padding="md" className="bg-[var(--color-block-sky)]">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-end w-full">
-                        <div className="w-full sm:max-w-md">
-                            <Input
-                                name="student-search"
-                                placeholder="Search by name or email..."
-                                value={searchInput}
-                                onChange={(e) => setSearchInput(e.target.value)}
-                                prefixIcon={<Search size={16} />}
-                            />
-                        </div>
-
-                        <div className="w-full sm:max-w-xs">
-                            <Select
-                                name="student-status"
-                                value={statusFilter}
-                                onChange={(e) => setStatusFilter(e.target.value)}
-                                options={[
-                                    { value: '', label: 'All Students' },
-                                    { value: 'active', label: '✅ Active' },
-                                    { value: 'suspended', label: '🚫 Suspended' },
-                                ]}
-                            />
-                        </div>
-
-                        {showClear && (
-                            <div className="sm:ml-auto">
-                                <Button
-                                    variant="ghost"
-                                    size="md"
-                                    onClick={() => {
-                                        setSearchInput('');
-                                        setKeyword('');
-                                        setStatusFilter('');
-                                        setPage(0);
-                                    }}
-                                >
-                                    Clear
-                                </Button>
-                            </div>
-                        )}
-                    </div>
+            {!isLoading && filteredStudents.length === 0 ? (
+                <div className={`${CARD} p-8`}>
+                    <EmptyState icon={<Users size={48} />} title="No students match" description="Try a different name, email or status." />
                 </div>
-            </Card>
-
-            <div className="space-y-4">
-                {!isLoading && filteredStudents.length === 0 ? (
-                    <Card padding="md">
-                        <EmptyState
-                            icon={<Users size={48} />}
-                            title="No students found"
-                            description="No students match your search criteria"
-                        />
-                    </Card>
-                ) : (
-                    <>
-                        {/* Table on wide screens */}
-                        <div className="hidden min-[1200px]:block">
-                            <Table columns={columns} data={tableData} loading={false} onRowClick={(s) => !s?.__skeleton && s?.uuid && navigate(`/admin/students/${s.uuid}`)} />
-                        </div>
-                        {/* Cards on phones, tablets and small laptops */}
-                        <div className="min-[1200px]:hidden grid grid-cols-1 md:grid-cols-2 gap-3">
-                            {tableData.map((student) => student?.__skeleton ? (
-                                <div key={student.uuid} className="skeleton h-28 rounded-2xl" />
-                            ) : (
-                                <button
-                                    key={student?.uuid}
-                                    type="button"
-                                    onClick={() => navigate(`/admin/students/${student?.uuid}`)}
-                                    className="w-full text-left rounded-2xl border-2 border-[var(--color-border)] bg-[var(--color-bg-card)] shadow-[3px_3px_0_var(--color-border)] p-3.5 qm-tile"
-                                >
-                                    <div className="flex items-center gap-3">
-                                        <Avatar name={student?.fullName} size="sm" />
-                                        <div className="min-w-0 flex-1">
-                                            <div className="font-semibold text-[var(--color-text-primary)] truncate">{student?.fullName}</div>
-                                            <div className="text-xs text-[var(--color-text-secondary)] truncate">{student?.email}</div>
-                                        </div>
-                                        <Badge variant={student?.isActive ? 'success' : 'danger'} size="sm">
-                                            {student?.isActive ? 'Active' : 'Suspended'}
-                                        </Badge>
-                                    </div>
-                                    <div className="mt-3 pt-3 border-t border-[var(--color-border-soft)] grid grid-cols-3 gap-2 text-center">
-                                        {[
-                                            ['Attempts', student?.totalAttempts ?? 0],
-                                            ['Avg score', student?.totalAttempts ? formatPercentage(student?.averageScore ?? 0) : '—'],
-                                            ['Pass rate', student?.totalAttempts ? formatPercentage(student?.passRate ?? 0) : '—'],
-                                        ].map(([label, value]) => (
-                                            <div key={label}>
-                                                <div className="text-sm font-bold text-[var(--color-text-primary)]">{value}</div>
-                                                <div className="text-[11px] text-[var(--color-text-secondary)]">{label}</div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </button>
+            ) : (
+                <section className={`${CARD} overflow-hidden`}>
+                    <div className="overflow-x-auto">
+                        <div className="min-w-[820px]" role="table" aria-label="Students">
+                            <div role="row" className="grid items-center gap-4 border-b border-[var(--color-border)] px-5 py-3 text-xs font-semibold text-[var(--color-text-secondary)]" style={{ gridTemplateColumns: COLS }}>
+                                <span>Name</span><span>Email</span><span>Attempts</span><span>Average</span><span>Pass rate</span><span>Status</span><span />
+                            </div>
+                            {isLoading ? Array.from({ length: 8 }).map((_, i) => (
+                                <div key={i} className="border-b border-[var(--color-border-soft)] px-5 py-3.5"><div className="skeleton h-7 rounded-md" /></div>
+                            )) : filteredStudents.map((st) => (
+                                <div key={st.uuid} role="row"
+                                    {...pressable(() => navigate(`/admin/students/${st.uuid}`), `Open ${st.fullName}`)}
+                                    className="qm-row grid min-h-[60px] cursor-pointer items-center gap-4 border-b border-[var(--color-border-soft)] px-5 py-2 last:border-b-0"
+                                    style={{ gridTemplateColumns: COLS }}>
+                                    <span className="truncate font-semibold" title={st.fullName}>{st.fullName}</span>
+                                    <span className="truncate text-[var(--color-slate)]" title={st.email}>{st.email}</span>
+                                    <span>{st.totalAttempts ?? 0}</span>
+                                    <span>{st.totalAttempts ? formatPercentage(st.averageScore ?? 0) : '—'}</span>
+                                    <span>{st.totalAttempts ? formatPercentage(st.passRate ?? 0) : '—'}</span>
+                                    <span><span className={`${CHIP} ${st.isActive ? CHIP_TONE.mint : CHIP_TONE.red}`}>{st.isActive ? 'Active' : 'Suspended'}</span></span>
+                                    <ChevronRight size={18} className="text-[var(--color-text-secondary)]" aria-hidden="true" />
+                                </div>
                             ))}
                         </div>
-                    </>
-                )}
+                    </div>
+                    {!isLoading && <p className="px-5 py-3.5 text-[13px] text-[var(--color-text-secondary)]">Showing {filteredStudents.length} of {Number(totalElements).toLocaleString()} students</p>}
+                </section>
+            )}
 
-                <Pagination
-                    currentPage={page}
-                    totalPages={totalPages}
-                    totalElements={totalElements}
-                    onPageChange={(p) => setPage(p)}
-                />
-            </div>
+            <Pagination currentPage={page} totalPages={totalPages} totalElements={totalElements} onPageChange={(p) => setPage(p)} />
 
             <Modal
                 isOpen={suspendModal.open}
@@ -461,7 +228,7 @@ export default function StudentList() {
             >
                 <div className="flex flex-col items-center text-center gap-3">
                     <div
-                        className={`w-16 h-16 rounded-2xl border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)] flex items-center justify-center ${suspendModal?.isActive ? 'bg-[var(--color-block-red)]' : 'bg-[var(--color-block-mint)]'}`}
+                        className={`w-16 h-16 rounded-2xl border-2 border-[var(--color-border)] shadow-brutal-xs flex items-center justify-center ${suspendModal?.isActive ? 'bg-[var(--color-block-red)]' : 'bg-[var(--color-block-mint)]'}`}
                     >
                         {modalIcon}
                     </div>

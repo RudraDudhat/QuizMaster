@@ -22,10 +22,10 @@ export default function NotFound() {
             className="min-h-[80vh] flex items-center justify-center px-6 outline-none"
         >
             <div className="w-full max-w-md text-center">
-                <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-[var(--color-bg-subtle)] border-2 border-[var(--color-border)] shadow-[3px_3px_0_var(--color-border)] flex items-center justify-center">
+                <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-[var(--color-bg-subtle)] border-2 border-[var(--color-border)] shadow-brutal-sm flex items-center justify-center">
                     <SearchX size={36} className="text-[var(--color-text-secondary)]" aria-hidden="true" />
                 </div>
-                <p className="text-sm font-bold tracking-widest text-[var(--color-primary)] uppercase mb-2">
+                <p className="text-sm font-bold tracking-widest text-[var(--color-primary)] mb-2">
                     404
                 </p>
                 <h1 className="text-3xl sm:text-4xl font-extrabold text-[var(--color-text-primary)] mb-3">

@@ -305,13 +305,15 @@ export default function AiGenerateModal({ isOpen, onClose, onAdded, quiz, startO
                     )}
 
                     <fieldset>
-                        <legend className="block text-sm font-semibold mb-1.5">Which types of questions?</legend>
-                        <div className="flex flex-wrap gap-2">
+                        <legend className="mb-0.5 block font-semibold">Which question types?</legend>
+                        <p className="mb-2 text-[13px] text-[var(--color-text-secondary)]">{types.length} of {TYPE_CHOICES.length} selected</p>
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                             {TYPE_CHOICES.map((t) => {
                                 const on = types.includes(t.value);
                                 return (
-                                    <button key={t.value} type="button" aria-pressed={on} onClick={() => toggleType(t.value)}
-                                        className={`rounded-full border-2 border-[var(--color-border)] px-3 py-1.5 text-sm font-semibold ${on ? 'bg-[var(--color-primary)] text-[var(--color-text-inverse)]' : 'bg-[var(--color-bg-card)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)]'}`}>
+                                    <button key={t.value} type="button" role="checkbox" aria-checked={on} onClick={() => toggleType(t.value)}
+                                        className={`flex h-11 items-center gap-2.5 rounded-[10px] border px-3 text-left font-semibold ${on ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]' : 'border-[var(--color-border-muted)] bg-[var(--color-bg-card)] hover:bg-[var(--color-bg-muted)]'}`}>
+                                        <span aria-hidden="true" className={`h-4 w-4 flex-none rounded-[4px] border ${on ? 'border-[var(--color-primary)] bg-[var(--color-primary)]' : 'border-[var(--color-text-secondary)] bg-[var(--color-bg-card)]'}`} />
                                         {t.label}
                                     </button>
                                 );

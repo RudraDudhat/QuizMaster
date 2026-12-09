@@ -31,6 +31,7 @@ module.exports = {
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
+        display: ['Space Grotesk', 'system-ui', 'sans-serif'],
       },
       borderRadius: {
         card: 'var(--radius-card)',
@@ -44,6 +45,10 @@ module.exports = {
         soft: 'var(--shadow-soft)',
         'soft-md': 'var(--shadow-soft-md)',
       },
+      // Refined theme: the old 2px ink outlines become 1px hairlines app-wide.
+      borderWidth: { 2: '1px' },
+      // Headings at 700 instead of 800/900: confident, not shouty.
+      fontWeight: { extrabold: '600', black: '600' },
       transitionTimingFunction: {
         brutal: 'cubic-bezier(0.4, 0, 0.2, 1)',
       },

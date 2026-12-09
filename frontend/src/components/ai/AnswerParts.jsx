@@ -101,13 +101,13 @@ export function RichText({ text, lead = false, onPick }) {
                         {b.items.map((o) => {
                             const body = (
                                 <>
-                                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 border-[var(--color-border)] text-xs font-bold uppercase">{o.key}</span>
+                                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-[var(--color-border)] text-xs font-bold uppercase">{o.key}</span>
                                     <span className="min-w-0 text-left"><Inline text={o.text} /></span>
                                 </>
                             );
                             return onPick ? (
                                 <button key={o.key} type="button" onClick={() => onPick(`${o.key}) ${o.text.replace(/\*\*/g, '')}`)}
-                                    className="qm-icon-btn flex items-center gap-3 rounded-xl border-2 border-[var(--color-border)] bg-[var(--color-bg-card)] px-3 py-2.5 text-sm hover:bg-[var(--color-primary-light)]">
+                                    className="qm-icon-btn flex items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-card)] px-3 py-2.5 text-sm hover:bg-[var(--color-primary-light)]">
                                     {body}
                                 </button>
                             ) : (
@@ -137,7 +137,7 @@ export function pageRanges(pages) {
 export function PagesChip({ pages, label = 'From your notes' }) {
     if (!pages?.length) return null;
     return (
-        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--color-bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--color-text-secondary)]">
+        <span className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-[var(--color-primary)]">
             <BookOpen size={12} aria-hidden="true" />
             {label}, {pages.length === 1 ? 'page' : 'pages'} {pageRanges(pages)}
         </span>
@@ -146,12 +146,9 @@ export function PagesChip({ pages, label = 'From your notes' }) {
 
 export function BeyondNotes({ text, children }) {
     return (
-        <aside className="rounded-xl border-l-4 border-[var(--color-primary)] bg-[var(--color-primary-light)] px-4 py-3">
-            <p className="m-0 mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[var(--color-primary)]">
-                <Lightbulb size={13} aria-hidden="true" /> Beyond your notes
-            </p>
-            <RichText text={text} />
-            {children}
+        <aside className="flex flex-col gap-1.5 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-bg-page)] px-4 py-3.5">
+            <span className="self-start rounded-lg bg-[var(--color-ink)] px-2.5 py-[3px] text-xs font-semibold text-white">Beyond your notes</span>
+            <div><RichText text={text} />{children}</div>
         </aside>
     );
 }
@@ -200,7 +197,7 @@ export function ImageFigure({ image, onLoad }) {
     );
     return (
         <>
-            <figure className="m-0 max-w-md overflow-hidden rounded-xl border-2 border-[var(--color-border)] bg-[var(--color-bg-card)]">
+            <figure className="m-0 max-w-md overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-card)]">
                 <button type="button" onClick={() => setOpen(true)} aria-label={`Enlarge picture: ${image.title}`}
                     className="relative block w-full cursor-zoom-in bg-white">
                     {!loaded && <div className="skeleton aspect-[4/3] w-full" aria-hidden="true" />}
@@ -208,7 +205,7 @@ export function ImageFigure({ image, onLoad }) {
                         onLoad={() => { setLoaded(true); onLoad?.(); }} onError={() => setBroken(true)}
                         className={`block max-h-72 w-full object-contain transition-opacity duration-300 ${loaded ? 'opacity-100' : 'absolute inset-0 opacity-0'}`} />
                 </button>
-                <div className="border-t-2 border-[var(--color-border)]">{caption}</div>
+                <div className="border-t border-[var(--color-border)]">{caption}</div>
             </figure>
             <Modal isOpen={open} onClose={() => setOpen(false)} title={image.title || 'Picture'} size="xl">
                 <figure className="m-0">

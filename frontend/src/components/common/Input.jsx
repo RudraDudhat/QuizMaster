@@ -62,11 +62,11 @@ export default function Input({
             w-full h-11 rounded-xl border-2 border-[var(--color-border)] bg-[var(--color-bg-card)] text-sm text-[var(--color-text-primary)]
             placeholder:text-[var(--color-text-muted)]
             transition-all duration-150
-            focus:outline-none focus:border-[var(--color-primary)] focus:shadow-[2px_2px_0_var(--color-primary)]
+            focus:outline-none focus:border-[var(--color-primary)] focus:shadow-[0_0_0_3px_var(--color-primary-soft)]
             disabled:bg-[var(--color-bg-muted)] disabled:text-[var(--color-text-muted)] disabled:cursor-not-allowed
             ${prefixIcon ? 'pl-10' : 'pl-3'}
             ${suffixIcon ? 'pr-10' : 'pr-3'}
-            ${error ? 'border-[var(--color-danger)] focus:border-[var(--color-danger)] focus:shadow-[2px_2px_0_var(--color-danger)]' : ''}
+            ${error ? 'border-[var(--color-danger)] focus:border-[var(--color-danger)] focus:shadow-[0_0_0_3px_var(--color-danger-soft)]' : ''}
             ${className}
           `}
                     {...(register || {})}

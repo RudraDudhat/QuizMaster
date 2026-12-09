@@ -1,342 +1,123 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import toast from 'react-hot-toast';
-import {
-    Users, BookOpen, PlayCircle, ClipboardList, TrendingUp,
-    Plus, AlertCircle, ArrowRight,
-} from 'lucide-react';
-import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import useAuthStore from '../../store/authStore';
 import { getAdminDashboard } from '../../api/analytics.api';
-import {
-    formatDate, formatDuration,
-    formatScore, formatPercentage, getStatusColor, truncateText,
-} from '../../utils/formatters';
+import { formatDate } from '../../utils/formatters';
 import Button from '../../components/common/Button';
-import Badge from '../../components/common/Badge';
-import EmptyState from '../../components/common/EmptyState';
-import Card from '../../components/ui/Card';
-import Table from '../../components/ui/Table';
-import Avatar from '../../components/ui/Avatar';
+import PageHeader, { CARD } from '../../components/layout/PageHeader';
 
-/* ─── skeleton block ─── */
-function Skeleton({ className = '' }) {
-    return <div className={`skeleton rounded-lg ${className}`} />;
-}
+const n = (v) => (v == null ? '—' : Number(v).toLocaleString());
+const clock = (iso) => (iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
 
-/* ─── stat card ─── */
-const iconBgs = {
-    indigo: 'bg-[var(--color-primary-light)] text-[var(--color-primary)]',
-    emerald: 'bg-[var(--color-success-soft)] text-[var(--color-success)]',
-    amber: 'bg-[var(--color-warning-soft)] text-[var(--color-warning)]',
-    blue: 'bg-[var(--color-info-soft)] text-[var(--color-info)]',
-    rose: 'bg-[var(--color-danger-soft)] text-[var(--color-danger)]',
-};
-
-// eslint-disable-next-line no-unused-vars -- `Icon` is the destructured rename used as <Icon /> in JSX
-function StatCard({ icon: Icon, label, value, color = 'indigo', toneClass = '', onClick }) {
-    // One number and one label. Cards that lead somewhere are clickable;
-    // the rest stay still on hover.
+function Stat({ label, value, note }) {
     return (
-        <Card
-            padding="sm"
-            onClick={onClick}
-            ariaLabel={onClick ? `${label}: ${value}. Open` : undefined}
-            className={`h-full flex items-center gap-2.5 sm:gap-3 focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${toneClass}`}
-        >
-            <div className={`w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${iconBgs[color]}`}>
-                <Icon size={20} />
-            </div>
-            <div className="min-w-0">
-                <p className="text-lg sm:text-2xl font-extrabold text-[var(--color-text-primary)] leading-tight">{value?.toLocaleString?.() ?? value}</p>
-                <p className="text-xs font-semibold text-[var(--color-text-secondary)]">{label}</p>
-            </div>
-        </Card>
+        <div className={`${CARD} p-5 flex flex-col gap-2`}>
+            <span className="font-medium text-[var(--color-text-secondary)]">{label}</span>
+            <span className="font-display text-[34px] font-semibold leading-none">{value}</span>
+            <span className="text-[var(--color-text-secondary)]">{note}</span>
+        </div>
     );
 }
 
-/* ─── progress bar colors ─── */
-function barColor(v) {
-    if (v >= 70) return 'bg-[var(--color-success)]';
-    if (v >= 50) return 'bg-[var(--color-warning)]';
-    return 'bg-[var(--color-danger)]';
-}
-function barTextColor(v) {
-    if (v >= 70) return 'text-[var(--color-success)]';
-    if (v >= 50) return 'text-[var(--color-warning)]';
-    return 'text-[var(--color-danger)]';
+function Mini({ label, value, tone = '' }) {
+    return (
+        <div className={`rounded-[10px] p-3.5 flex flex-col gap-0.5 ${tone || 'bg-[var(--color-bg-muted)]'}`}>
+            <span className="text-[13px] font-medium opacity-90">{label}</span>
+            <span className="font-display text-2xl font-semibold">{value}</span>
+        </div>
+    );
 }
 
-const COLORS = ['var(--color-success)', 'var(--color-danger)'];
-
-/* ─── page ─── */
 export default function AdminDashboard() {
     const navigate = useNavigate();
-    const user = useAuthStore((s) => s.user);
+    const { data: response, isLoading, isError, refetch } = useQuery({ queryKey: ['admin-dashboard'], queryFn: getAdminDashboard, staleTime: 60_000 });
+    const d = response?.data;
 
-    const { data: response, isLoading, isError, refetch } = useQuery({
-        queryKey: ['admin-dashboard'],
-        queryFn: getAdminDashboard,
-        staleTime: 60_000,
-        onError: () => toast.error('Failed to load dashboard data'),
-    });
-
-    /* ─── error state ─── */
     if (isError) {
         return (
-            <Card padding="lg" className="text-center py-20">
-                <AlertCircle size={48} className="text-[var(--color-danger)] mx-auto mb-4" />
-                <h2 className="text-xl font-semibold text-[var(--color-text-primary)] mb-2">Failed to load dashboard</h2>
-                <p className="text-sm text-[var(--color-text-secondary)] mb-6">There was a problem fetching your dashboard data.</p>
-                <Button onClick={() => refetch()}>Try Again</Button>
-            </Card>
+            <div className="flex flex-col gap-6">
+                <PageHeader title="Dashboard" subtitle="The dashboard could not be loaded." />
+                <div><Button onClick={() => refetch()}>Try again</Button></div>
+            </div>
         );
     }
 
-    if (!response?.data) return null;
-
-    /* ─── top quizzes table cols ─── */
-    const topQuizCols = [
-        {
-            key: 'title', label: 'Quiz Title', render: (r) => (
-                <span className="font-semibold text-[var(--color-text-primary)]">{truncateText(r.title, 30)}</span>
-            )
-        },
-        { key: 'attemptCount', label: 'Attempts', align: 'center', render: (r) => <span className="font-semibold">{r.attemptCount}</span> },
-        { key: 'avgScore', label: 'Avg Score', align: 'center', render: (r) => formatPercentage(r.avgScore) },
-        { key: 'passRate', label: 'Pass Rate', align: 'center', render: (r) => formatPercentage(r.passRate) },
-        { key: 'status', label: 'Status', align: 'center', render: (r) => (r.status ? <Badge variant={getStatusColor(r.status)}>{r.status}</Badge> : '—') },
-    ];
-
-    /* ─── recent attempts table cols ─── */
-    const recentCols = [
-        {
-            key: 'student', label: 'Student', render: (r) => (
-                <div className="flex items-center gap-2.5 text-left max-w-[220px]">
-                    <Avatar name={r.studentName} size="sm" />
-                    <span className="min-w-0">
-                        <span className="block font-semibold text-[var(--color-text-primary)] truncate">{r.studentName}</span>
-                        {r.studentEmail && r.studentEmail !== r.studentName && (
-                            <span className="block text-xs text-[var(--color-text-secondary)] truncate">{r.studentEmail}</span>
-                        )}
-                    </span>
-                </div>
-            ),
-        },
-        {
-            key: 'quizTitle', label: 'Quiz', render: (r) => (
-                <div className="min-w-[120px]">
-                    <div>{truncateText(r.quizTitle, 35)}</div>
-                    {r.status === 'AUTO_SUBMITTED' && <div className="text-xs text-[var(--color-warning)]">Auto-submitted</div>}
-                </div>
-            ),
-        },
-        { key: 'attemptNumber', label: 'Attempt', align: 'center', render: (r) => (r.attemptNumber != null ? `#${r.attemptNumber}` : '—') },
-        { key: 'score', label: 'Score', align: 'center', render: (r) => <span className="whitespace-nowrap">{formatScore(r.marksObtained, r.totalMarksPossible)}</span> },
-        { key: 'percentage', label: '%', align: 'center', render: (r) => formatPercentage(r.percentage) },
-        { key: 'result', label: 'Result', align: 'center', render: (r) => <Badge variant={r.isPassed ? 'success' : 'danger'}>{r.isPassed ? 'Passed' : 'Failed'}</Badge> },
-        { key: 'time', label: 'Time', align: 'center', render: (r) => <span className="whitespace-nowrap">{r.timeTakenSeconds != null ? formatDuration(r.timeTakenSeconds) : '—'}</span> },
-        {
-            key: 'submittedAt', label: 'Submitted', render: (r) => {
-                if (!r.submittedAt) return '—';
-                // Date on the first line, time under it, so the column stays narrow.
-                return (
-                    <div className="whitespace-nowrap">
-                        <div className="text-sm text-[var(--color-text-primary)]">{formatDate(r.submittedAt)}</div>
-                        <div className="text-xs text-[var(--color-text-secondary)]">
-                            {new Date(r.submittedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-                        </div>
-                    </div>
-                );
-            },
-        },
-    ];
-
-    /* ─── donut data ─── */
-    const donutData = response.data
-        ? [
-            { name: 'Passed', value: response.data.platformPassRate },
-            { name: 'Failed', value: +(100 - response.data.platformPassRate).toFixed(1) },
-        ]
-        : [];
-
-    /* ─── overview rows ─── */
-    const overviewRows = response.data
-        ? [
-            { icon: '📋', label: 'Active Quizzes', value: `${response.data.activeQuizzes} / ${response.data.totalQuizzes}` },
-            { icon: '👨‍🎓', label: 'Total Students', value: response.data.totalStudents?.toLocaleString() },
-            { icon: '📅', label: 'Attempts Today', value: response.data.attemptsToday?.toLocaleString() },
-        ]
-        : [];
+    const top = (d?.topQuizzes ?? []).slice(0, 5);
+    const maxAttempts = Math.max(1, ...top.map((q) => q.attemptCount ?? q.totalAttempts ?? 0));
+    const recent = (d?.recentAttempts ?? []).slice(0, 5);
+    const auto = recent.filter((a) => a.status === 'AUTO_SUBMITTED').length;
+    const pending = recent.filter((a) => a.hasPendingReview).length;
+    const today = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
     return (
-        <div className="space-y-6">
-            {/* ─── SECTION 1: Header ─── */}
-            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
-                <div>
-                    <h1 className="text-3xl font-extrabold text-[var(--color-text-primary)]">Dashboard</h1>
-                    <div className="mt-1 h-1 w-16 bg-[var(--color-primary)] rounded-full" />
-                    <p className="text-sm text-[var(--color-text-secondary)] mt-2">
-                        Welcome back, <span className="font-semibold text-[var(--color-text-primary)]">{user?.fullName}</span>! Here's what's happening.
-                    </p>
-                </div>
-                <div className="flex items-center justify-between sm:justify-end gap-4">
-                    <div className="sm:text-right">
-                        <p className="text-sm font-semibold text-[var(--color-text-primary)]">{formatDate(new Date())}</p>
-                        <p className="text-xs text-[var(--color-text-muted)]">Last updated: just now</p>
-                    </div>
-                    <Button size="sm" icon={<Plus size={16} />} onClick={() => navigate('/admin/quizzes/create')}>Create Quiz</Button>
-                </div>
+        <div className="flex flex-col gap-6">
+            <PageHeader title="Dashboard" subtitle={`${today}${pending ? ` · ${pending} recent attempt${pending === 1 ? ' is' : 's are'} waiting to be marked.` : ''}`} />
+
+            <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))' }}>
+                {isLoading ? Array.from({ length: 4 }).map((_, i) => <div key={i} className={`${CARD} skeleton h-[124px]`} />) : (
+                    <>
+                        <Stat label="Students" value={n(d?.totalStudents)} note="Registered" />
+                        <Stat label="Quizzes" value={n(d?.totalQuizzes)} note={`${n(d?.activeQuizzes)} published`} />
+                        <Stat label="Attempts" value={n(d?.totalAttempts)} note="All time" />
+                        <Stat label="Pass rate" value={d?.platformPassRate != null ? `${Math.round(d.platformPassRate)}%` : '—'} note="Of submitted attempts" />
+                    </>
+                )}
             </div>
 
-            {/* ─── SECTION 3: Stats Cards ─── */}
-            {isLoading ? (
-                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                        <Card key={i} padding="md"><div className="flex gap-4 items-start"><Skeleton className="w-11 h-11" /><div className="flex-1 space-y-2"><Skeleton className="h-3 w-20" /><Skeleton className="h-6 w-16" /><Skeleton className="h-2 w-28" /></div></div></Card>
-                    ))}
-                </div>
-            ) : response.data && (
-                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
-                    <StatCard icon={Users} label="Total Students" value={response.data.totalStudents} onClick={() => navigate('/admin/students')} color="indigo" toneClass="bg-[var(--color-block-blue)]" />
-                    <StatCard icon={BookOpen} label="Total Quizzes" value={response.data.totalQuizzes} onClick={() => navigate('/admin/quizzes')} color="emerald" toneClass="bg-[var(--color-block-green)]" />
-                    <StatCard icon={PlayCircle} label="Active Quizzes" value={response.data.activeQuizzes} onClick={() => navigate('/admin/quizzes')} color="amber" toneClass="bg-[var(--color-block-amber)]" />
-                    <StatCard icon={ClipboardList} label="Total Attempts" value={response.data.totalAttempts} onClick={() => navigate('/admin/analytics?tab=quizzes')} color="blue" toneClass="bg-[var(--color-block-sky)]" />
-                    <StatCard icon={TrendingUp} label="Attempts Today" value={response.data.attemptsToday} onClick={() => navigate('/admin/analytics')} color="rose" toneClass="bg-[var(--color-block-red)]" />
-                </div>
-            )}
-
-            {/* ─── SECTION 4: Pass Rate Banner ─── */}
-            {isLoading ? (
-                <Card padding="md"><div className="flex flex-col sm:flex-row gap-6 items-center"><div className="flex-1 space-y-2"><Skeleton className="h-4 w-32" /><Skeleton className="h-8 w-20" /><Skeleton className="h-3 w-52" /></div><Skeleton className="h-4 w-full sm:w-60" /></div></Card>
-            ) : response.data && (
-                <Card padding="md" className="bg-[var(--color-block-cream)]">
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-6">
-                        <div className="flex-1">
-                            <p className="text-sm font-semibold text-[var(--color-text-secondary)] mb-1">Platform Pass Rate</p>
-                            <p className={`text-3xl font-bold ${barTextColor(response.data.platformPassRate)}`}>
-                                {response.data.platformPassRate}%
-                            </p>
-                            <p className="text-xs text-[var(--color-text-muted)] mt-1">Percentage of submitted attempts that passed</p>
-                        </div>
-                        <div className="w-full sm:w-64 flex-shrink-0">
-                            <div className="flex items-center justify-between mb-1.5">
-                                <span className="text-xs text-[var(--color-text-secondary)]">Progress</span>
-                                <span className={`text-xs font-semibold ${barTextColor(response.data.platformPassRate)}`}>
-                                    {response.data.platformPassRate}%
+            <div className="flex flex-wrap items-start gap-6">
+                <section className={`${CARD} flex min-w-0 flex-[3_1_480px] flex-col gap-5 p-6`}>
+                    <div className="flex items-center justify-between gap-3">
+                        <h2 className="text-lg">Top quizzes by attempts</h2>
+                        <Link to="/admin/analytics" className="inline-flex min-h-[44px] items-center font-semibold no-underline">Open analytics</Link>
+                    </div>
+                    {isLoading ? <div className="skeleton h-48 rounded-md" /> : top.length === 0 ? (
+                        <p className="text-[var(--color-text-secondary)]">No attempts yet. Quizzes appear here once students start taking them.</p>
+                    ) : top.map((q) => {
+                        const attempts = q.attemptCount ?? q.totalAttempts ?? 0;
+                        return (
+                            <Link key={q.quizUuid ?? q.uuid ?? q.title} to={`/admin/analytics?tab=quizzes&quiz=${q.quizUuid ?? q.uuid}`}
+                                className="flex flex-col gap-2 text-[var(--color-text-primary)] no-underline hover:text-[var(--color-text-primary)]">
+                                <span className="flex items-baseline justify-between gap-4">
+                                    <span className="truncate font-semibold">{q.title ?? q.quizTitle}</span>
+                                    <span className="flex-none text-[var(--color-text-secondary)]">
+                                        {n(attempts)} attempts{q.passRate != null && ` · ${Math.round(q.passRate)}% pass rate`}
+                                    </span>
                                 </span>
-                            </div>
-                            <div className="h-3 bg-[var(--color-bg-subtle)] rounded-full overflow-hidden border-2 border-[var(--color-border)]">
-                                <div
-                                    className={`h-full rounded-full transition-all duration-700 ${barColor(response.data.platformPassRate)}`}
-                                    style={{ width: `${Math.min(response.data.platformPassRate, 100)}%` }}
-                                />
-                            </div>
-                        </div>
+                                <span className="h-2 overflow-hidden rounded-full bg-[var(--color-bg-subtle)]">
+                                    <span className="block h-full rounded-full bg-[var(--color-primary)]" style={{ width: `${Math.max(4, (attempts / maxAttempts) * 100)}%` }} />
+                                </span>
+                            </Link>
+                        );
+                    })}
+                </section>
+
+                <section className={`${CARD} flex min-w-0 flex-[2_1_360px] flex-col gap-4 p-6`}>
+                    <h2 className="text-lg">Today's activity</h2>
+                    <div className="grid grid-cols-2 gap-3">
+                        <Mini label="Attempts today" value={n(d?.attemptsToday)} />
+                        <Mini label="Published quizzes" value={n(d?.activeQuizzes)} />
+                        <Mini label="Auto-submitted" value={auto} tone="bg-[var(--color-danger-soft)] text-[var(--color-red-text)]" />
+                        <Mini label="Awaiting grade" value={pending} tone="bg-[var(--color-warning-soft)] text-[var(--color-amber-text)]" />
                     </div>
-                </Card>
-            )}
-
-            {/* ─── SECTION 5: Two Column ─── */}
-            <div className="grid lg:grid-cols-[3fr_2fr] gap-6">
-                {/* Top Quizzes */}
-                <Card padding="sm" className="bg-[var(--color-block-sky)]">
-                    <div className="px-4 pt-4 pb-2 flex items-center justify-between">
-                        <div>
-                            <h2 className="text-base font-extrabold text-[var(--color-text-primary)]">Top Quizzes</h2>
-                            <p className="text-xs text-[var(--color-text-muted)]">By attempt count</p>
-                        </div>
+                    <div className="flex flex-col">
+                        {isLoading ? <div className="skeleton h-40 rounded-md" /> : recent.length === 0 ? (
+                            <p className="border-t border-[var(--color-border-soft)] pt-3.5 text-[var(--color-text-secondary)]">Nothing yet today.</p>
+                        ) : recent.map((a) => {
+                            const what = a.hasPendingReview ? `Submitted ${a.quizTitle} · awaiting grade`
+                                : `${a.isPassed ? 'Passed' : 'Failed'} ${a.quizTitle} with ${Math.round(a.percentage ?? 0)}%${a.status === 'AUTO_SUBMITTED' ? ' · auto-submitted' : ''}`;
+                            return (
+                                <button key={a.attemptUuid} type="button" onClick={() => navigate(`/admin/attempts/${a.attemptUuid}`)}
+                                    className="qm-row -mx-6 flex flex-col gap-0.5 border-t border-[var(--color-border-soft)] px-6 py-3 text-left">
+                                    <span className="flex items-baseline justify-between gap-3">
+                                        <span className="truncate font-semibold">{a.studentName ?? a.studentEmail}</span>
+                                        <span className="flex-none text-[13px] text-[var(--color-text-secondary)]">{clock(a.submittedAt) || formatDate(a.startedAt)}</span>
+                                    </span>
+                                    <span className="truncate text-[var(--color-text-secondary)]">{what}</span>
+                                </button>
+                            );
+                        })}
                     </div>
-                    <Table
-                        columns={topQuizCols}
-                        data={response.data?.topQuizzes || []}
-                        onRowClick={(r) => r.quizUuid && navigate(`/admin/quizzes/${r.quizUuid}/edit`)}
-                        loading={isLoading}
-                        emptyMessage="No quizzes yet"
-                        emptyIcon={<BookOpen size={40} className="text-[var(--color-border-muted)]" />}
-                    />
-                </Card>
-
-                {/* Platform Overview */}
-                <Card padding="md" className="bg-[var(--color-block-mint)]">
-                    <h2 className="text-base font-extrabold text-[var(--color-text-primary)] mb-4">Platform Overview</h2>
-
-                    {isLoading ? (
-                        <div className="space-y-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-8 w-full" />)}</div>
-                    ) : response.data && (
-                        <>
-                            <div className="flex flex-col gap-2">
-                                {overviewRows.map((r) => (
-                                    <div key={r.label} className="flex items-center justify-between gap-3 rounded-xl bg-[var(--color-bg-card)] border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)] px-3 py-2.5">
-                                        <span className="flex items-center gap-2.5 text-sm text-[var(--color-text-secondary)] min-w-0">
-                                            <span className="text-base" aria-hidden="true">{r.icon}</span> <span className="truncate">{r.label}</span>
-                                        </span>
-                                        <span className="text-sm font-bold text-[var(--color-text-primary)] whitespace-nowrap">{r.value}</span>
-                                    </div>
-                                ))}
-                            </div>
-
-                            <div className="mt-6 relative">
-                                <ResponsiveContainer width="100%" height={220}>
-                                    <PieChart>
-                                        <Pie
-                                            data={donutData}
-                                            innerRadius={55}
-                                            outerRadius={80}
-                                            paddingAngle={3}
-                                            dataKey="value"
-                                            stroke="none"
-                                        >
-                                            {donutData.map((_, i) => (
-                                                <Cell key={i} fill={COLORS[i]} />
-                                            ))}
-                                        </Pie>
-                                        <Tooltip
-                                            formatter={(v) => `${v}%`}
-                                            contentStyle={{ borderRadius: 8, border: '1px solid var(--color-border-soft)', fontSize: 13 }}
-                                        />
-                                        <Legend
-                                            verticalAlign="bottom"
-                                            height={28}
-                                            iconType="circle"
-                                            iconSize={8}
-                                            formatter={(v) => <span className="text-xs text-[var(--color-text-secondary)] ml-1">{v}</span>}
-                                        />
-                                    </PieChart>
-                                </ResponsiveContainer>
-                                {/* center label */}
-                                <div className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ marginBottom: 28 }}>
-                                    <span className="text-xl font-extrabold text-[var(--color-text-primary)]">{response.data.platformPassRate}%</span>
-                                </div>
-                            </div>
-                        </>
-                    )}
-                </Card>
+                </section>
             </div>
-
-            {/* ─── SECTION 6: Recent Attempts ─── */}
-            <Card padding="sm" className="bg-[var(--color-block-purple)]">
-                <div className="px-4 pt-4 pb-2 flex items-center justify-between">
-                    <div>
-                        <h2 className="text-base font-extrabold text-[var(--color-text-primary)]">Recent Attempts</h2>
-                        <p className="text-xs text-[var(--color-text-muted)]">Latest 10 quiz submissions</p>
-                    </div>
-                    <button
-                        onClick={() => navigate('/admin/analytics')}
-                        className="text-xs font-semibold text-[var(--color-primary)] hover:underline flex items-center gap-1"
-                    >
-                        View All <ArrowRight size={12} />
-                    </button>
-                </div>
-                <Table
-                    columns={recentCols}
-                    data={response.data?.recentAttempts || []}
-                    onRowClick={(r) => r.attemptUuid ? navigate(`/admin/attempts/${r.attemptUuid}`) : r.studentUuid && navigate(`/admin/students/${r.studentUuid}`)}
-                    loading={isLoading}
-                    emptyMessage="No attempts yet"
-                    emptyIcon={<ClipboardList size={40} className="text-[var(--color-border-muted)]" />}
-                />
-            </Card>
         </div>
     );
 }

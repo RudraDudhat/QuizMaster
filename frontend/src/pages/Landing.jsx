@@ -155,7 +155,7 @@ export default function Landing() {
                     }`}
             >
                 <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-xl bg-[var(--color-primary)] border-2 border-[var(--color-border)] flex items-center justify-center shadow-[2px_2px_0_var(--color-border)]">
+                    <div className="w-9 h-9 rounded-xl bg-[var(--color-primary)] border-2 border-[var(--color-border)] flex items-center justify-center shadow-brutal-xs">
                         <BookOpen size={18} className="text-[var(--color-text-inverse)]" />
                     </div>
                     <span className="text-lg font-extrabold tracking-tight">
@@ -247,7 +247,7 @@ export default function Landing() {
                                     ].map(({ letter, label, selected }) => (
                                         <div
                                             key={letter}
-                                            className={`flex items-center gap-3 px-3 py-2 box-tile ${selected ? 'bg-[var(--color-primary)] text-[var(--color-text-inverse)] shadow-[2px_2px_0_var(--color-border)]' : 'bg-[var(--color-bg-card)] text-[var(--color-text-primary)]'}`}
+                                            className={`flex items-center gap-3 px-3 py-2 box-tile ${selected ? 'bg-[var(--color-primary)] text-[var(--color-text-inverse)] shadow-brutal-xs' : 'bg-[var(--color-bg-card)] text-[var(--color-text-primary)]'}`}
                                         >
                                             <span className={`w-6 h-6 rounded-md flex items-center justify-center text-[11px] font-extrabold border-2 border-[var(--color-border)] ${selected ? 'bg-[var(--color-bg-card)] text-[var(--color-text-primary)]' : 'bg-[var(--color-bg-subtle)]'}`}>
                                                 {letter}
@@ -257,10 +257,10 @@ export default function Landing() {
                                     ))}
                                 </div>
                             </div>
-                            <span className="absolute -left-6 top-16 rotate-[-12deg] text-xs font-bold text-[var(--color-text-primary)] bg-[var(--color-bg-card)] border-2 border-[var(--color-border)] px-2 py-1 rounded-full shadow-[2px_2px_0_var(--color-border)]">
+                            <span className="absolute -left-6 top-16 rotate-[-12deg] text-xs font-bold text-[var(--color-text-primary)] bg-[var(--color-bg-card)] border-2 border-[var(--color-border)] px-2 py-1 rounded-full shadow-brutal-xs">
                                 QuizMaster
                             </span>
-                            <span className="absolute -right-6 bottom-16 rotate-[12deg] text-xs font-bold text-[var(--color-text-primary)] bg-[var(--color-bg-card)] border-2 border-[var(--color-border)] px-2 py-1 rounded-full shadow-[2px_2px_0_var(--color-border)]">
+                            <span className="absolute -right-6 bottom-16 rotate-[12deg] text-xs font-bold text-[var(--color-text-primary)] bg-[var(--color-bg-card)] border-2 border-[var(--color-border)] px-2 py-1 rounded-full shadow-brutal-xs">
                                 QuizMaster
                             </span>
                         </div>
@@ -284,7 +284,7 @@ export default function Landing() {
                                 <Reveal key={item.title} delay={i * 80}>
                                     <div className={`box-card p-7 min-h-[220px] flex flex-col justify-between transition-all duration-150 ${item.tileBg}`}>
                                         <div className="flex items-center justify-between">
-                                            <div className={`w-12 h-12 ${item.color} rounded-xl flex items-center justify-center text-[var(--color-text-inverse)] border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)]`}>
+                                            <div className={`w-12 h-12 ${item.color} rounded-xl flex items-center justify-center text-[var(--color-text-inverse)] border-2 border-[var(--color-border)] shadow-brutal-xs`}>
                                             <Icon size={20} />
                                             </div>
                                             <span className="text-xs font-bold text-[var(--color-text-secondary)] uppercase tracking-wide">
@@ -474,7 +474,7 @@ export default function Landing() {
                                     key={tab}
                                     onClick={() => setActiveFaqTab(tab)}
                                     aria-pressed={activeFaqTab === tab}
-                                    className={`px-4 py-2 rounded-full text-sm font-semibold border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)] transition-all ${activeFaqTab === tab
+                                    className={`px-4 py-2 rounded-full text-sm font-semibold border-2 border-[var(--color-border)] shadow-brutal-xs transition-all ${activeFaqTab === tab
                                             ? 'bg-[var(--color-primary)] text-[var(--color-text-inverse)]'
                                             : 'bg-[var(--color-bg-card)] text-[var(--color-text-primary)] hover:bg-[var(--color-primary-soft)]'
                                         }`}
@@ -551,7 +551,7 @@ export default function Landing() {
                 <div className="max-w-6xl mx-auto grid md:grid-cols-[1.2fr_1fr_1fr_1fr] gap-8 text-sm text-[var(--color-text-secondary)]">
                     <div>
                         <div className="flex items-center gap-2 mb-3">
-                            <div className="w-8 h-8 rounded-xl bg-[var(--color-primary)] border-2 border-[var(--color-border)] flex items-center justify-center shadow-[2px_2px_0_var(--color-border)]">
+                            <div className="w-8 h-8 rounded-xl bg-[var(--color-primary)] border-2 border-[var(--color-border)] flex items-center justify-center shadow-brutal-xs">
                                 <BookOpen size={14} className="text-[var(--color-text-inverse)]" />
                             </div>
                             <span className="font-extrabold text-[var(--color-text-primary)]">QuizMaster</span>

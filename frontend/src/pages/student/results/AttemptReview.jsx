@@ -1,5 +1,6 @@
 import { memo, useCallback, useMemo, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
+import { CARD, PILL_ON, PILL_OFF } from '../../../components/layout/PageHeader';
 import { useQuery } from '@tanstack/react-query';
 import {
     ArrowLeft, CheckCircle2, XCircle, SkipForward, PenLine,
@@ -38,11 +39,11 @@ export const QuestionCard = memo(function QuestionCard({ q, index, expanded, onT
     // meaning (tick, cross, skip, pen); colour only reinforces it.
     let StatusIcon, statusBg, statusColor, statusLabel;
     if (isSkipped) {
-        StatusIcon = SkipForward; statusBg = 'var(--color-bg-muted)'; statusColor = 'var(--color-border-muted)'; statusLabel = 'Skipped';
+        StatusIcon = SkipForward; statusBg = 'var(--color-bg-subtle)'; statusColor = 'var(--color-slate)'; statusLabel = 'Skipped';
     } else if (isEssay && isCorrect == null) {
-        StatusIcon = PenLine; statusBg = 'var(--color-warning-soft)'; statusColor = 'var(--color-warning)'; statusLabel = 'Awaiting grade';
+        StatusIcon = PenLine; statusBg = 'var(--color-warning-soft)'; statusColor = 'var(--color-amber-text)'; statusLabel = 'To grade';
     } else if (isCorrect) {
-        StatusIcon = CheckCircle2; statusBg = 'var(--color-success-soft)'; statusColor = 'var(--color-success)'; statusLabel = 'Correct';
+        StatusIcon = CheckCircle2; statusBg = 'var(--color-primary-soft)'; statusColor = 'var(--color-primary-hover)'; statusLabel = 'Correct';
     } else {
         StatusIcon = XCircle; statusBg = 'var(--color-danger-soft)'; statusColor = 'var(--color-danger)'; statusLabel = 'Wrong';
     }
@@ -51,52 +52,26 @@ export const QuestionCard = memo(function QuestionCard({ q, index, expanded, onT
 
     const selectedUuids = q.studentSelectedOptionUuids ?? [];
     const correctUuids = q.correctOptionUuids ?? [];
+    const isChoice = ['MCQ_SINGLE', 'MCQ_MULTI', 'TRUE_FALSE', 'IMAGE_BASED', 'CODE_SNIPPET'].includes(q.questionType) && q.options?.length > 0;
+    const sortedOptions = isChoice ? [...q.options].sort((a, b) => a.optionOrder - b.optionOrder) : [];
+    const pickedText = sortedOptions.filter((o) => selectedUuids.includes(o.uuid)).map((o) => o.optionText).join(', ');
+    const correctText = sortedOptions.filter((o) => o.isCorrect || correctUuids.includes(o.uuid)).map((o) => o.optionText).join(', ');
 
     return (
-        <div className="border-t border-[var(--color-border-soft)] first:border-t-0">
+        <div className={`border-b border-[var(--color-border-soft)] last:border-b-0 ${expanded ? 'bg-[#FBFCFD]' : ''}`}>
             {/* Row */}
-            <button className="qm-row"
+            <button type="button" className={`${expanded ? '' : 'qm-row'} grid w-full items-center gap-x-4 gap-y-1 px-5 py-2.5 text-left min-h-[60px] grid-cols-[28px_minmax(0,1fr)_auto_20px] md:grid-cols-[36px_minmax(0,1fr)_140px_120px_64px_20px]`}
                 onClick={() => onToggle(q.questionUuid)}
                 aria-expanded={expanded}
-                aria-label={`Question ${index + 1}: ${statusLabel}, ${q.marksAwarded ?? 0} of ${q.marks} marks. ${expanded ? 'Hide' : 'Show'} answer`}
-                style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '14px 18px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
-            >
-                <span aria-hidden="true" style={{ flexShrink: 0, width: 22, fontSize: 13, fontWeight: 700, color: 'var(--color-text-secondary)', fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>
-                    {index + 1}
+                aria-label={`Question ${index + 1}: ${statusLabel}, ${q.marksAwarded ?? 0} of ${q.marks} marks. ${expanded ? 'Hide' : 'Show'} answer`}>
+                <span aria-hidden="true" className="font-semibold text-[var(--color-text-secondary)]">{index + 1}</span>
+                <span className={expanded ? 'font-semibold' : 'truncate font-medium'}>{q.questionText}</span>
+                <span className="hidden md:block text-[var(--color-text-secondary)]">{typeLabel}</span>
+                <span><span className="rounded-lg px-2.5 py-1 text-xs font-semibold whitespace-nowrap" style={{ background: statusBg, color: statusColor }}>{statusLabel}</span></span>
+                <span className="hidden md:block text-right font-semibold" style={{ color: q.marksAwarded < 0 ? 'var(--color-danger)' : undefined }}>
+                    {pending ? '—' : (q.marksAwarded > 0 ? `+${q.marksAwarded}` : q.marksAwarded ?? 0)}
                 </span>
-
-                <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-text-primary)', lineHeight: 1.45 }}>
-                        {expanded ? q.questionText : truncateText(q.questionText, 110)}
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '2px 14px', marginTop: 3, fontSize: 12, color: 'var(--color-text-secondary)' }}>
-                        <span className="inline-flex sm:hidden" style={{ alignItems: 'center', gap: 4, fontWeight: 700, color: 'var(--color-text-primary)' }}>
-                            <StatusIcon size={12} aria-hidden="true" style={{ color: statusColor }} />
-                            {pending ? 'To grade' : `${q.marksAwarded ?? 0} / ${q.marks}`}
-                        </span>
-                        {typeLabel && <span>{typeLabel}</span>}
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }} title="Time spent">
-                            <Clock size={11} aria-hidden="true" />{formatDuration(q.timeSpentSeconds) || '0s'}
-                        </span>
-                        {q.hintUsed && (
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                                <Lightbulb size={11} aria-hidden="true" /> Hint used
-                            </span>
-                        )}
-                    </div>
-                </div>
-
-                {/* Outcome pill: one place for result and marks */}
-                <span
-                    className="hidden sm:inline-flex"
-                    title={statusLabel}
-                    style={{ flexShrink: 0, alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: statusBg, border: `2px solid ${statusColor}`, color: 'var(--color-text-primary)', fontSize: 13, fontWeight: 700, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}
-                >
-                    <StatusIcon size={14} aria-hidden="true" />
-                    {pending ? 'To grade' : `${q.marksAwarded ?? 0} / ${q.marks}`}
-                </span>
-
-                <ChevronDown size={18} aria-hidden="true" style={{ flexShrink: 0, color: 'var(--color-text-secondary)', transform: expanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
+                <ChevronDown size={18} aria-hidden="true" className="text-[var(--color-text-secondary)]" style={{ transform: expanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
             </button>
 
             {/* Expand body */}
@@ -106,12 +81,18 @@ export const QuestionCard = memo(function QuestionCard({ q, index, expanded, onT
                 overflow: 'hidden',
                 transition: 'max-height 0.35s ease, opacity 0.25s ease',
             }}>
-                <div className="pl-[18px] sm:pl-[54px]" style={{ paddingTop: 4, paddingRight: 18, paddingBottom: 20 }}>
+                <div className="pl-5 md:pl-[72px]" style={{ paddingTop: 4, paddingRight: 20, paddingBottom: 24 }}>
+                    <p className="mb-3 flex flex-wrap gap-x-4 text-[13px] text-[var(--color-text-secondary)]">
+                        <span className="md:hidden">{typeLabel}</span>
+                        <span>{pending ? 'Not graded yet' : `${q.marksAwarded ?? 0} of ${q.marks} marks`}</span>
+                        <span>{formatDuration(q.timeSpentSeconds) || '0s'} spent</span>
+                        {q.hintUsed && <span>Hint used</span>}
+                    </p>
                     {/* Code Snippet */}
                     {q.codeContent && (
                         <div style={{ marginBottom: 16 }}>
                             {q.codeLanguage && (
-                                <div style={{ display: 'inline-block', padding: '3px 10px', background: 'var(--color-code-bg)', color: 'var(--color-code-text)', fontSize: 11, fontWeight: 600, borderRadius: '8px 8px 0 0', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                                <div style={{ display: 'inline-block', padding: '3px 10px', background: 'var(--color-code-bg)', color: 'var(--color-code-text)', fontSize: 11, fontWeight: 600, borderRadius: '8px 8px 0 0', letterSpacing: '0.05em' }}>
                                     {q.codeLanguage}
                                 </div>
                             )}
@@ -130,8 +111,24 @@ export const QuestionCard = memo(function QuestionCard({ q, index, expanded, onT
                         </div>
                     )}
 
+                    {/* Choice questions: your answer beside the correct one */}
+                    {isChoice && (
+                        <div className="mb-4 grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))' }}>
+                            <div className={`flex flex-col gap-1 rounded-[10px] border p-3.5 ${isSkipped ? 'border-[var(--color-border)] bg-[var(--color-bg-muted)] text-[var(--color-slate)]' : isCorrect ? 'border-[var(--color-mint-line)] bg-[var(--color-primary-soft)] text-[var(--color-primary-hover)]' : 'border-[var(--color-red-line)] bg-[var(--color-danger-soft)] text-[var(--color-red-text)]'}`}>
+                                <span className="text-xs font-semibold">{answerLabel}</span>
+                                <span className="font-semibold">{pickedText || 'Skipped'}</span>
+                            </div>
+                            {correctText && (
+                                <div className="flex flex-col gap-1 rounded-[10px] border border-[var(--color-mint-line)] bg-[var(--color-primary-soft)] p-3.5 text-[var(--color-primary-hover)]">
+                                    <span className="text-xs font-semibold">Correct answer</span>
+                                    <span className="font-semibold">{correctText}</span>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
                     {/* Options */}
-                    {q.options?.length > 0 && !['SHORT_ANSWER', 'ESSAY', 'FILL_IN_THE_BLANK'].includes(q.questionType) && (
+                    {!isChoice && q.options?.length > 0 && !['SHORT_ANSWER', 'ESSAY', 'FILL_IN_THE_BLANK', 'ORDERING', 'MATCH_THE_FOLLOWING'].includes(q.questionType) && (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
                             {[...q.options].sort((a, b) => a.optionOrder - b.optionOrder).map((opt) => {
                                 const isOptCorrect = opt.isCorrect || correctUuids.includes(opt.uuid);
@@ -187,7 +184,7 @@ export const QuestionCard = memo(function QuestionCard({ q, index, expanded, onT
                     {isEssay && (
                         <div className="box-status" style={{ padding: '10px 14px', background: 'var(--color-info-soft)', border: '1.5px solid var(--color-info)', borderRadius: 10, fontSize: 13, color: 'var(--color-info)', marginBottom: 16, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                             <PenLine size={15} style={{ flexShrink: 0, marginTop: 1 }} />
-                            <span>✍️ Essay questions are manually graded. Your marks will be updated by your instructor.</span>
+                            <span>Essay questions are manually graded. Your marks will be updated by your instructor.</span>
                         </div>
                     )}
 
@@ -198,7 +195,7 @@ export const QuestionCard = memo(function QuestionCard({ q, index, expanded, onT
                                 const ids = side === 0 ? selectedUuids : correctUuids;
                                 return (
                                     <div key={title}>
-                                        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>{title}</div>
+                                        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-text-secondary)', letterSpacing: '0.06em', marginBottom: 8 }}>{title}</div>
                                         {ids.map((id, i) => {
                                             const opt = q.options.find(o => o.uuid === id);
                                             const studentOrder = selectedUuids.indexOf(id);
@@ -222,7 +219,7 @@ export const QuestionCard = memo(function QuestionCard({ q, index, expanded, onT
                         <div style={{ marginBottom: 16 }}>
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 8 }}>
                                 {['Question Item', 'Your Match', 'Correct Match'].map(h => (
-                                    <div key={h} style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{h}</div>
+                                    <div key={h} style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-text-secondary)', letterSpacing: '0.06em' }}>{h}</div>
                                 ))}
                             </div>
                             {q.options.filter(o => o.matchPairKey).map((opt, i) => {
@@ -243,11 +240,9 @@ export const QuestionCard = memo(function QuestionCard({ q, index, expanded, onT
 
                     {/* Explanation */}
                     {q.explanation && (
-                        <div style={{ marginTop: 8 }}>
-                            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>💡 Explanation</div>
-                            <div className="box-status" style={{ padding: '12px 16px', background: 'var(--color-info-soft)', border: '1px solid var(--color-info)', borderLeft: '3px solid var(--color-info)', borderRadius: '0 10px 10px 0', fontSize: 14, color: 'var(--color-info)', lineHeight: 1.7 }}>
-                                {q.explanation}
-                            </div>
+                        <div className="mt-2 flex max-w-[760px] flex-col gap-1">
+                            <h3 className="text-[15px]">Explanation</h3>
+                            <p className="whitespace-pre-wrap">{q.explanation}</p>
                         </div>
                     )}
 
@@ -347,89 +342,46 @@ export default function AttemptReview() {
 
     const emptyConfig = {
         correct: { icon: <CheckCircle2 size={48} />, title: 'No correct answers', desc: 'Try a different filter' },
-        wrong: { icon: <XCircle size={48} />, title: 'No wrong answers 🎉', desc: 'Try a different filter' },
+        wrong: { icon: <XCircle size={48} />, title: 'No wrong answers', desc: 'Try a different filter' },
         skipped: { icon: <SkipForward size={48} />, title: 'No skipped questions', desc: 'Try a different filter' },
         all: { icon: <HelpCircle size={48} />, title: 'No questions found', desc: 'Try a different filter' },
     };
 
+    const FILTERS = [['all', 'All', questions.length], ['correct', 'Correct', correctCount], ['wrong', 'Wrong', wrongCount], ['skipped', 'Skipped', skippedCount]];
+
     return (
-        <div style={{ minHeight: '100vh', background: 'var(--color-bg-page)', paddingBottom: 96 }}>
-            <style>{`@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}`}</style>
+        <div className="flex flex-col gap-6">
+            <header className="flex flex-col justify-center gap-1">
+                <Link to={`/student/results/${attemptUuid}`} className="inline-flex min-h-[28px] items-center self-start font-medium no-underline">Back to results</Link>
+                <h1>Answer review</h1>
+                <p className="text-[var(--color-text-secondary)]">
+                    {review?.quizTitle} · {correctCount} correct, {wrongCount} wrong, {skippedCount} skipped
+                </p>
+            </header>
 
-            {/* ── Header ── */}
-            <div>
-                <div style={{ maxWidth: 860, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <button className="qm-icon-btn" onClick={() => navigate(`/student/results/${attemptUuid}`)} style={{ width: 36, height: 36, borderRadius: 10, border: '1.5px solid var(--color-border)', background: 'var(--color-bg-card)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--color-text-secondary)', flexShrink: 0 }}>
-                            <ArrowLeft size={16} />
-                        </button>
-                        <div>
-                            <h1 style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-text-primary)' }}>Answer Review</h1>
-                            <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 1 }}>{review?.quizTitle}</p>
-                        </div>
-                    </div>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
+                {FILTERS.map(([key, label, count]) => (
+                    <button key={key} type="button" aria-pressed={filter === key} onClick={() => handleFilterChange(key)}
+                        className={filter === key ? PILL_ON : PILL_OFF}>{label} ({count})</button>
+                ))}
+            </div>
+
+            {filteredQuestions.length === 0 ? (
+                <div className={CARD}>
+                    <EmptyState icon={emptyConfig[filter].icon} title={emptyConfig[filter].title} description={emptyConfig[filter].desc} />
                 </div>
-            </div>
-
-            <div style={{ maxWidth: 860, margin: '0 auto', padding: '20px 0' }}>
-
-                {/* ── Filter Tabs ── */}
-                <div style={{ marginBottom: 20 }}>
-                    <Tabs
-                        tabs={[
-                            { key: 'all', label: 'All', count: questions.length },
-                            { key: 'correct', label: 'Correct', count: correctCount },
-                            { key: 'wrong', label: 'Wrong', count: wrongCount },
-                            { key: 'skipped', label: 'Skipped', count: skippedCount },
-                        ]}
-                        activeTab={filter}
-                        onChange={handleFilterChange}
-                        variant="pill"
-                    />
-                </div>
-
-                {/* ── Question Cards ── */}
-                {filteredQuestions.length === 0 ? (
-                    <div className="box-card" style={{ background: 'var(--color-bg-card)', borderRadius: 16, border: '1px solid var(--color-border)' }}>
-                        <EmptyState
-                            icon={emptyConfig[filter].icon}
-                            title={emptyConfig[filter].title}
-                            description={emptyConfig[filter].desc}
-                        />
-                    </div>
-                ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                        <div className="box-card" style={{ background: 'var(--color-bg-card)', overflow: 'hidden', padding: 0 }}>
-                            {pageItems.map((q) => (
-                                <QuestionCard
-                                    key={q.questionUuid}
-                                    q={q}
-                                    index={numberByUuid.get(q.questionUuid)}
-                                    expanded={expandedQuestion === q.questionUuid}
-                                    onToggle={handleToggle}
-                                    aiAttemptUuid={aiOn ? attemptUuid : undefined}
-                                />
-                            ))}
-                        </div>
-                        <Pagination
-                            currentPage={page}
-                            totalPages={totalPages}
-                            totalElements={totalElements}
-                            onPageChange={handlePageChange}
-                        />
-                    </div>
-                )}
-            </div>
-
-            {/* ── Bottom Nav ── */}
-            <div className="bottom-16 md:bottom-0" style={{ position: 'fixed', left: 0, right: 0, background: 'var(--color-bg-card)', borderTop: '1px solid var(--color-border)', padding: '12px 16px', display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap', alignItems: 'center', boxShadow: '0 -4px 12px rgba(0,0,0,0.06)', zIndex: 40 }}>
-                <Button variant="outline" icon={<ArrowLeft size={15} />} onClick={() => navigate(`/student/results/${attemptUuid}`)}>
-                    Back to Results
-                </Button>
-                <Button variant="outline" onClick={() => navigate('/student/quizzes')}>
-                    Browse Quizzes <ArrowRight size={15} />
-                </Button>
-            </div>
+            ) : (
+                <>
+                    <section className={`${CARD} overflow-hidden`}>
+                        {pageItems.map((q) => (
+                            <QuestionCard key={q.questionUuid} q={q} index={numberByUuid.get(q.questionUuid)}
+                                expanded={expandedQuestion === q.questionUuid} onToggle={handleToggle}
+                                aiAttemptUuid={aiOn ? attemptUuid : undefined} />
+                        ))}
+                    </section>
+                    <Pagination currentPage={page} totalPages={totalPages} totalElements={totalElements} onPageChange={handlePageChange} />
+                </>
+            )}
         </div>
     );
 }

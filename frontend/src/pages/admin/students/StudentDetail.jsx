@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { CARD, CHIP, CHIP_TONE } from '../../../components/layout/PageHeader';
 import toast from 'react-hot-toast';
 import {
     ArrowLeft,
@@ -333,252 +334,113 @@ export default function StudentDetail() {
         );
     }
 
+    const ACOLS = 'minmax(0, 2fr) 96px 56px 118px 96px';
+    const statCard = (label, value) => (
+        <div className={`${CARD} flex flex-col gap-2 p-5`}>
+            <span className="font-medium text-[var(--color-text-secondary)]">{label}</span>
+            <span className="font-display text-[26px] font-semibold leading-none">{value}</span>
+        </div>
+    );
+    const passed = attempts.filter((x) => x.isPassed).length;
+    const best = attempts.reduce((m, x) => Math.max(m, x.percentage ?? 0), 0);
+    const since = student?.createdAt ? new Date(student.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : null;
+
     return (
-        <div className="space-y-5">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-start gap-3">
-                    <button
-                        type="button"
-                        onClick={() => navigate('/admin/students')}
-                        className="mt-0.5 inline-flex items-center justify-center w-10 h-10 rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-[var(--color-primary-soft)] transition-colors shadow-sm"
-                        aria-label="Back"
-                    >
-                        <ArrowLeft size={18} />
-                    </button>
-                    <div>
-                        {isLoading ? (
-                            <>
-                                <Skeleton className="h-7 w-40 rounded" />
-                                <Skeleton className="mt-2 h-4 w-56 rounded" />
-                            </>
-                        ) : (
-                            <>
-                                <h1 className="text-2xl font-bold text-gray-900">Student Profile</h1>
-                                <p className="text-sm text-gray-500 mt-1">{student?.email}</p>
-                            </>
-                        )}
-                    </div>
-                </div>
+        <div className="flex flex-col gap-6">
+            <header className="flex flex-col justify-center gap-1">
+                <Link to="/admin/students" className="inline-flex min-h-[28px] items-center self-start font-medium no-underline">Back to students</Link>
+                <h1 className="flex flex-wrap items-center gap-3">
+                    <span className="truncate">{isLoading ? 'Student' : student?.fullName}</span>
+                    {!isLoading && <span className={`${CHIP} ${student?.isActive ? CHIP_TONE.mint : CHIP_TONE.red} font-sans`}>{student?.isActive ? 'Active' : 'Suspended'}</span>}
+                </h1>
+                <p className="truncate text-[var(--color-text-secondary)]">
+                    {isLoading ? ' ' : `${student?.email}${since ? ` · registered ${since}` : ''}${student?.lastLoginAt ? ` · last seen ${formatDate(student.lastLoginAt)}` : ''}`}
+                </p>
+            </header>
 
-                <div className="flex flex-wrap items-center gap-2">
-                    {isLoading ? (
-                        <>
-                            <Skeleton className="h-7 w-24 rounded-full" />
-                            <Skeleton className="h-10 w-40 rounded-lg" />
-                        </>
-                    ) : (
-                        <>
-                            {student?.isActive ? (
-                                <Badge variant="success">Active</Badge>
-                            ) : (
-                                <Badge variant="danger">Suspended</Badge>
-                            )}
-
-                            {student?.isActive ? (
-                                <Button
-                                    variant="outline"
-                                    className="border-red-200 text-red-600 hover:bg-[var(--color-danger-soft)]"
-                                    onClick={() => setSuspendModal({ open: true })}
-                                    icon={<UserX size={16} />}
-                                >
-                                    Suspend Student
-                                </Button>
-                            ) : (
-                                <Button
-                                    variant="primary"
-                                    onClick={() => setSuspendModal({ open: true })}
-                                    icon={<UserCheck size={16} />}
-                                >
-                                    Reinstate Student
-                                </Button>
-                            )}
-                        </>
-                    )}
-                </div>
+            <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(170px, 100%), 1fr))' }}>
+                {isLoading ? Array.from({ length: 5 }).map((_, i) => <div key={i} className={`${CARD} skeleton h-[92px]`} />) : (
+                    <>
+                        {statCard('Attempts', student?.totalAttempts ?? 0)}
+                        {statCard('Quizzes taken', student?.totalQuizzesTaken ?? 0)}
+                        {statCard('Pass rate', student?.totalAttempts ? formatPercentage(student?.passRate ?? 0) : '—')}
+                        {statCard('Average', student?.totalAttempts ? formatPercentage(student?.averageScore ?? 0) : '—')}
+                        {statCard('Best recent score', attempts.length ? `${Math.round(best)}%` : '—')}
+                    </>
+                )}
             </div>
 
-            <Card padding="lg" className="bg-white">
-                {isLoading ? (
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                        <div className="lg:col-span-4">
-                            <div className="flex flex-col items-center lg:items-start">
-                                <Skeleton className="h-20 w-20 rounded-full" />
-                                <Skeleton className="mt-4 h-6 w-56 rounded" />
-                                <Skeleton className="mt-2 h-4 w-64 rounded" />
-                                <Skeleton className="mt-3 h-4 w-40 rounded" />
-                                <Skeleton className="mt-2 h-4 w-48 rounded" />
-                            </div>
-                        </div>
-                        <div className="lg:col-span-8">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                {Array.from({ length: 4 }).map((_, i) => (
-                                    <Skeleton key={i} className="h-24 rounded-xl" />
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                        <div className="lg:col-span-4">
-                            <div className="flex flex-col items-center lg:items-start text-center lg:text-left">
-                                <Avatar
-                                    src={student?.profilePictureUrl}
-                                    name={student?.fullName}
-                                    size="xl"
-                                />
-                                <div className="mt-4">
-                                    <div className="text-xl font-bold text-gray-900">{student?.fullName}</div>
-                                    <div className="text-sm text-gray-500 mt-1">{student?.email}</div>
-                                </div>
-                                <div className="mt-4 space-y-1 text-sm text-gray-600">
-                                    <div>
-                                        Joined <span className="font-medium text-gray-800">{formatDate(student?.createdAt)}</span>
-                                    </div>
-                                    <div>
-                                        Last login:{' '}
-                                        <span className="font-medium text-gray-800">
-                                            {formatDate(student?.lastLoginAt ?? student?.createdAt)}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="lg:col-span-8">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm box-tile">
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div>
-                                            <div className="text-sm text-gray-500">Quiz attempts</div>
-                                            <div className="mt-1 text-2xl font-extrabold text-gray-900">
-                                                {student?.totalQuizzesTaken ?? student?.totalAttempts ?? 0}
-                                            </div>
-                                        </div>
-                                        <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
-                                            <ClipboardList size={18} />
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm box-tile">
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div className="min-w-0 flex-1">
-                                            <div className="text-sm text-gray-500">Average score</div>
-                                            <div className="mt-1 text-2xl font-extrabold text-gray-900">
-                                                {formatPercentage(student?.averageScore ?? 0)}
-                                            </div>
-                                            <MiniBar value={student?.averageScore ?? 0} />
-                                        </div>
-                                        <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600">
-                                            <TrendingUp size={18} />
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm box-tile">
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div className="min-w-0 flex-1">
-                                            <div className="text-sm text-gray-500">Pass rate</div>
-                                            <div className="mt-1 text-2xl font-extrabold text-gray-900">
-                                                {formatPercentage(student?.passRate ?? 0)}
-                                            </div>
-                                            <MiniBar value={student?.passRate ?? 0} />
-                                        </div>
-                                        <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600">
-                                            <CheckCircle size={18} />
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm box-tile">
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div>
-                                            <div className="text-sm text-gray-500">XP &amp; Streak</div>
-                                            <div className="mt-1 text-2xl font-extrabold text-gray-900">
-                                                {student?.xpPoints ?? 0} XP
-                                            </div>
-                                            <div className="mt-1 text-sm text-gray-600">
-                                                ⚡ {student?.streakDays ?? 0} day streak
-                                            </div>
-                                        </div>
-                                        <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600">
-                                            <Zap size={18} />
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                )}
-            </Card>
-
-            <Card padding="md" className="bg-white">
-                {isLoading ? (
-                    <Skeleton className="h-10 w-80 rounded-lg" />
-                ) : (
-                    <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} variant="pill" />
-                )}
-
-                <div className="mt-4">
-                    {activeTab === 'attempts' ? (
-                        isLoading ? (
-                            <div className="w-full overflow-x-auto">
-                                <Table columns={attemptColumns} data={attemptTableData} loading={false} onRowClick={openAttempt} />
-                            </div>
-                        ) : attempts.length === 0 ? (
-                            <EmptyState
-                                icon={<ClipboardList size={48} />}
-                                title="No attempts yet"
-                                description="This student hasn't taken any quizzes yet"
-                            />
-                        ) : (
-                            <>
-                                <div className="w-full overflow-x-auto">
-                                    <Table columns={attemptColumns} data={attemptPager.pageItems} loading={false} onRowClick={openAttempt} />
-                                </div>
-                                <Pagination
-                                    currentPage={attemptPager.page}
-                                    totalPages={attemptPager.totalPages}
-                                    totalElements={attemptPager.totalElements}
-                                    onPageChange={attemptPager.setPage}
-                                />
-                            </>
-                        )
-                    ) : groups.length === 0 ? (
-                        <EmptyState
-                            icon={<Users size={48} />}
-                            title="Not in any group"
-                            description="This student hasn't been added to any group yet"
-                        />
+            <div className="flex flex-wrap items-start gap-6">
+                <section className={`${CARD} min-w-0 flex-[3_1_520px] overflow-hidden`}>
+                    <h2 className="px-5 pb-3 pt-5 text-lg">Attempts</h2>
+                    {isLoading ? <div className="skeleton mx-5 mb-5 h-48 rounded-md" /> : attempts.length === 0 ? (
+                        <p className="border-t border-[var(--color-border)] px-5 py-4 text-[var(--color-text-secondary)]">This student has not taken a quiz yet.</p>
                     ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                            {groups.map((g) => (
-                                <Card
-                                    key={g?.uuid}
-                                    padding="md"
-                                    hover
-                                    onClick={() => navigate('/admin/groups')}
-                                    className="group"
-                                >
-                                    <div className="flex items-start gap-3">
-                                        <GroupInitial name={g?.name} />
-                                        <div className="min-w-0 flex-1">
-                                            <div className="font-bold text-gray-900 truncate">{g?.name}</div>
-                                            <div className="mt-1 text-sm text-gray-500 line-clamp-2">
-                                                {g?.description || 'No description provided'}
+                        <>
+                            <div className="overflow-x-auto">
+                                <div className="min-w-[560px]" role="table" aria-label="Attempts">
+                                    <div role="row" className="grid items-center gap-4 border-y border-[var(--color-border)] px-5 py-3 text-xs font-semibold text-[var(--color-text-secondary)]" style={{ gridTemplateColumns: ACOLS }}>
+                                        <span>Quiz</span><span>Date</span><span>Score</span><span>Result</span><span />
+                                    </div>
+                                    {attemptPager.pageItems.map((at, i) => {
+                                        const pending = at.status === 'PENDING_REVIEW' || (at.isPassed == null && at.status !== 'IN_PROGRESS');
+                                        const auto = at.status === 'AUTO_SUBMITTED';
+                                        return (
+                                            <div key={at.attemptUuid ?? at.uuid ?? i} role="row" className="grid min-h-[60px] items-center gap-4 border-b border-[var(--color-border-soft)] px-5 py-2" style={{ gridTemplateColumns: ACOLS }}>
+                                                <span className="flex min-w-0 flex-col">
+                                                    <span className="truncate font-semibold" title={at.quizTitle}>{at.quizTitle}</span>
+                                                    <span className={`truncate text-[13px] ${auto ? 'text-[var(--color-danger)]' : 'text-[var(--color-text-secondary)]'}`}>
+                                                        {auto ? 'Auto-submitted' : `Attempt ${at.attemptNumber ?? 1}`}{at.timeTakenSeconds != null ? ` · ${formatDuration(at.timeTakenSeconds)}` : ''}
+                                                    </span>
+                                                </span>
+                                                <span className="text-[var(--color-slate)]">{formatDate(at.submittedAt)}</span>
+                                                <span className="font-semibold">{pending ? '—' : `${Math.round(at.percentage ?? 0)}%`}</span>
+                                                <span>
+                                                    <span className={`${CHIP} ${pending ? CHIP_TONE.amber : at.isPassed ? CHIP_TONE.mint : CHIP_TONE.red}`}>
+                                                        {pending ? 'Awaiting grade' : at.isPassed ? 'Passed' : 'Failed'}
+                                                    </span>
+                                                </span>
+                                                <span className="flex items-center justify-end gap-3">
+                                                    {at.quizUuid && (
+                                                        <button type="button" className="qm-link text-[13px] font-medium text-[var(--color-text-secondary)]"
+                                                            onClick={() => setResetModal({ open: true, quizUuid: at.quizUuid, quizTitle: at.quizTitle })}>Reset</button>
+                                                    )}
+                                                    <button type="button" className="qm-link min-h-[44px] font-semibold text-[var(--color-primary)]" onClick={() => openAttempt(at)}>Open</button>
+                                                </span>
                                             </div>
-                                        </div>
-                                    </div>
-                                    <div className="mt-4 flex items-center justify-between text-sm text-gray-600">
-                                        <div className="font-medium">👥 {g?.memberCount ?? 0} members</div>
-                                        <div className="text-gray-500">📅 {formatDate(g?.createdAt)}</div>
-                                    </div>
-                                </Card>
-                            ))}
-                        </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                            <div className="px-5 py-3">
+                                <Pagination currentPage={attemptPager.page} totalPages={attemptPager.totalPages} totalElements={attemptPager.totalElements} onPageChange={attemptPager.setPage} />
+                            </div>
+                        </>
                     )}
-                </div>
-            </Card>
+                </section>
+
+                <aside className="flex min-w-0 flex-[1_1_280px] flex-col gap-4">
+                    <section className={`${CARD} flex flex-col gap-3 p-[22px]`}>
+                        <h2 className="text-base">Groups</h2>
+                        {groups.length === 0 ? <p className="text-[var(--color-text-secondary)]">Not in a group yet.</p> : groups.map((g) => (
+                            <span key={g.groupUuid ?? g.uuid ?? g.name ?? g.groupName} className="rounded-[10px] bg-[var(--color-bg-page)] px-3.5 py-2.5 font-medium">{g.groupName ?? g.name}</span>
+                        ))}
+                        <Button variant="outline" className="w-full" onClick={() => navigate('/admin/groups')}>Manage groups</Button>
+                    </section>
+                    <section className={`${CARD} flex flex-col gap-3 p-[22px]`}>
+                        <h2 className="text-base">Account</h2>
+                        <p className="text-[var(--color-text-secondary)]">
+                            {student?.isActive
+                                ? 'A suspended student cannot sign in or take quizzes. Their results are kept.'
+                                : 'This student is suspended and cannot sign in. Their results are kept.'}
+                        </p>
+                        <button type="button" disabled={isLoading} onClick={() => setSuspendModal({ open: true })}
+                            className={`h-11 w-full rounded-[10px] border bg-[var(--color-bg-card)] font-semibold ${student?.isActive ? 'border-[var(--color-red-line)] text-[var(--color-danger)] hover:bg-[var(--color-danger-soft)]' : 'border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-light)]'}`}>
+                            {student?.isActive ? 'Suspend student' : 'Reinstate student'}
+                        </button>
+                    </section>
+                </aside>
+            </div>
 
             <Modal
                 isOpen={resetModal.open}
@@ -601,7 +463,7 @@ export default function StudentDetail() {
                 }
             >
                 <div className="flex flex-col items-center text-center gap-3">
-                    <div className="w-16 h-16 rounded-2xl bg-[var(--color-block-amber)] border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)] flex items-center justify-center">
+                    <div className="w-16 h-16 rounded-2xl bg-[var(--color-block-amber)] border-2 border-[var(--color-border)] shadow-brutal-xs flex items-center justify-center">
                         <RotateCcw size={44} className="text-[var(--color-warning)]" />
                     </div>
                     <div className="space-y-2">
@@ -609,7 +471,7 @@ export default function StudentDetail() {
                         <p className="text-base font-bold text-[var(--color-text-primary)]">{resetModal?.quizTitle}</p>
                         <p className="text-sm text-[var(--color-text-muted)]">Student: {student?.fullName}</p>
                     </div>
-                    <div className="mt-1 w-full rounded-xl border-2 border-[var(--color-border)] bg-[var(--color-block-red)] p-4 text-left shadow-[2px_2px_0_var(--color-border)]">
+                    <div className="mt-1 w-full rounded-xl border-2 border-[var(--color-border)] bg-[var(--color-block-red)] p-4 text-left shadow-brutal-xs">
                         <p className="text-sm font-semibold text-[var(--color-danger)]">Warning</p>
                         <p className="mt-1 text-sm text-[var(--color-text-primary)]">
                             All attempts for this quiz will be invalidated. The student will be able to retake the quiz
@@ -651,7 +513,7 @@ export default function StudentDetail() {
             >
                 <div className="flex flex-col items-center text-center gap-3">
                     <div
-                        className={`w-16 h-16 rounded-2xl border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)] flex items-center justify-center ${student?.isActive ? 'bg-[var(--color-block-red)]' : 'bg-[var(--color-block-mint)]'}`}
+                        className={`w-16 h-16 rounded-2xl border-2 border-[var(--color-border)] shadow-brutal-xs flex items-center justify-center ${student?.isActive ? 'bg-[var(--color-block-red)]' : 'bg-[var(--color-block-mint)]'}`}
                     >
                         {student?.isActive ? (
                             <UserX size={44} className="text-[var(--color-danger)]" />

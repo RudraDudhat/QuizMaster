@@ -52,7 +52,7 @@ export default function Tabs({
                 role="tablist"
                 aria-label={ariaLabel}
                 onKeyDown={onKeyDown}
-                className="inline-flex max-w-full overflow-x-auto items-center gap-1 p-1 bg-[var(--color-bg-card)] border-2 border-[var(--color-border)] rounded-full shadow-[3px_3px_0_var(--color-border)]"
+                className="inline-flex max-w-full overflow-x-auto items-center gap-1 p-1 bg-[var(--color-bg-card)] border-2 border-[var(--color-border)] rounded-full shadow-brutal-sm"
             >
                 {tabs.map((tab) => {
                     const selected = activeTab === tab.key;
@@ -104,7 +104,7 @@ export default function Tabs({
             role="tablist"
             aria-label={ariaLabel}
             onKeyDown={onKeyDown}
-            className="flex items-center gap-0 border-b-2 border-[var(--color-border)] overflow-x-auto"
+            className="flex items-center gap-6 border-b border-[var(--color-border)] overflow-x-auto"
         >
             {tabs.map((tab) => {
                 const selected = activeTab === tab.key;
@@ -119,9 +119,9 @@ export default function Tabs({
                         tabIndex={selected ? 0 : -1}
                         disabled={tab.disabled}
                         onClick={() => onChange(tab.key)}
-                        className={`relative px-4 py-3 text-sm font-semibold transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed ${selected
-                            ? 'text-[var(--color-primary)]'
-                            : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                        className={`relative min-h-[44px] whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed ${selected
+                            ? 'font-semibold text-[var(--color-text-primary)]'
+                            : 'font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
                             }`}
                     >
                         <span className="flex items-center gap-2">
@@ -131,8 +131,8 @@ export default function Tabs({
                             {tab.label}
                             {tab.count != null && (
                                 <span
-                                    className={`text-xs px-1.5 py-0.5 rounded-full font-semibold ${selected
-                                        ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)]'
+                                    className={`text-xs px-1.5 py-0.5 rounded-md font-semibold ${selected
+                                        ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary-hover)]'
                                         : 'bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)]'
                                         }`}
                                 >
@@ -143,7 +143,7 @@ export default function Tabs({
                         {selected && (
                             <motion.div
                                 layoutId="tab-underline"
-                                className="absolute bottom-0 left-0 right-0 h-1 bg-[var(--color-primary)]"
+                                className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--color-primary)]"
                                 transition={{ type: 'spring', stiffness: 400, damping: 30 }}
                                 aria-hidden="true"
                             />

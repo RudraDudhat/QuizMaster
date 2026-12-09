@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
+import AuthShell from '../../components/layout/AuthShell';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -43,7 +44,7 @@ export default function Login() {
     // Tell the user why they are looking at the login page again.
     useEffect(() => {
         if (consumeSessionExpiredNotice()) {
-            toast('Your session expired. Log in to continue where you left off.', { icon: '🔒', id: 'session-expired' });
+            toast('Your session expired. Log in to continue where you left off.', { id: 'session-expired' });
         }
     }, []);
 
@@ -68,102 +69,50 @@ export default function Login() {
     };
 
     return (
-        <div className="min-h-screen flex">
-            {/* Left decorative panel */}
-            <div className="hidden md:flex md:w-[40%] bg-[var(--color-primary)] flex-col items-center justify-center p-10 text-[var(--color-text-inverse)] relative overflow-hidden">
-                <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle, var(--color-text-inverse) 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
-                <SparkleIcon className="absolute top-8 left-8" color="var(--color-accent-yellow)" />
-                <SparkleIcon className="absolute bottom-10 right-10" color="var(--color-accent-yellow)" />
-                <div className="relative z-10 text-center max-w-xs">
-                    <div className="w-16 h-16 rounded-2xl border-2 border-[var(--color-text-inverse)] bg-white/20 flex items-center justify-center mx-auto mb-6">
-                        <BookOpen size={32} className="text-[var(--color-text-inverse)]" />
-                    </div>
-                    <h2 className="text-3xl font-extrabold mb-2">Welcome Back!</h2>
-                    <p className="text-white/80 mb-8">Sign in to pick up where you left off.</p>
-                    <div className="space-y-3 text-left">
-                        {['Access your quizzes instantly', 'Track your students\' progress', 'View detailed analytics'].map((t) => (
-                            <div key={t} className="flex items-center gap-2.5 text-sm text-white/90">
-                                <CheckCircle2 size={16} className="text-[var(--color-accent-yellow)] flex-shrink-0" />
-                                <span>{t}</span>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </div>
+        <AuthShell title="Sign in" footer={<>New here? <Link to="/register" className="font-medium">Create an account</Link></>}>
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+                <Input
+                    label="Email"
+                    name="email"
+                    type="email"
+                    placeholder="you@example.com"
+                    prefixIcon={<Mail size={18} />}
+                    register={register('email')}
+                    error={errors.email?.message}
+                />
 
-            {/* Right form panel */}
-            <div className="flex-1 flex items-center justify-center p-6 sm:p-10 bg-[var(--color-bg-card)]">
-                <div className="w-full max-w-[420px] animate-[fadeSlide_0.4s_ease_forwards]">
-                    {/* Mobile logo */}
-                    <div className="flex items-center gap-2 mb-8 md:hidden">
-                        <div className="w-9 h-9 rounded-xl bg-[var(--color-primary)] border-2 border-[var(--color-border)] flex items-center justify-center shadow-[2px_2px_0_var(--color-border)]">
-                            <BookOpen size={18} className="text-[var(--color-text-inverse)]" />
-                        </div>
-                        <span className="text-lg font-extrabold">QuizMaster</span>
-                    </div>
-
-                    <h1 className="text-3xl font-extrabold text-[var(--color-text-primary)] mb-1">Welcome Back</h1>
-                    <p className="text-[var(--color-text-secondary)] text-sm mb-8">Sign in to your account to continue</p>
-
-                    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-                        <Input
-                            label="Email"
-                            name="email"
-                            type="email"
-                            placeholder="you@example.com"
-                            prefixIcon={<Mail size={18} />}
-                            register={register('email')}
-                            error={errors.email?.message}
-                        />
-
-                        <div>
-                            <Input
-                                label="Password"
-                                name="password"
-                                type={showPw ? 'text' : 'password'}
-                                placeholder="Enter your password"
-                                prefixIcon={<Lock size={18} />}
-                                suffixIcon={
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowPw((p) => !p)}
-                                        aria-label={showPw ? 'Hide password' : 'Show password'}
-                                        aria-pressed={showPw}
-                                        className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] p-0.5 -mr-0.5"
-                                    >
-                                        {showPw ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
-                                    </button>
-                                }
-                                register={register('password')}
-                                error={errors.password?.message}
-                            />
-                            <div className="text-right mt-1.5">
-                                <Link to="/forgot-password" className="text-xs text-[var(--color-primary)] hover:underline font-semibold">
-                                    Forgot password?
-                                </Link>
-                            </div>
-                        </div>
-
-                        <Button type="submit" fullWidth loading={loading}>
-                            Sign In
-                        </Button>
-                    </form>
-
-                    <p className="text-center text-sm text-[var(--color-text-secondary)] mt-8">
-                        Don't have an account?{' '}
-                        <Link to="/register" className="text-[var(--color-primary)] font-semibold hover:underline">
-                            Sign up
+                <div>
+                    <Input
+                        label="Password"
+                        name="password"
+                        type={showPw ? 'text' : 'password'}
+                        placeholder="Enter your password"
+                        prefixIcon={<Lock size={18} />}
+                        suffixIcon={
+                            <button
+                                type="button"
+                                onClick={() => setShowPw((p) => !p)}
+                                aria-label={showPw ? 'Hide password' : 'Show password'}
+                                aria-pressed={showPw}
+                                className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] p-0.5 -mr-0.5"
+                            >
+                                {showPw ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                            </button>
+                        }
+                        register={register('password')}
+                        error={errors.password?.message}
+                    />
+                    <div className="text-right mt-1.5">
+                        <Link to="/forgot-password" className="text-xs text-[var(--color-primary)] hover:underline font-semibold">
+                            Forgot password?
                         </Link>
-                    </p>
+                    </div>
                 </div>
-            </div>
 
-            <style>{`
-        @keyframes fadeSlide {
-          from { opacity: 0; transform: translateY(20px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-      `}</style>
-        </div>
+                <Button type="submit" fullWidth loading={loading}>
+                    Sign In
+                </Button>
+            </form>
+        </AuthShell>
     );
 }

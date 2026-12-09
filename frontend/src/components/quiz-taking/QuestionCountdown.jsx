@@ -1,5 +1,4 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { Clock } from 'lucide-react';
 
 /**
  * Per-question countdown badge.
@@ -9,7 +8,7 @@ import { Clock } from 'lucide-react';
  * it. Mount with `key={questionUuid}`. It owns its own ticking state so
  * the question components do not re-render every second.
  */
-function QuestionCountdown({ deadline, onExpire }) {
+function QuestionCountdown({ deadline, onExpire, total }) {
     const left = () => Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
     const [remaining, setRemaining] = useState(left);
 
@@ -34,12 +33,19 @@ function QuestionCountdown({ deadline, onExpire }) {
         return () => clearInterval(id);
     }, [deadline]);
 
-    const urgent = remaining <= 3;
+    const urgent = remaining <= 5;
+    const tone = urgent ? 'var(--color-danger)' : 'var(--color-warning)';
+    const text = urgent ? 'var(--color-red-text)' : 'var(--color-amber-text)';
+    const clock = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
     return (
         <div role="timer" aria-label={`${remaining} seconds left for this question`}
-            style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '4px 10px', borderRadius: 20, background: urgent ? 'var(--color-danger-soft)' : 'var(--color-warning-soft)', color: urgent ? 'var(--color-danger)' : 'var(--color-warning)', fontSize: 12, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-            <Clock size={12} aria-hidden="true" />
-            {remaining}s
+            style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: total ? 220 : undefined }}>
+            {total > 0 && (
+                <div aria-hidden="true" style={{ flex: 1, height: 6, borderRadius: 3, background: 'var(--color-bg-subtle)', overflow: 'hidden' }}>
+                    <div style={{ width: `${Math.min(100, (remaining / total) * 100)}%`, height: 6, background: tone }} />
+                </div>
+            )}
+            <span style={{ color: text, fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{clock} for this question</span>
         </div>
     );
 }

@@ -25,6 +25,7 @@ import {
     formatPercentage, getStatusColor, truncateText,
 } from '../../../utils/formatters';
 
+import PageHeader from '../../../components/layout/PageHeader';
 import Card from '../../../components/ui/Card';
 import Tabs from '../../../components/ui/Tabs';
 import Avatar from '../../../components/ui/Avatar';
@@ -41,13 +42,9 @@ const getCSSVar = (name) =>
 // ─── Mini progress bar ───────────────────────────────────
 function MiniBar({ value }) {
     const pct = Math.min(100, Math.max(0, value ?? 0));
-    const color =
-        pct >= 70 ? 'var(--color-success)' :
-        pct >= 40 ? 'var(--color-warning)' :
-                    'var(--color-danger)';
     return (
-        <div style={{ width: '100%', height: 5, background: 'var(--color-border-soft)', borderRadius: 9999, overflow: 'hidden', marginTop: 4 }}>
-            <div style={{ width: `${pct}%`, height: '100%', background: color, borderRadius: 9999, transition: 'width 0.6s ease' }} />
+        <div style={{ width: '100%', height: 8, background: 'var(--color-bg-subtle)', borderRadius: 4, overflow: 'hidden', marginTop: 4 }}>
+            <div style={{ width: `${pct}%`, height: '100%', background: 'var(--color-primary)', borderRadius: 4 }} />
         </div>
     );
 }
@@ -56,10 +53,7 @@ function MiniBar({ value }) {
 function PassRateBar({ value }) {
     const [width, setWidth] = useState(0);
     const pct = Math.min(100, Math.max(0, value ?? 0));
-    const color =
-        pct >= 70 ? 'var(--color-success)' :
-        pct >= 50 ? 'var(--color-warning)' :
-                    'var(--color-danger)';
+    const color = 'var(--color-primary)';
     useEffect(() => {
         const t = setTimeout(() => setWidth(pct), 150);
         return () => clearTimeout(t);
@@ -73,39 +67,19 @@ function PassRateBar({ value }) {
 
 // ─── Stat card ───────────────────────────────────────────
 // eslint-disable-next-line no-unused-vars -- `Icon` is the destructured rename used as <Icon /> in JSX
-function StatCard({ icon: Icon, label, value, iconBg, iconColor, loading, toneClass = '', onClick, hint }) {
-    if (loading) {
-        return (
-            <Card padding="md" shadow="sm">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <div className="skeleton" style={{ width: 44, height: 44, borderRadius: 10, flexShrink: 0 }} />
-                    <div style={{ flex: 1 }}>
-                        <div className="skeleton" style={{ height: 28, width: '60%', marginBottom: 8 }} />
-                        <div className="skeleton" style={{ height: 12, width: '80%' }} />
-                    </div>
-                </div>
-            </Card>
-        );
-    }
-    return (
-        // Only cards that lead somewhere lift on hover and take keyboard focus.
-        <Card
-            padding="sm" shadow="sm"
-            onClick={onClick}
-            ariaLabel={onClick ? `${label}: ${value}. ${hint ?? 'Open'}` : undefined}
-            className={`${toneClass} h-full flex flex-col justify-center focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]`}
-        >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }} title={onClick ? hint : undefined}>
-                <div className="hidden xl:flex" style={{ width: 38, height: 38, borderRadius: 10, background: iconBg, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    <Icon size={20} style={{ color: iconColor }} />
-                </div>
-                <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--color-text-primary)', lineHeight: 1.15, overflowWrap: 'normal', wordBreak: 'keep-all' }}>{typeof value === 'number' ? value.toLocaleString() : value}</div>
-                    <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 3, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</div>
-                </div>
-            </div>
-        </Card>
+function StatCard({ icon: Icon, label, value, loading, onClick, hint }) {
+    if (loading) return <div className="skeleton rounded-xl" style={{ height: 96 }} />;
+    const body = (
+        <>
+            <span style={{ fontWeight: 500, color: 'var(--color-text-secondary)' }}>{label}</span>
+            <span className="font-display" style={{ fontSize: 28, fontWeight: 600, lineHeight: 1 }}>{typeof value === 'number' ? value.toLocaleString() : value}</span>
+        </>
     );
+    const cls = 'flex h-full flex-col gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-5 text-left';
+    // Only cards that lead somewhere take hover and keyboard focus.
+    return onClick
+        ? <button type="button" onClick={onClick} title={hint} aria-label={`${label}: ${value}. ${hint ?? 'Open'}`} className={`${cls} hover:bg-[var(--color-bg-muted)]`}>{body}</button>
+        : <div className={cls}>{body}</div>;
 }
 
 // ─── Donut center label ──────────────────────────────────
@@ -123,10 +97,10 @@ function DonutLabel({ cx, cy, index, text }) {
 // ─── Section heading ─────────────────────────────────────
 function SectionHead({ title, subtitle, action }) {
     return (
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
             <div>
-                <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-text-primary)', margin: 0 }}>{title}</h3>
-                {subtitle && <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 3, margin: 0 }}>{subtitle}</p>}
+                <h2 style={{ fontSize: 18, margin: 0 }}>{title}</h2>
+                {subtitle && <p style={{ color: 'var(--color-text-secondary)', margin: '2px 0 0' }}>{subtitle}</p>}
             </div>
             {action}
         </div>
@@ -148,7 +122,7 @@ function ShimmerRows({ cols, rows = 5 }) {
 
 // ─── Table header ────────────────────────────────────────
 const TH = ({ children }) => (
-    <th style={{ padding: '10px 14px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: 'var(--color-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', whiteSpace: 'nowrap', background: 'var(--color-bg-muted)' }}>
+    <th style={{ padding: '12px 14px', textAlign: 'left', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>
         {children}
     </th>
 );
@@ -167,7 +141,7 @@ const TR = ({ children, onClick, label }) => (
 );
 
 const TD = ({ children, style = {} }) => (
-    <td style={{ padding: '12px 14px', color: 'var(--color-text-primary)', fontSize: 13, ...style }}>{children}</td>
+    <td style={{ padding: '14px', color: 'var(--color-text-primary)', fontSize: 14, ...style }}>{children}</td>
 );
 
 // ════════════════════════════════════════════════════════
@@ -325,102 +299,59 @@ export default function Analytics() {
 
     // ════════════════════════════════════════════════════
     return (
-        <div style={{ padding: '24px 28px', minHeight: '100vh', background: 'var(--color-bg-page)' }}>
+        <div className="flex flex-col gap-6">
+            <PageHeader title="Analytics"
+                subtitle={activeTab === 'students' ? 'Choose a student to open their detail page.' : activeTab === 'quizzes' ? 'How one quiz is going, question by question.' : 'All quizzes and all groups.'} />
 
-            {/* PAGE HEADER */}
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 24 }}>
-                <div>
-                    <h1 style={{ fontSize: 30, fontWeight: 900, color: 'var(--color-text-primary)', margin: 0 }}>Analytics</h1>
-                    <div style={{ width: 56, height: 6, background: 'var(--color-primary)', borderRadius: 9999, marginTop: 6 }} />
-                    <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginTop: 6 }}>Platform performance and insights</p>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                    <Tabs
+                        tabs={[
+                            { key: 'overview',  label: 'Overview' },
+                            { key: 'quizzes',   label: 'Quiz analytics' },
+                            { key: 'students',  label: 'Student performance' },
+                        ]}
+                        activeTab={activeTab}
+                        onChange={setActiveTab}
+                        variant="underline"
+                    />
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Data refreshes every 60 seconds</span>
-                    <Button variant="outline" size="sm" icon={<RefreshCw size={13} />} onClick={handleRefresh}>Refresh</Button>
-                </div>
-            </div>
-
-            {/* TABS */}
-            <div style={{ marginBottom: 28 }}>
-                <Tabs
-                    tabs={[
-                        { key: 'overview',  label: '📊 Overview' },
-                        { key: 'quizzes',   label: '📋 Quiz Analytics' },
-                        { key: 'students',  label: '🎓 Student Performance' },
-                    ]}
-                    activeTab={activeTab}
-                    onChange={setActiveTab}
-                    variant="underline"
-                />
+                <Button variant="outline" icon={<RefreshCw size={15} />} onClick={handleRefresh}>Refresh</Button>
             </div>
 
             {/* ══════════════ TAB 1 — OVERVIEW ══════════════ */}
             {activeTab === 'overview' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
 
-                    {/* Stats Row */}
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-                        <StatCard loading={overviewLoading} icon={Users}        label="Total Students"  value={overview?.totalStudents  ?? 0} iconBg="var(--color-primary-light)" iconColor={primaryColor} toneClass="bg-[var(--color-block-blue)]" onClick={() => navigate('/admin/students')} hint="Open the students list" />
-                        <StatCard loading={overviewLoading} icon={BookOpen}     label="Total Quizzes"   value={overview?.totalQuizzes   ?? 0} iconBg="var(--color-success-soft)" iconColor={successColor} toneClass="bg-[var(--color-block-green)]" onClick={() => navigate('/admin/quizzes')} hint="Open the quizzes list" />
-                        <StatCard loading={overviewLoading} icon={ClipboardList} label="Total Attempts" value={overview?.totalAttempts  ?? 0} iconBg="var(--color-info-soft)" iconColor={infoColor} toneClass="bg-[var(--color-block-sky)]" onClick={() => setActiveTab('quizzes')} hint="See attempts per quiz" />
-                        <StatCard loading={overviewLoading} icon={TrendingUp}   label="Attempts Today"  value={overview?.attemptsToday  ?? 0} iconBg="var(--color-danger-soft)" iconColor={dangerColor} toneClass="bg-[var(--color-block-red)]" />
+                    <div className="flex flex-wrap items-stretch gap-6">
+                        <section className="flex min-w-0 flex-[2_1_320px] flex-col gap-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-6">
+                            <h2 className="text-lg">Pass rate</h2>
+                            {overviewLoading ? <div className="skeleton" style={{ height: 52, width: 130, borderRadius: 8 }} /> : (
+                                <span className="font-display text-[52px] font-semibold leading-none">{Math.round(passRatePct)}%</span>
+                            )}
+                            <div aria-hidden="true" className="flex h-2.5 overflow-hidden rounded-full bg-[var(--color-bg-subtle)]">
+                                <span style={{ width: `${passRatePct}%`, background: 'var(--color-primary)' }} />
+                                <span style={{ width: `${Math.max(0, 100 - passRatePct)}%`, background: '#E3A08F' }} />
+                            </div>
+                            <div className="flex justify-between gap-3 font-semibold">
+                                <span>{Number(passed).toLocaleString()} passed</span>
+                                <span>{Number(failed).toLocaleString()} failed</span>
+                            </div>
+                            <p className="text-[13px] text-[var(--color-text-secondary)]">
+                                Out of {Number(overview?.totalAttempts ?? 0).toLocaleString()} attempts. Attempts still awaiting a grade may not be counted yet.
+                            </p>
+                        </section>
+                        <div className="grid min-w-0 flex-[3_1_420px] grid-cols-2 gap-4">
+                            <StatCard loading={overviewLoading} icon={Users} label="Students" value={overview?.totalStudents ?? 0} onClick={() => setActiveTab('students')} hint="See student performance" />
+                            <StatCard loading={overviewLoading} icon={BookOpen} label="Quizzes" value={overview?.totalQuizzes ?? 0} onClick={() => setActiveTab('quizzes')} hint="See quiz analytics" />
+                            <StatCard loading={overviewLoading} icon={ClipboardList} label="Attempts" value={overview?.totalAttempts ?? 0} />
+                            <StatCard loading={overviewLoading} icon={TrendingUp} label="Attempts today" value={overview?.attemptsToday ?? 0} />
+                        </div>
                     </div>
 
-                    {/* Pass Rate */}
-                    <Card padding="lg" shadow="sm" className="bg-[var(--color-block-cream)]">
-                        <div style={{ display: 'flex', gap: 40, flexWrap: 'wrap', alignItems: 'center' }}>
-                            {/* Left */}
-                            <div style={{ flex: '1 1 55%', minWidth: 220 }}>
-                                <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.08em', margin: '0 0 8px' }}>
-                                    Platform Pass Rate
-                                </p>
-                                {overviewLoading
-                                    ? <div className="skeleton" style={{ height: 52, width: 130, borderRadius: 8 }} />
-                                    : <div style={{ fontSize: 52, fontWeight: 800, lineHeight: 1, color: 'var(--color-text-primary)' }}>
-                                        {passRatePct.toFixed(1)}<span style={{ fontSize: 28, fontWeight: 600, color: 'var(--color-text-secondary)' }}>%</span>
-                                      </div>
-                                }
-                                <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: '8px 0 0' }}>
-                                    Percentage of attempts that passed
-                                </p>
-                                <PassRateBar value={passRatePct} />
-                                <div style={{ display: 'flex', flexWrap: 'wrap', columnGap: 28, rowGap: 12, marginTop: 18 }}>
-                                    {[
-                                        { label: 'Total',  val: overview?.totalAttempts ?? 0, color: 'var(--color-text-primary)' },
-                                        { label: 'Passed', val: passed,  color: successColor },
-                                        { label: 'Failed', val: failed,  color: dangerColor },
-                                    ].map(({ label, val, color }) => (
-                                        <div key={label}>
-                                            <div style={{ fontSize: 22, fontWeight: 700, color }}>{Number(val).toLocaleString()}</div>
-                                            <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginTop: 2, fontWeight: 500 }}>{label}</div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                            {/* Right — Donut */}
-                            <div style={{ flex: '1 1 35%', minWidth: 200, display: 'flex', justifyContent: 'center' }}>
-                                {overviewLoading
-                                    ? <div className="skeleton" style={{ width: 180, height: 180, borderRadius: '50%' }} />
-                                    : (
-                                        <ResponsiveContainer width={210} height={210}>
-                                            <PieChart>
-                                                <Pie data={pieData} cx="50%" cy="50%" innerRadius={55} outerRadius={85} dataKey="value" labelLine={false} label={<DonutLabel text={passRatePct.toFixed(1)} />}>
-                                                    <Cell fill={successColor} />
-                                                    <Cell fill={dangerColor} />
-                                                </Pie>
-                                                <Legend iconType="circle" iconSize={8} formatter={(v) => <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{v}</span>} />
-                                                <Tooltip formatter={(v) => [`${Number(v).toFixed(1)}%`]} contentStyle={{ borderRadius: 8, border: '1px solid var(--color-border)', fontSize: 12 }} />
-                                            </PieChart>
-                                        </ResponsiveContainer>
-                                    )
-                                }
-                            </div>
-                        </div>
-                    </Card>
-
                     {/* Top Quizzes */}
-                    <Card padding="lg" shadow="sm" className="bg-[var(--color-block-sky)]">
-                        <SectionHead title="Top Performing Quizzes" subtitle="By number of attempts" />
+                    <Card padding="lg">
+                        <SectionHead title="Top quizzes" subtitle="By number of attempts" />
                         {overviewLoading ? (
                             <table style={{ width: '100%', borderCollapse: 'collapse' }}><tbody><ShimmerRows cols={6} rows={5} /></tbody></table>
                         ) : (overview?.topQuizzes ?? []).length === 0 ? (
@@ -452,7 +383,7 @@ export default function Analytics() {
                     </Card>
 
                     {/* Recent Attempts */}
-                    <Card padding="lg" shadow="sm" className="bg-[var(--color-block-mint)]">
+                    <Card padding="lg">
                         <SectionHead
                             title="Recent Attempts"
                             subtitle="Latest 10 submissions across all quizzes"
@@ -568,7 +499,7 @@ export default function Analytics() {
                             {/* Quiz banner */}
                             {quizAnalytics && !quizAnalyticsLoading && (
                                 <div style={{ background: 'linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-deep) 100%)', borderRadius: 12, padding: '16px 24px', color: 'var(--color-text-inverse)' }}>
-                                    <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', opacity: 0.75 }}>Analyzing</div>
+                                    <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', opacity: 0.75 }}>Analyzing</div>
                                     <div style={{ fontSize: 18, fontWeight: 700, marginTop: 2 }}>{quizAnalytics.quizTitle}</div>
                                 </div>
                             )}
@@ -606,7 +537,7 @@ export default function Analytics() {
                             </div>
 
                             {/* C. Score Distribution */}
-                            <Card padding="lg" shadow="sm" className="bg-[var(--color-block-cream)]">
+                            <Card padding="lg">
                                 <SectionHead title="Score Distribution" subtitle="How scores are spread across attempts" />
                                 {quizAnalyticsLoading ? (
                                     <div className="skeleton" style={{ height: 280, borderRadius: 10 }} />
@@ -629,7 +560,7 @@ export default function Analytics() {
                             </Card>
 
                             {/* D. Question Accuracy */}
-                            <Card padding="lg" shadow="sm" className="bg-[var(--color-block-mint)]">
+                            <Card padding="lg">
                                 <SectionHead
                                     title="Question-by-Question Accuracy"
                                     subtitle="Hardest questions first"
@@ -662,7 +593,7 @@ export default function Analytics() {
                                             {(aiQuality.issues ?? []).length > 0 && (
                                                 <ul style={{ margin: '10px 0 0', paddingLeft: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 10 }}>
                                                     {aiQuality.issues.map((it, k) => (
-                                                        <li key={k} style={{ background: 'var(--color-bg-card)', border: '2px solid var(--color-border)', borderRadius: 12, padding: '10px 12px' }}>
+                                                        <li key={k} style={{ background: 'var(--color-bg-card)', border: '1px solid var(--color-border)', borderRadius: 12, padding: '10px 12px' }}>
                                                             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
                                                                 <Badge variant={it.severity === 'HIGH' ? 'danger' : it.severity === 'MEDIUM' ? 'warning' : 'default'} size="sm">
                                                                     {it.severity === 'HIGH' ? 'Fix first' : it.severity === 'MEDIUM' ? 'Worth a look' : 'Minor'}
@@ -708,7 +639,7 @@ export default function Analytics() {
                             </Card>
 
                             {/* E. Attempts */}
-                            <Card padding="lg" shadow="sm" className="bg-[var(--color-block-sky)]">
+                            <Card padding="lg">
                                 <SectionHead
                                     title="All Attempts"
                                     subtitle={`${attemptsTotalElements} total`}
@@ -786,7 +717,7 @@ export default function Analytics() {
                     </div>
 
                     {/* Table */}
-                    <Card padding="lg" shadow="sm" className="bg-[var(--color-block-mint)]">
+                    <Card padding="lg">
                         <SectionHead
                             title="Student Performance"
                             subtitle={studentFiltersActive
@@ -801,14 +732,14 @@ export default function Analytics() {
                                     onChange={(e) => { setStudentSearch(e.target.value); setStudentsPage(0); }}
                                     placeholder="Search by name or email..."
                                     aria-label="Search students"
-                                    style={{ width: '100%', height: 40, paddingLeft: 36, paddingRight: 12, border: '2px solid var(--color-border)', borderRadius: 10, fontSize: 14, outline: 'none', background: 'var(--color-bg-card)', color: 'var(--color-text-primary)' }}
+                                    style={{ width: '100%', height: 40, paddingLeft: 36, paddingRight: 12, border: '1px solid var(--color-border)', borderRadius: 10, fontSize: 14, outline: 'none', background: 'var(--color-bg-card)', color: 'var(--color-text-primary)' }}
                                 />
                             </div>
                             <select
                                 value={studentFilter}
                                 onChange={(e) => { setStudentFilter(e.target.value); setStudentsPage(0); }}
                                 aria-label="Filter by pass rate"
-                                style={{ height: 40, padding: '0 12px', border: '2px solid var(--color-border)', borderRadius: 10, fontSize: 14, background: 'var(--color-bg-card)', color: 'var(--color-text-primary)', cursor: 'pointer', flex: '1 1 170px', maxWidth: 260 }}
+                                style={{ height: 40, padding: '0 12px', border: '1px solid var(--color-border)', borderRadius: 10, fontSize: 14, background: 'var(--color-bg-card)', color: 'var(--color-text-primary)', cursor: 'pointer', flex: '1 1 170px', maxWidth: 260 }}
                             >
                                 <option value="ALL">All students</option>
                                 <option value="STRONG">Strong (pass rate 70%+)</option>
@@ -819,7 +750,7 @@ export default function Analytics() {
                                 value={studentSort}
                                 onChange={(e) => { setStudentSort(e.target.value); setStudentsPage(0); }}
                                 aria-label="Sort students"
-                                style={{ height: 40, padding: '0 12px', border: '2px solid var(--color-border)', borderRadius: 10, fontSize: 14, background: 'var(--color-bg-card)', color: 'var(--color-text-primary)', cursor: 'pointer', flex: '1 1 170px', maxWidth: 260 }}
+                                style={{ height: 40, padding: '0 12px', border: '1px solid var(--color-border)', borderRadius: 10, fontSize: 14, background: 'var(--color-bg-card)', color: 'var(--color-text-primary)', cursor: 'pointer', flex: '1 1 170px', maxWidth: 260 }}
                             >
                                 <option value="RECENT">Sort: latest activity</option>
                                 <option value="ATTEMPTS">Sort: most attempts</option>

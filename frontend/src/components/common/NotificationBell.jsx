@@ -152,7 +152,7 @@ export default function NotificationBell() {
                 className="qm-icon-btn"
                 style={{
                     ...styles.bellBtn,
-                    background: open ? 'var(--color-primary-light)' : 'transparent',
+                    background: open ? 'var(--color-primary-soft)' : 'var(--color-bg-card)',
                 }}
                 aria-label={
                     unreadCount > 0
@@ -245,60 +245,17 @@ export default function NotificationBell() {
                                         {...pressable(() => handleRowClick(notif))}
                                         style={{
                                             ...styles.notifRow,
-                                            background: notif.isRead ? 'transparent' : 'var(--color-primary-light)',
+                                            background: notif.isRead ? 'var(--color-bg-card)' : 'var(--color-primary-light)',
                                             cursor: notif.actionUrl ? 'pointer' : 'default',
                                         }}
                                         className="notif-row qm-row"
                                     >
-                                        {/* Icon */}
-                                        <div
-                                            style={{
-                                                ...styles.iconBox,
-                                                background: notif.isRead
-                                                    ? 'var(--color-border)'
-                                                    : `${color}18`,
-                                            }}
-                                        >
-                                            <Icon
-                                                size={18}
-                                                style={{
-                                                    color: notif.isRead ? 'var(--color-text-secondary)' : color,
-                                                }}
-                                            />
-                                        </div>
-
-                                        {/* Content */}
-                                        <div style={{ flex: 1, minWidth: 0 }}>
-                                            <p style={{
-                                                fontSize: 13,
-                                                fontWeight: notif.isRead ? 400 : 600,
-                                                color: 'var(--color-text-primary)',
-                                                lineHeight: 1.4,
-                                                marginBottom: 2,
-                                            }}>
-                                                {truncateText(notif.title, 45)}
-                                            </p>
-                                            <p style={{
-                                                fontSize: 12,
-                                                color: 'var(--color-text-secondary)',
-                                                lineHeight: 1.4,
-                                                marginBottom: 4,
-                                            }}>
-                                                {truncateText(notif.message, 80)}
-                                            </p>
-                                            <p style={{
-                                                fontSize: 11,
-                                                color: 'var(--color-text-secondary)',
-                                                opacity: 0.65,
-                                            }}>
-                                                {formatTimeAgo(notif.createdAt)}
-                                            </p>
-                                        </div>
-
-                                        {/* Unread dot */}
-                                        {!notif.isRead && (
-                                            <div style={styles.unreadDot} />
-                                        )}
+                                        <span aria-hidden="true" style={{ ...styles.unreadDot, background: notif.isRead ? 'var(--color-border-muted)' : 'var(--color-primary)' }} />
+                                        <span style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
+                                            <span style={{ fontWeight: 600 }}>{notif.title}{!notif.isRead && <span className="sr-only"> (unread)</span>}</span>
+                                            <span style={{ color: 'var(--color-slate)' }}>{truncateText(notif.message, 120)}</span>
+                                            <span style={{ color: 'var(--color-text-secondary)', fontSize: 12 }}>{formatTimeAgo(notif.createdAt)}</span>
+                                        </span>
                                     </div>
                                 );
                             })
@@ -365,20 +322,21 @@ const styles = {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        width: 40,
-        height: 40,
-        border: 'none',
-        borderRadius: 'var(--radius-lg)',
-        color: 'var(--color-text-secondary)',
+        width: 44,
+        height: 44,
+        border: '1px solid var(--color-border)',
+        borderRadius: 10,
+        color: 'var(--color-text-primary)',
         cursor: 'pointer',
         transition: 'background var(--transition-fast), color var(--transition-fast)',
     },
     badge: {
         position: 'absolute',
-        top: 2,
-        right: 2,
-        minWidth: 18,
-        height: 18,
+        top: -6,
+        right: -6,
+        minWidth: 20,
+        height: 20,
+        padding: '0 5px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -397,11 +355,14 @@ const styles = {
         position: 'absolute',
         top: 'calc(100% + 8px)',
         right: 0,
-        width: 380,
-        maxHeight: 520,
+        width: 420,
+        maxHeight: 600,
         background: 'var(--color-bg-card)',
-        borderRadius: 'var(--radius-lg)',
-        boxShadow: '0 20px 60px -12px rgba(0,0,0,0.18), 0 0 0 1px var(--color-border)',
+        borderRadius: 14,
+        border: '1px solid var(--color-border)',
+        boxShadow: '0 12px 32px -12px rgba(20,32,43,0.18)',
+        fontSize: 14,
+        lineHeight: 1.4,
         zIndex: 1000,
         overflow: 'hidden',
         display: 'flex',
@@ -432,20 +393,21 @@ const styles = {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        padding: '14px 16px',
+        padding: '12px 18px',
     },
     headerTitle: {
-        fontWeight: 700,
-        fontSize: 15,
+        fontFamily: 'var(--font-display, "Space Grotesk", system-ui, sans-serif)',
+        fontWeight: 600,
+        fontSize: 18,
         color: 'var(--color-text-primary)',
     },
     unreadPill: {
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: 600,
-        color: 'var(--color-primary)',
-        background: 'var(--color-primary-light)',
+        color: '#FFFFFF',
+        background: 'var(--color-danger)',
         padding: '2px 8px',
-        borderRadius: 'var(--radius-full)',
+        borderRadius: 10,
     },
 
     /* ── Buttons ── */
@@ -453,10 +415,11 @@ const styles = {
         background: 'none',
         border: 'none',
         color: 'var(--color-primary)',
-        fontSize: 12,
+        fontSize: 14,
         fontWeight: 600,
         cursor: 'pointer',
-        padding: '4px 10px',
+        minHeight: 44,
+        padding: '0 8px',
         borderRadius: 'var(--radius-sm)',
         transition: 'background var(--transition-fast)',
         display: 'flex',
@@ -487,7 +450,7 @@ const styles = {
     listContainer: {
         flex: 1,
         overflowY: 'auto',
-        maxHeight: 380,
+        maxHeight: 440,
     },
 
     /* ── Notification Row ── */
@@ -495,8 +458,8 @@ const styles = {
         display: 'flex',
         alignItems: 'flex-start',
         gap: 12,
-        padding: '12px 16px',
-        borderBottom: '1px solid var(--color-border)',
+        padding: '14px 18px',
+        borderBottom: '1px solid var(--color-border-soft)',
         transition: 'background var(--transition-fast)',
     },
     iconBox: {
@@ -531,16 +494,18 @@ const styles = {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '12px 16px',
+        padding: '4px 18px',
+        minHeight: 52,
     },
     viewAllBtn: {
         background: 'none',
         border: 'none',
         color: 'var(--color-primary)',
-        fontSize: 13,
+        fontSize: 14,
         fontWeight: 600,
         cursor: 'pointer',
-        padding: '4px 8px',
+        minHeight: 44,
+        padding: '0 8px',
         borderRadius: 'var(--radius-sm)',
         transition: 'color var(--transition-fast)',
     },

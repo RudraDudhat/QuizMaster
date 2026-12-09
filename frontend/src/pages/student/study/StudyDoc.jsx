@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { ChevronRight, ChevronDown, Send, Dumbbell, MessageCircle, Trash2, Upload, Loader2, AlertTriangle, FileText, Eraser, Sparkles, ShieldAlert, Square } from 'lucide-react';
+import { CARD } from '../../../components/layout/PageHeader';
 import Button from '../../../components/common/Button';
 import Modal from '../../../components/common/Modal';
 import EmptyState from '../../../components/common/EmptyState';
@@ -82,7 +83,7 @@ function StreamingAnswer({ text }) {
     if (r.decline) {
         return (
             <AiMessage>
-                <div className="flex items-start gap-2 rounded-xl bg-[var(--color-bg-subtle)] px-4 py-3 text-[var(--color-text-secondary)]">
+                <div className="flex items-start gap-2 text-[var(--color-text-secondary)]">
                     <ShieldAlert size={16} className="mt-1 shrink-0" aria-hidden="true" />
                     <RichText text={r.answer} />
                 </div>
@@ -92,7 +93,7 @@ function StreamingAnswer({ text }) {
     return (
         <AiMessage>
             {r.notInNotes && (
-                <div className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--color-warning-soft)] px-2 py-0.5 text-xs font-semibold">
+                <div className="inline-flex w-fit items-center gap-1.5 rounded-lg bg-[var(--color-warning-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--color-amber-text)]">
                     <AlertTriangle size={12} aria-hidden="true" /> Not covered in your notes
                 </div>
             )}
@@ -100,7 +101,7 @@ function StreamingAnswer({ text }) {
             <PagesChip pages={r.pages} />
             {r.beyond && <BeyondNotes text={r.beyond}>{!r.diagram && caret}</BeyondNotes>}
             {r.diagram && (
-                <div className="flex items-center gap-2 rounded-xl border-2 border-dashed border-[var(--color-border)] px-4 py-6 text-sm text-[var(--color-text-secondary)]">
+                <div className="flex items-center gap-2 rounded-[10px] border border-dashed border-[var(--color-border-muted)] px-4 py-6 text-sm text-[var(--color-text-secondary)]">
                     <Loader2 size={14} className="animate-spin" aria-hidden="true" /> Drawing a diagram…
                 </div>
             )}
@@ -120,26 +121,18 @@ function stickToBottom() {
     if (el.scrollHeight - (window.scrollY + window.innerHeight) < 600) window.scrollTo({ top: el.scrollHeight });
 }
 
-function AiMessage({ children }) {
+function AiMessage({ children, label = 'AI answer' }) {
     return (
-        <div className="flex items-start gap-3">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-[var(--color-border)] bg-[var(--color-primary-light)] text-[var(--color-primary)]" aria-hidden="true">
-                <Sparkles size={15} />
-            </span>
-            <div className="min-w-0 flex-1 pt-1 flex flex-col gap-3 text-[15px] leading-[1.7] text-[var(--color-text-primary)] break-words">
-                <span className="sr-only">AI:</span>
-                {children}
-            </div>
-        </div>
+        <article aria-label={label} className="flex flex-col gap-4 break-words rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-5 sm:p-6 text-[15px] leading-[1.6]">
+            {children}
+        </article>
     );
 }
 
 function StudentMessage({ children }) {
     return (
-        <div className="flex justify-end">
-            <div className="max-w-[85%] rounded-2xl rounded-br-md bg-[var(--color-primary)] px-4 py-2.5 text-[15px] text-[var(--color-text-inverse)] whitespace-pre-line break-words">
-                <span className="sr-only">You:</span>{children}
-            </div>
+        <div className="max-w-[620px] self-end whitespace-pre-line break-words bg-[var(--color-ink)] px-4 py-3 text-white" style={{ borderRadius: '12px 12px 2px 12px' }}>
+            <span className="sr-only">You: </span>{children}
         </div>
     );
 }
@@ -303,95 +296,92 @@ export default function StudyDoc() {
         topics[1] && `Key points of ${topics[1].title}`,
         'What should I learn first?',
     ].filter(Boolean);
-    const chip = 'qm-icon-btn inline-flex items-center gap-1.5 rounded-full border-2 border-[var(--color-border)] bg-[var(--color-bg-card)] px-3 py-1 text-xs font-bold text-[var(--color-text-primary)] disabled:opacity-50 disabled:cursor-not-allowed';
+    const chip = 'inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-[var(--color-border-muted)] bg-[var(--color-bg-card)] px-3.5 text-sm font-semibold hover:bg-[var(--color-bg-muted)] disabled:opacity-50 disabled:cursor-not-allowed';
+    const chipTeal = 'inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-[var(--color-primary)] bg-[var(--color-bg-card)] px-3.5 text-sm font-semibold text-[var(--color-primary)] hover:bg-[var(--color-primary-light)] disabled:opacity-50 disabled:cursor-not-allowed';
+    const until = doc.fileExpiresAt ? new Date(doc.fileExpiresAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : null;
+    const chatLimit = statusRes?.data?.studyChatDailyLimit;
 
     return (
-        <div className="max-w-3xl mx-auto">
-            {/* ── Header ── */}
-            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-[var(--color-text-secondary)] min-w-0">
-                <Link to="/student/practice" className="qm-link font-semibold text-[var(--color-primary)] shrink-0">Practice</Link>
-                <ChevronRight size={14} aria-hidden="true" className="shrink-0" />
-                <Link to="/student/practice/study" className="qm-link font-semibold text-[var(--color-primary)] shrink-0">Study from notes</Link>
-            </nav>
-            <div className="mt-3 flex items-start justify-between gap-3 pb-4 border-b-2 border-[var(--color-border)]">
-                <div className="min-w-0">
-                    <h1 className="text-xl sm:text-2xl font-extrabold text-[var(--color-text-primary)] break-words">{doc.title}</h1>
-                    <p className="m-0 mt-0.5 text-sm text-[var(--color-text-secondary)] truncate">
-                        {doc.fileName} <span aria-hidden="true">·</span> <span className={doc.canAsk ? '' : 'font-semibold text-[var(--color-danger)]'}>{chatWindowLabel(doc)}</span>
-                    </p>
+        <div className="flex flex-col gap-5">
+            <header className="flex flex-col justify-center gap-1">
+                <Link to="/student/practice/study" className="inline-flex min-h-[28px] items-center self-start font-medium no-underline">Back to your files</Link>
+                <h1 className="break-words">{doc.title}</h1>
+                <p className="text-[var(--color-text-secondary)]">Study from notes · answers start from your file</p>
+            </header>
+
+            <div className="flex w-full max-w-[880px] flex-col gap-5">
+                <div className={`${CARD} flex flex-wrap items-center justify-between gap-3 px-4 py-3`}>
+                    <div className="flex min-w-0 flex-col">
+                        <span className="truncate font-semibold">{doc.fileName}</span>
+                        <span className={doc.canAsk ? 'text-[var(--color-text-secondary)]' : 'text-[var(--color-amber-text)]'}>
+                            {doc.canAsk ? `${topics.length} topics${until ? ` · available until ${until}` : ''}` : 'The 2-day window has ended'}
+                            {chatLeft != null && (chatLimit != null ? ` · ${Math.max(0, chatLimit - chatLeft)} of ${chatLimit} questions used today` : ` · ${chatLeft} questions left today`)}
+                        </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button variant="outlinePrimary" onClick={() => practice.mutate(null)}
+                            loading={practice.isPending && practisingTopic === ''} disabled={!doc.canAsk || busy}>Practise all</Button>
+                        {messages.length > 0 && <Button variant="outline" onClick={() => setConfirm('clear')}>Clear chat</Button>}
+                        <button type="button" className="qm-icon-btn rounded-lg p-2.5 text-[var(--color-text-secondary)]"
+                            aria-label="Delete this file" title="Delete this file" onClick={() => setConfirm('delete')}><Trash2 size={16} /></button>
+                    </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                    <Button size="sm" variant="outline" icon={<Dumbbell size={15} />} onClick={() => practice.mutate(null)}
-                        loading={practice.isPending && practisingTopic === ''} disabled={!doc.canAsk || busy}>
-                        <span className="hidden sm:inline">Practise all</span><span className="sm:hidden">Practise</span>
-                    </Button>
-                    {messages.length > 0 && (
-                        <button type="button" className="qm-icon-btn rounded-full p-2 border-2 border-[var(--color-border)] bg-[var(--color-bg-card)]"
-                            aria-label="Clear chat" title="Clear chat" onClick={() => setConfirm('clear')}>
-                            <Eraser size={15} />
-                        </button>
-                    )}
-                    <button type="button" className="qm-icon-btn rounded-full p-2 border-2 border-[var(--color-border)] bg-[var(--color-bg-card)]"
-                        aria-label="Delete document" title="Delete document" onClick={() => setConfirm('delete')}>
-                        <Trash2 size={15} />
-                    </button>
-                </div>
-            </div>
 
             {/* ── Thread ── */}
-            <div className="py-6 space-y-6" aria-live="polite">
-                {/* The overview is the AI's opening message */}
-                <AiMessage>
-                    <p className="m-0">I've read <span className="font-semibold">{doc.fileName}</span>. Here's what it covers.</p>
-                    <p className="m-0">{doc.summary}</p>
+            <div className="flex flex-col gap-5" aria-live="polite">
+                <AiMessage label="AI overview">
+                    <div className="flex items-center justify-between gap-3">
+                        <h2 className="text-lg">Overview of your notes</h2>
+                        <CopyButton text={[doc.summary, ...topics.map((t) => `- ${t.title}`)].join('\n')} />
+                    </div>
+                    <p>{doc.summary}</p>
                     {topics.length > 0 && (
-                        <>
-                            <p className="m-0 font-semibold">The most important topics, in order:</p>
-                            <ol className="m-0 pl-5 space-y-3 list-decimal marker:font-bold marker:text-[var(--color-text-secondary)]">
-                                {topics.map((t, i) => (
-                                    <li key={i} className="pl-1">
-                                        <span className="font-semibold">{t.title}</span>
-                                        {t.why && <span className="text-[var(--color-text-secondary)]"> {t.why}</span>}
-                                        <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                                            <button type="button" className={chip} disabled={!canAsk || busy} onClick={() => send(`Explain ${t.title}`)}>
-                                                <MessageCircle size={12} aria-hidden="true" /> Explain
-                                            </button>
-                                            <button type="button" className={chip} disabled={!doc.canAsk || busy} onClick={() => practice.mutate(t.title)}>
-                                                {practice.isPending && practisingTopic === t.title
-                                                    ? <Loader2 size={12} className="animate-spin" aria-hidden="true" />
-                                                    : <Dumbbell size={12} aria-hidden="true" />} Practise
-                                            </button>
+                        <div className="flex flex-col">
+                            <h3 className="pb-2 text-[15px]">Important topics</h3>
+                            {topics.map((t, i) => (
+                                <div key={i} className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border-soft)] py-2">
+                                    <span className="flex min-w-0 flex-[1_1_240px] flex-col">
+                                        <span className="flex flex-wrap items-baseline gap-x-2.5">
+                                            <span className="font-semibold">{t.title}</span>
                                             <Pages pages={t.pages} />
-                                        </div>
-                                    </li>
-                                ))}
-                            </ol>
-                        </>
+                                        </span>
+                                        {t.why && <span className="text-sm text-[var(--color-text-secondary)]">{t.why}</span>}
+                                    </span>
+                                    <span className="flex gap-2">
+                                        <button type="button" className={chip} disabled={!canAsk || busy} onClick={() => send(`Explain ${t.title}`)}>Explain</button>
+                                        <button type="button" className={chipTeal} disabled={!doc.canAsk || busy} onClick={() => practice.mutate(t.title)}>
+                                            {practice.isPending && practisingTopic === t.title && <Loader2 size={14} className="animate-spin" aria-hidden="true" />} Practise
+                                        </button>
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
                     )}
                     {doc.keyTerms?.length > 0 && (
-                        <details className="group rounded-xl border-2 border-[var(--color-border)] bg-[var(--color-bg-card)]">
-                            <summary className="cursor-pointer list-none px-4 py-2.5 font-semibold flex items-center justify-between gap-2">
-                                Key terms ({doc.keyTerms.length})
-                                <ChevronDown size={16} className="transition-transform group-open:rotate-180" aria-hidden="true" />
-                            </summary>
-                            <dl className="m-0 px-4 pb-3 space-y-2">
+                        <div className="flex flex-col gap-2.5">
+                            <h3 className="text-[15px]">Key terms</h3>
+                            <div className="flex flex-wrap gap-2 text-sm">
                                 {doc.keyTerms.map((k, i) => (
-                                    <div key={i}>
-                                        <dt className="font-semibold">{k.term}</dt>
-                                        <dd className="m-0 text-[var(--color-text-secondary)]">{k.meaning}</dd>
-                                    </div>
+                                    <span key={i} title={k.meaning} className="rounded-lg bg-[var(--color-bg-subtle)] px-3 py-1.5 font-medium text-[var(--color-slate)]">{k.term}</span>
                                 ))}
-                            </dl>
-                        </details>
+                            </div>
+                            <details className="text-sm">
+                                <summary className="cursor-pointer font-semibold text-[var(--color-primary)]">Show what each term means</summary>
+                                <dl className="mt-2 flex flex-col gap-2">
+                                    {doc.keyTerms.map((k, i) => (
+                                        <div key={i}><dt className="font-semibold">{k.term}</dt><dd className="m-0 text-[var(--color-text-secondary)]">{k.meaning}</dd></div>
+                                    ))}
+                                </dl>
+                            </details>
+                        </div>
                     )}
-                    <p className="m-0">Ask me anything about it, or pick a topic above.</p>
                 </AiMessage>
 
                 {messages.map((m, i) => m.role === 'STUDENT' ? (
                     <StudentMessage key={m.id}>{m.content}</StudentMessage>
                 ) : m.kind === 'DECLINE' ? (
                     <AiMessage key={m.id}>
-                        <div className="flex items-start gap-2 rounded-xl bg-[var(--color-bg-subtle)] px-4 py-3 text-[var(--color-text-secondary)]">
+                        <div className="flex items-start gap-2 text-[var(--color-text-secondary)]">
                             <ShieldAlert size={16} className="mt-1 shrink-0" aria-hidden="true" />
                             <RichText text={m.content} />
                         </div>
@@ -399,7 +389,7 @@ export default function StudyDoc() {
                 ) : (
                     <AiMessage key={m.id}>
                         {m.inDocument === false && (
-                            <div className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--color-warning-soft)] px-2 py-0.5 text-xs font-semibold">
+                            <div className="inline-flex w-fit items-center gap-1.5 rounded-lg bg-[var(--color-warning-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--color-amber-text)]">
                                 <AlertTriangle size={12} aria-hidden="true" /> Not covered in your notes
                             </div>
                         )}
@@ -409,11 +399,13 @@ export default function StudyDoc() {
                         {m.beyondNotes && <BeyondNotes text={m.beyondNotes} />}
                         {m.diagram && <DiagramFigure code={m.diagram} label={`Diagram: ${m.content.replace(/\*\*/g, '').slice(0, 80)}`} onRendered={stickToBottom} />}
                         {m.image?.url && <ImageFigure image={m.image} onLoad={stickToBottom} />}
-                        <div className="flex flex-wrap items-center gap-2">
-                            {i === messages.length - 1 && canAsk && !busy && FOLLOW_UPS.map((f) => (
-                                <button key={f.label} type="button" className={chip} onClick={() => send(f.prompt)}>{f.label}</button>
-                            ))}
-                            {!m.stopped && <span className="ml-auto"><CopyButton text={[m.content, m.beyondNotes].filter(Boolean).join('\n\n')} /></span>}
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border-soft)] pt-3.5">
+                            <div className="flex flex-wrap gap-2">
+                                {i === messages.length - 1 && canAsk && !busy && FOLLOW_UPS.map((f) => (
+                                    <button key={f.label} type="button" className={chip} onClick={() => send(f.prompt)}>{f.label}</button>
+                                ))}
+                            </div>
+                            {!m.stopped && <CopyButton text={[m.content, m.beyondNotes].filter(Boolean).join('\n\n')} />}
                         </div>
                     </AiMessage>
                 ))}
@@ -427,53 +419,53 @@ export default function StudyDoc() {
             </div>
 
             {/* ── Composer, docked to the bottom ── */}
-            <div className="sticky bottom-16 md:bottom-0 z-10 -mx-2 px-2 pb-3 pt-6 bg-gradient-to-t from-[var(--color-bg-page)] via-[var(--color-bg-page)] to-transparent">
+            <div className="sticky bottom-16 md:bottom-0 z-10 pb-3 pt-4 bg-gradient-to-t from-[var(--color-bg-page)] via-[var(--color-bg-page)] to-transparent">
                 {messages.length === 0 && !stream && canAsk && (
                     <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
                         {suggestions.map((s) => (
-                            <button key={s} type="button" className={`${chip} shrink-0 whitespace-nowrap py-1.5`} disabled={busy} onClick={() => send(s)}>{s}</button>
+                            <button key={s} type="button" className={`${chip} shrink-0 whitespace-nowrap`} disabled={busy} onClick={() => send(s)}>{s}</button>
                         ))}
                     </div>
                 )}
                 {!doc.canAsk ? (
-                    <div className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-[var(--color-border)] bg-[var(--color-warning-soft)] px-4 py-3 shadow-[3px_3px_0_var(--color-border)]" role="status">
+                    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--color-amber-line)] bg-[var(--color-warning-soft)] px-4 py-3 text-[var(--color-amber-text)]" role="status">
                         <AlertTriangle size={18} className="shrink-0" aria-hidden="true" />
                         <p className="m-0 flex-1 min-w-[12rem] text-sm">
-                            <span className="font-semibold">The file has expired.</span> Files are kept for 2 days. Upload it again to keep asking and practising; your chat stays.
+                            <span className="font-semibold">The 2-day window has ended.</span> Upload it again to keep asking and practising; your chat stays.
                         </p>
-                        <Button size="sm" variant="outline" icon={<Upload size={14} />} loading={reupload.isPending}
+                        <Button variant="outline" loading={reupload.isPending}
                             onClick={() => fileRef.current?.click()}>Upload again</Button>
                         <input ref={fileRef} type="file" accept={ACCEPT} className="hidden"
                             onChange={(e) => { const f = e.target.files?.[0]; if (f) reupload.mutate(f); e.target.value = ''; }} />
                     </div>
                 ) : (
                 <form onSubmit={(e) => { e.preventDefault(); send(); }}
-                    className="flex items-end gap-2 rounded-2xl border-2 border-[var(--color-border)] bg-[var(--color-bg-card)] p-2 shadow-[3px_3px_0_var(--color-border)] focus-within:border-[var(--color-primary)]">
+                    className="flex items-end gap-2 rounded-xl border border-[var(--color-border-muted)] bg-[var(--color-bg-card)] p-2 focus-within:border-[var(--color-primary)]">
                     <label htmlFor="study-q" className="sr-only">Your question</label>
                     <textarea id="study-q" ref={inputRef} rows={1} maxLength={2000} value={question}
                         disabled={!canAsk}
                         onChange={(e) => setQuestion(e.target.value)}
                         onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
                         placeholder={!doc.canAsk ? 'Upload the file again to ask questions' : chatLeft === 0 ? 'No questions left today' : 'Ask about your notes…'}
-                        className="qm-bare-field flex-1 max-h-40 resize-none border-0 bg-transparent px-2 py-2 text-sm disabled:cursor-not-allowed"
+                        className="qm-bare-field flex-1 max-h-40 resize-none border-0 bg-transparent px-2 py-2.5 text-[15px] disabled:cursor-not-allowed"
                         style={{ fieldSizing: 'content' }} />
                     {stream ? (
                         <button type="button" onClick={stop} aria-label="Stop answer" title="Stop"
-                            className="qm-icon-btn grid place-items-center h-10 w-10 shrink-0 rounded-xl border-2 border-[var(--color-border)] bg-[var(--color-bg-card)] text-[var(--color-text-primary)]">
-                            <Square size={14} fill="currentColor" aria-hidden="true" />
+                            className="inline-flex h-11 shrink-0 items-center gap-2 rounded-[10px] border border-[var(--color-border-muted)] bg-[var(--color-bg-card)] px-4 font-semibold">
+                            <Square size={12} fill="currentColor" aria-hidden="true" /> Stop
                         </button>
                     ) : (
                         <button type="submit" disabled={!canAsk || busy || !question.trim()} aria-label="Send question"
-                            className="qm-icon-btn grid place-items-center h-10 w-10 shrink-0 rounded-xl bg-[var(--color-primary)] text-[var(--color-text-inverse)] disabled:opacity-40 disabled:cursor-not-allowed">
-                            <Send size={18} aria-hidden="true" />
+                            className="inline-flex h-11 shrink-0 items-center rounded-[10px] bg-[var(--color-primary)] px-5 font-semibold text-white hover:bg-[var(--color-primary-hover)] disabled:opacity-40 disabled:cursor-not-allowed">
+                            Ask
                         </button>
                     )}
                 </form>
                 )}
-                <p className="m-0 mt-1.5 text-center text-xs text-[var(--color-text-secondary)]">
+                <p className="m-0 mt-1.5 text-[13px] text-[var(--color-text-secondary)]">
                     {doc.canAsk && 'Answers start from your notes; anything extra is marked Beyond your notes. '}{AI_ACCURACY_NOTE}
-                    {chatLeft != null && doc.canAsk && <> {chatLeft} question{chatLeft === 1 ? '' : 's'} left today.</>}
                 </p>
+            </div>
             </div>
 
             <Modal isOpen={confirm === 'delete'} onClose={() => setConfirm(null)} title="Delete this document?" size="sm"

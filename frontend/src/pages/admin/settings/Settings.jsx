@@ -12,6 +12,7 @@ import { formatDate, truncateText } from '../../../utils/formatters';
 
 import Tabs from '../../../components/ui/Tabs';
 import AiSettingsPanel from '../../../components/ai/AiSettingsPanel';
+import PageHeader from '../../../components/layout/PageHeader';
 import Card from '../../../components/ui/Card';
 import Button from '../../../components/common/Button';
 import Input from '../../../components/common/Input';
@@ -208,37 +209,25 @@ export default function Settings() {
     const tabs = [
         {
             key: 'categories',
-            label: '📁 Categories',
+            label: 'Categories',
             count: categories.length,
         },
         {
             key: 'tags',
-            label: '🏷️ Tags',
+            label: 'Tags',
             count: allTags.length,
         },
         {
             key: 'ai',
-            label: '✦ AI',
+            label: 'AI',
         },
     ];
 
     return (
-        <div className="space-y-6">
-            <div className="flex items-start justify-between gap-3 flex-wrap">
-                <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[var(--color-primary-light)] flex items-center justify-center">
-                        <SettingsIcon size={20} className="text-primary" />
-                    </div>
-                    <div>
-                        <h1 className="text-2xl font-bold text-gray-900">Settings</h1>
-                        <p className="text-sm text-gray-500">
-                            Manage categories, tags and AI settings
-                        </p>
-                    </div>
-                </div>
-            </div>
+        <div className="flex flex-col gap-6">
+            <PageHeader title="Settings" subtitle="Categories, tags and AI tools." />
 
-            <Card padding="md">
+            <div>
                 <Tabs
                     tabs={tabs}
                     activeTab={activeTab}
@@ -248,7 +237,7 @@ export default function Settings() {
 
                 {activeTab === 'categories' && (
                     <div className="mt-6 grid gap-6 lg:grid-cols-[0.38fr_0.62fr]">
-                        <Card padding="md" className="bg-gray-50/60 border-dashed">
+                        <Card padding="md">
                             <h2 className="text-sm font-semibold text-gray-900 mb-1 flex items-center gap-2">
                                 <Folder size={16} className="text-primary" />
                                 Add New Category
@@ -432,7 +421,7 @@ export default function Settings() {
 
                 {activeTab === 'tags' && (
                     <div className="mt-6 grid gap-6 lg:grid-cols-[0.38fr_0.62fr]">
-                        <Card padding="md" className="bg-gray-50/60 border-dashed">
+                        <Card padding="md">
                             <h2 className="text-sm font-semibold text-gray-900 mb-1 flex items-center gap-2">
                                 <TagIcon size={16} className="text-primary" />
                                 Add New Tag
@@ -638,8 +627,8 @@ export default function Settings() {
                     </div>
                 )}
 
-                {activeTab === 'ai' && <AiSettingsPanel />}
-            </Card>
+                {activeTab === 'ai' && <div className="mt-6"><AiSettingsPanel /></div>}
+            </div>
 
             <Modal
                 isOpen={catEditModal.open}
@@ -678,7 +667,7 @@ export default function Settings() {
                     </>
                 }
             >
-                <div className="space-y-4 p-4 rounded-xl bg-[var(--color-block-cream)] border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)]">
+                <div className="space-y-4 p-4 rounded-xl bg-[var(--color-block-cream)] border-2 border-[var(--color-border)] shadow-brutal-xs">
                     <Input
                         label="Category Name"
                         name="editCategoryName"
@@ -767,7 +756,7 @@ export default function Settings() {
             >
                 {catDeleteModal.quizCount > 0 ? (
                     <div className="flex flex-col items-center text-center gap-3">
-                        <div className="w-16 h-16 rounded-2xl bg-[var(--color-block-amber)] border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)] flex items-center justify-center">
+                        <div className="w-16 h-16 rounded-2xl bg-[var(--color-block-amber)] border-2 border-[var(--color-border)] shadow-brutal-xs flex items-center justify-center">
                             <AlertCircle size={40} className="text-[var(--color-warning)]" />
                         </div>
                         <h3 className="text-base font-semibold text-[var(--color-text-primary)]">
@@ -781,7 +770,7 @@ export default function Settings() {
                     </div>
                 ) : (
                     <div className="flex flex-col items-center text-center gap-3">
-                        <div className="w-16 h-16 rounded-2xl bg-[var(--color-block-red)] border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)] flex items-center justify-center">
+                        <div className="w-16 h-16 rounded-2xl bg-[var(--color-block-red)] border-2 border-[var(--color-border)] shadow-brutal-xs flex items-center justify-center">
                             <Trash2 size={40} className="text-[var(--color-danger)]" />
                         </div>
                         <p className="text-sm text-[var(--color-text-secondary)]">
@@ -862,7 +851,7 @@ export default function Settings() {
                 {tagDeleteModal.quizCount > 0 ||
                 tagDeleteModal.questionCount > 0 ? (
                     <div className="flex flex-col items-center text-center gap-3">
-                        <div className="w-16 h-16 rounded-2xl bg-[var(--color-block-amber)] border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)] flex items-center justify-center">
+                        <div className="w-16 h-16 rounded-2xl bg-[var(--color-block-amber)] border-2 border-[var(--color-border)] shadow-brutal-xs flex items-center justify-center">
                             <AlertCircle size={40} className="text-[var(--color-warning)]" />
                         </div>
                         <h3 className="text-base font-semibold text-[var(--color-text-primary)]">
@@ -877,7 +866,7 @@ export default function Settings() {
                     </div>
                 ) : (
                     <div className="flex flex-col items-center text-center gap-3">
-                        <div className="w-16 h-16 rounded-2xl bg-[var(--color-block-red)] border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)] flex items-center justify-center">
+                        <div className="w-16 h-16 rounded-2xl bg-[var(--color-block-red)] border-2 border-[var(--color-border)] shadow-brutal-xs flex items-center justify-center">
                             <Trash2 size={40} className="text-[var(--color-danger)]" />
                         </div>
                         <p className="text-sm text-[var(--color-text-secondary)]">

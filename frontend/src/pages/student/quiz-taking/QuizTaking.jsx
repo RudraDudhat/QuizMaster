@@ -1,11 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import {
-    Grid3X3, Send, ChevronLeft, ChevronRight,
-    Lightbulb, X, AlertTriangle, CheckCircle,
-    Save,
-} from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { saveAnswer, submitAttempt, logAuditEvent, openQuestion } from '../../../api/attempt.api';
 import { truncateText } from '../../../utils/formatters';
 import { TAB_SWITCH_LIMIT, tabSwitchWarning } from '../../../utils/autoSubmit';
@@ -42,7 +38,7 @@ function getDifficultyColor(d) {
 const css = {
     topBar: {
         position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100,
-        height: 56, background: 'var(--color-bg-card)', borderBottom: '2px solid var(--color-border)',
+        height: 56, background: 'var(--color-bg-card)', borderBottom: '1px solid var(--color-border)',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '0 20px', gap: 12,
     },
@@ -444,341 +440,171 @@ export default function QuizTaking() {
     // RENDER
     // ─────────────────────────────────────────────────────
 
+    const TYPE_WORD = {
+        MCQ_SINGLE: 'Single choice', MCQ_MULTI: 'Multiple choice', TRUE_FALSE: 'True or false', SHORT_ANSWER: 'Short answer',
+        ESSAY: 'Essay', FILL_IN_THE_BLANK: 'Fill in the blank', ORDERING: 'Ordering', MATCH_THE_FOLLOWING: 'Matching',
+        CODE_SNIPPET: 'Code', IMAGE_BASED: 'Image',
+    };
+    const marks = currentQuestion?.marks ?? 0;
+    const savedAt = lastSaved ? new Date(lastSaved).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null;
+    const isLast = currentIndex === questions.length - 1;
+    const numbersOf = (test) => questions.map((q, i) => (test(answers[q.quizQuestionUuid]) ? i + 1 : null)).filter(Boolean);
+    const listed = (nums) => {
+        if (nums.length === 0) return '';
+        const shown = nums.slice(0, 8);
+        const tail = nums.length > 8 ? ` and ${nums.length - 8} more` : '';
+        if (tail) return `Questions ${shown.join(', ')}${tail}`;
+        return shown.length === 1 ? `Question ${shown[0]}` : `Questions ${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}`;
+    };
+    const unansweredNums = numbersOf((a) => !isAnswered(a));
+    const flaggedNums = numbersOf((a) => a?.isFlagged);
+    const switchesLeft = Math.max(0, TAB_SWITCH_LIMIT - tabSwitchCount);
+    const closeWarning = () => setWarningModal({ open: false, message: '' });
+
     return (
-        <>
-            <style>{`
-                @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
-                @keyframes shake {
-                    0%,100%{transform:translateX(0)}
-                    20%{transform:translateX(-3px)} 40%{transform:translateX(3px)}
-                    60%{transform:translateX(-2px)} 80%{transform:translateX(2px)}
-                }
-
-                /* Mobile-friendly tweaks for the in-quiz UI */
-                @media (max-width: 640px) {
-                    /* Tighter top-bar padding so timer + Submit always fit */
-                    .qt-topbar { padding: 0 10px !important; gap: 8px !important; }
-                    .qt-topbar .qt-savestate-text { display: none; }
-                    .qt-question-area { padding: 16px !important; }
-                    /* Navigator becomes a full-screen overlay */
-                    .qt-navigator {
-                        position: fixed !important;
-                        top: 56px; right: 0; bottom: 0; left: 0;
-                        width: 100% !important;
-                        z-index: 60;
-                        border-left: none !important;
-                    }
-                }
-            `}</style>
-
-            <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', background: 'var(--color-bg-page)', overflow: 'hidden' }}>
-
-                {/* ══ TOP BAR ══ */}
-                <div className="qt-topbar" style={css.topBar}>
-                    {/* Left */}
-                    <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                        <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 220 }}>
-                            {truncateText(attemptData?.quizTitle ?? 'Quiz', 30)}
-                        </span>
-                        <span style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
-                            Question {currentIndex + 1} of {questions.length}
-                        </span>
-                    </div>
-
-                    {/* Center – timer (owns its own ticking state) */}
-                    <CountdownTimer deadlineAt={attemptData?.deadlineAt} onExpire={handleAutoSubmit} />
-
-                    {/* Right */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        {autoSaving ? (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--color-text-secondary)' }}>
-                                <Spinner size="sm" /> <span className="qt-savestate-text">Saving...</span>
-                            </div>
-                        ) : lastSaved ? (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--color-success)' }}>
-                                <CheckCircle size={13} /> <span className="qt-savestate-text">Saved</span>
-                            </div>
-                        ) : null}
-
-                        <button className="qm-icon-btn"
-                            onClick={() => setShowNavigator(p => !p)}
-                            title="Question Navigator"
-                            style={{ width: 36, height: 36, border: showNavigator ? '2px solid var(--color-primary)' : '1px solid var(--color-border-soft)', borderRadius: 8, background: showNavigator ? 'var(--color-primary-light)' : 'var(--color-bg-card)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: showNavigator ? 'var(--color-primary)' : 'var(--color-text-subtle)' }}
-                        >
-                            <Grid3X3 size={16} />
-                        </button>
-
-                        <Button variant="danger" size="sm" icon={<Send size={13} />} onClick={() => setSubmitModal(true)}>
-                            Submit
-                        </Button>
-                    </div>
+        <div className="flex min-h-screen flex-col bg-[var(--color-bg-page)]">
+            {/* ══ Top bar ══ */}
+            <header className="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-[var(--color-border)] bg-[var(--color-bg-card)] px-4 py-3.5 md:px-9">
+                <div className="flex min-w-0 flex-col gap-0.5">
+                    <h1 className="truncate text-lg">{attemptData?.quizTitle ?? 'Quiz'}</h1>
+                    <p className="text-[13px] text-[var(--color-text-secondary)]" aria-live="polite">
+                        Question {currentIndex + 1} of {questions.length}
+                        {autoSaving ? ' · Saving…' : savedAt ? ` · All answers saved at ${savedAt}` : ''}
+                    </p>
                 </div>
+                <div className="flex flex-wrap items-center gap-3">
+                    <CountdownTimer deadlineAt={attemptData?.deadlineAt} onExpire={handleAutoSubmit} />
+                    <Button onClick={() => setSubmitModal(true)}>Submit quiz</Button>
+                </div>
+            </header>
 
-                {/* ══ MAIN AREA ══ */}
-                <div style={{ flex: 1, display: 'flex', marginTop: 56, overflow: 'hidden' }}>
+            <div className="mx-auto flex w-full max-w-[1280px] flex-1 flex-wrap items-start gap-6 px-4 pb-10 pt-7 md:px-9">
+                {/* ══ Question ══ */}
+                <main className="flex min-w-0 flex-[999_1_560px] flex-col gap-[22px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-5 md:p-7">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                            <span className="font-display text-lg font-semibold">Question {currentIndex + 1}</span>
+                            <span className="rounded-lg bg-[var(--color-bg-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--color-slate)]">
+                                {TYPE_WORD[currentQuestion?.questionType] ?? 'Question'} · {marks} mark{marks === 1 ? '' : 's'}
+                                {currentQuestion?.negativeMarks > 0 && ` · −${currentQuestion.negativeMarks} if wrong`}
+                            </span>
+                        </div>
+                        {currentLocked ? (
+                            <span className="rounded-lg bg-[var(--color-bg-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--color-slate)]">Time is up for this question</span>
+                        ) : currentDeadline ? (
+                            <QuestionCountdown key={qKey} deadline={currentDeadline} total={currentQuestion?.perQuestionSecs} onExpire={handleQuestionTimeUp} />
+                        ) : null}
+                    </div>
 
-                    {/* QUESTION AREA */}
-                    <div className="qt-question-area" style={{ flex: 1, overflowY: 'auto', padding: '24px', minWidth: 0 }}>
-                        <div style={{ maxWidth: 760, margin: '0 auto' }}>
+                    <p className="whitespace-pre-wrap text-xl font-medium leading-[1.4]">{currentQuestion?.questionText}</p>
+                    {currentQuestion?.questionType === 'CODE_SNIPPET' && (currentQuestion.codeContent || currentQuestion.mediaUrl) && (
+                        <pre className="m-0 overflow-auto whitespace-pre-wrap rounded-[10px] border border-[var(--color-code-border)] bg-[var(--color-code-bg)] p-5 font-mono text-sm leading-[1.7] text-[var(--color-code-text)]">
+                            {currentQuestion.codeContent || currentQuestion.mediaUrl}
+                        </pre>
+                    )}
+                    {currentQuestion?.mediaUrl && currentQuestion.questionType !== 'CODE_SNIPPET' && (
+                        <img src={currentQuestion.mediaUrl} alt="Picture for this question" decoding="async" className="max-w-full rounded-[10px] border border-[var(--color-border)]" />
+                    )}
 
-                            {/* Question header */}
-                            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 10 }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                                    <span style={{ padding: '4px 12px', background: 'var(--color-primary)', color: 'var(--color-text-inverse)', borderRadius: 20, fontSize: 12, fontWeight: 700 }}>
-                                        Q{currentIndex + 1}
-                                    </span>
-                                    <span style={{ padding: '4px 10px', background: 'var(--color-success-soft)', color: 'var(--color-success)', border: '1px solid var(--color-success)', borderRadius: 20, fontSize: 12, fontWeight: 600 }}>
-                                        +{currentQuestion?.marks ?? 0} marks
-                                    </span>
-                                    {currentQuestion?.negativeMarks > 0 && (
-                                        <span style={{ padding: '4px 10px', background: 'var(--color-danger-soft)', color: 'var(--color-danger)', border: '1px solid var(--color-danger)', borderRadius: 20, fontSize: 12, fontWeight: 600 }}>
-                                            -{currentQuestion.negativeMarks}
-                                        </span>
-                                    )}
-                                    {currentQuestion?.difficulty && (
-                                        <span style={{ padding: '4px 10px', background: 'var(--color-bg-hover)', border: '1px solid var(--color-border-soft)', borderRadius: 20, fontSize: 11, fontWeight: 600, color: getDifficultyColor(currentQuestion.difficulty) }}>
-                                            {currentQuestion.difficulty}
-                                        </span>
-                                    )}
-                                </div>
-
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                    {currentLocked ? (
-                                        <span style={{ padding: '4px 10px', borderRadius: 20, background: 'var(--color-bg-muted)', color: 'var(--color-text-secondary)', fontSize: 12, fontWeight: 700 }}>
-                                            Time's up
-                                        </span>
-                                    ) : currentDeadline ? (
-                                        <QuestionCountdown
-                                            key={qKey}
-                                            deadline={currentDeadline}
-                                            onExpire={handleQuestionTimeUp}
-                                        />
-                                    ) : null}
-                                    <button className="qm-icon-btn"
-                                        onClick={toggleFlag}
-                                        title={currentAns?.isFlagged ? 'Remove flag' : 'Flag for review'}
-                                        style={{ width: 36, height: 36, borderRadius: 8, border: currentAns?.isFlagged ? '2px solid var(--color-warning)' : '1px solid var(--color-border-soft)', background: currentAns?.isFlagged ? 'var(--color-warning-soft)' : 'var(--color-bg-card)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, transition: 'all 0.15s' }}
-                                    >
-                                        🚩
-                                    </button>
-                                    {currentQuestion?.hintText && !currentLocked && (
-                                        <button className="qm-icon-btn"
-                                            onClick={openHint}
-                                            style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 8, border: '1px solid var(--color-border-soft)', background: 'var(--color-bg-card)', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: 'var(--color-warning)', transition: 'all 0.15s' }}
-                                        >
-                                            <Lightbulb size={13} /> Hint
-                                        </button>
-                                    )}
-                                </div>
-                            </div>
-
-                            {/* Question text */}
-                            {currentQuestion?.questionType === 'CODE_SNIPPET' ? (
-                                <div style={{ marginBottom: 24 }}>
-                                    <div className="box-card" style={{ fontSize: 18, fontWeight: 500, color: 'var(--color-text-primary)', lineHeight: 1.7, marginBottom: 16, padding: '20px 24px', background: 'var(--color-bg-card)', borderRadius: 14, border: '1px solid var(--color-border-soft)', boxShadow: 'var(--shadow-soft)' }}>
-                                        {currentQuestion.questionText}
-                                    </div>
-                                    {(currentQuestion.codeContent || currentQuestion.mediaUrl) && (
-                                        <div className="box-inset" style={{ background: 'var(--color-code-bg)', borderRadius: 12, padding: '20px 24px', overflow: 'auto', border: '1px solid var(--color-code-border)' }}>
-                                            <pre style={{ color: 'var(--color-code-text)', fontFamily: '"Fira Code", monospace', fontSize: 14, lineHeight: 1.7, margin: 0, whiteSpace: 'pre-wrap' }}>
-                                                {currentQuestion.codeContent || currentQuestion.mediaUrl}
-                                            </pre>
-                                        </div>
-                                    )}
-                                </div>
-                            ) : (
-                                <div className="box-card" style={{ fontSize: 18, fontWeight: 500, color: 'var(--color-text-primary)', lineHeight: 1.7, marginBottom: 24, padding: '20px 24px', background: 'var(--color-bg-card)', borderRadius: 14, border: '1px solid var(--color-border-soft)', boxShadow: 'var(--shadow-soft)' }}>
-                                    {currentQuestion?.questionText}
-                                    {currentQuestion?.mediaUrl && currentQuestion.questionType !== 'CODE_SNIPPET' && (
-                                        <img src={currentQuestion.mediaUrl} alt="Question media" decoding="async" style={{ display: 'block', marginTop: 16, maxWidth: '100%', borderRadius: 10, border: '1px solid var(--color-border-soft)' }} />
-                                    )}
-                                </div>
-                            )}
-
-                            {/* Hint panel */}
-                            {showHint && currentQuestion?.hintText && (
-                                <div className="box-status" style={{ padding: '14px 18px', background: 'var(--color-warning-soft)', border: '1px solid var(--color-warning)', borderRadius: 12, marginBottom: 20, display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-                                    <Lightbulb size={18} style={{ color: 'var(--color-warning)', flexShrink: 0, marginTop: 1 }} />
-                                    <div style={{ flex: 1 }}>
-                                        <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-warning)' }}>Hint: </span>
-                                        <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>{currentQuestion.hintText}</span>
-                                        <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginTop: 4 }}>(Using hint is recorded)</div>
-                                    </div>
-                                    <button className="qm-icon-btn rounded-full" onClick={() => setShowHint(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-warning)', padding: 2 }}><X size={14} /></button>
-                                </div>
-                            )}
-
-                            {/* Answer section */}
-                            <div className="box-card" style={{ background: 'var(--color-bg-card)', borderRadius: 14, padding: '20px 24px', border: '1px solid var(--color-border-soft)', marginBottom: 24, boxShadow: 'var(--shadow-soft)' }}>
-                                {currentLocked && (
-                                    <p role="status" style={{ margin: '0 0 14px', fontSize: 13, fontWeight: 600, color: 'var(--color-text-secondary)' }}>
-                                        Time's up for this question. Your answer is saved and can't be changed.
-                                    </p>
-                                )}
-                                <div inert={currentLocked} aria-disabled={currentLocked || undefined} style={currentLocked ? { opacity: 0.65 } : undefined}>
-                                    <QuestionRenderer
-                                        question={currentQuestion}
-                                        ans={currentAns}
-                                        setAns={setCurrentAns}
-                                    />
-                                </div>
-                            </div>
-
-                            {/* Navigation row */}
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingBottom: 32, flexWrap: 'wrap' }}>
-                                {/* Previous */}
-                                <Button
-                                    variant="outline"
-                                    icon={<ChevronLeft size={16} />}
-                                    disabled={currentIndex === 0}
-                                    onClick={() => goTo(currentIndex - 1)}
-                                >
-                                    Previous
-                                </Button>
-
-                                {/* Mini dots */}
-                                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center', flex: 1 }}>
-                                    {questions.slice(0, 10).map((_, idx) => {
-                                        const state = getNavState(answers, questions, idx, currentIndex);
-                                        const dotColor = {
-                                            current: 'var(--color-primary)',
-                                            answered_flagged: 'var(--color-warning)',
-                                            answered: 'var(--color-success)',
-                                            flagged: 'var(--color-warning-soft)',
-                                            empty: 'var(--color-border-soft)',
-                                        }[state] ?? 'var(--color-border-soft)';
-                                        return (
-                                            <button className="qm-icon-btn" key={idx}
-                                                onClick={() => goTo(idx)}
-                                                title={`Question ${idx + 1}`}
-                                                style={{ width: 10, height: 10, borderRadius: '50%', border: 'none', background: dotColor, cursor: 'pointer', padding: 0, transition: 'all 0.15s', transform: idx === currentIndex ? 'scale(1.4)' : 'scale(1)' }}
-                                            />
-                                        );
-                                    })}
-                                    {questions.length > 10 && (
-                                        <span style={{ fontSize: 11, color: 'var(--color-text-secondary)', alignSelf: 'center' }}>
-                                            +{questions.length - 10}
-                                        </span>
-                                    )}
-                                </div>
-
-                                {/* Right side: Save & Next + Next/Submit */}
-                                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                                    {currentIndex < questions.length - 1 && (
-                                        <Button
-                                            variant="outline"
-                                            loading={saveNextLoading}
-                                            icon={!saveNextLoading ? <Save size={14} /> : null}
-                                            onClick={handleSaveAndNext}
-                                        >
-                                            Save &amp; Next
-                                        </Button>
-                                    )}
-                                    {currentIndex < questions.length - 1 ? (
-                                        <Button
-                                            variant="primary"
-                                            onClick={() => goTo(currentIndex + 1)}
-                                        >
-                                            Next <ChevronRight size={16} />
-                                        </Button>
-                                    ) : (
-                                        <Button
-                                            variant="danger"
-                                            icon={<Send size={14} />}
-                                            onClick={() => setSubmitModal(true)}
-                                        >
-                                            Submit Quiz
-                                        </Button>
-                                    )}
-                                </div>
-                            </div>
+                    <div>
+                        {currentLocked && (
+                            <p role="status" className="mb-3 font-medium text-[var(--color-text-secondary)]">
+                                Time is up for this question. Your answer is saved and cannot be changed.
+                            </p>
+                        )}
+                        <div inert={currentLocked} aria-disabled={currentLocked || undefined} style={currentLocked ? { opacity: 0.65 } : undefined}>
+                            <QuestionRenderer question={currentQuestion} ans={currentAns} setAns={setCurrentAns} />
                         </div>
                     </div>
 
-                    {/* ══ NAVIGATOR PANEL ══ */}
-                    {showNavigator && (
-                        <QuestionNavigator
-                            questions={questions}
-                            answers={answers}
-                            currentIndex={currentIndex}
-                            answeredCount={answeredCount}
-                            flaggedCount={flaggedCount}
-                            onSelect={handleNavSelect}
-                            onClose={closeNavigator}
-                        />
+                    {showHint && currentQuestion?.hintText && (
+                        <div className="rounded-[10px] border border-[var(--color-border)] bg-[var(--color-bg-page)] px-3.5 py-3" role="status">
+                            <strong className="font-semibold">Hint:</strong> {currentQuestion.hintText}
+                        </div>
                     )}
-                </div>
 
-                {/* ══ SUBMIT MODAL ══ */}
-                <Modal
-                    isOpen={submitModal}
-                    onClose={() => setSubmitModal(false)}
-                    title="Submit Quiz?"
-                    size="sm"
-                    footer={
-                        <>
-                            <Button variant="outline" onClick={() => {
-                                setSubmitModal(false);
-                                if (flaggedCount > 0 && firstFlagged !== -1) goTo(firstFlagged);
-                            }}>
-                                Review
-                            </Button>
-                            <Button variant="danger" loading={submitting} onClick={handleSubmit}>
-                                Submit Now
-                            </Button>
-                        </>
-                    }
-                >
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                        <div className="box-tile" style={{ border: '1px solid var(--color-border-soft)', borderRadius: 10, overflow: 'hidden' }}>
-                            {[
-                                { label: 'Total Questions', val: questions.length, color: 'var(--color-text-primary)' },
-                                { label: 'Answered',        val: answeredCount,     color: 'var(--color-success)' },
-                                { label: 'Unanswered',      val: unanswered,        color: unanswered > 0 ? 'var(--color-danger)' : 'var(--color-success)' },
-                                { label: 'Flagged',         val: flaggedCount,      color: flaggedCount > 0 ? 'var(--color-warning)' : 'var(--color-text-primary)' },
-                            ].map(({ label, val, color }, i) => (
-                                <div key={label} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 16px', borderBottom: i < 3 ? '1px solid var(--color-border-subtle)' : 'none', background: i % 2 ? 'var(--color-bg-muted)' : 'var(--color-bg-card)' }}>
-                                    <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>{label}</span>
-                                    <span style={{ fontSize: 14, fontWeight: 700, color }}>{val}</span>
-                                </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border-soft)] pt-[18px]">
+                        <div className="flex gap-2.5">
+                            {currentQuestion?.hintText && !currentLocked && (
+                                <Button variant="outline" onClick={() => (showHint ? setShowHint(false) : openHint())}>{showHint ? 'Hide hint' : 'Show hint'}</Button>
+                            )}
+                            <button type="button" aria-pressed={!!currentAns?.isFlagged} onClick={toggleFlag}
+                                className={`h-11 rounded-[10px] border px-4 font-semibold ${currentAns?.isFlagged
+                                    ? 'border-[#D9A441] bg-[var(--color-warning-soft)] text-[var(--color-amber-text)]'
+                                    : 'border-[var(--color-border-muted)] bg-[var(--color-bg-card)] hover:bg-[var(--color-bg-muted)]'}`}>
+                                {currentAns?.isFlagged ? 'Flagged' : 'Flag for review'}
+                            </button>
+                        </div>
+                        <div className="flex gap-2.5">
+                            <Button variant="outline" disabled={currentIndex === 0} onClick={() => goTo(currentIndex - 1)}>Previous</Button>
+                            {isLast
+                                ? <Button variant="dark" onClick={() => setSubmitModal(true)}>Finish</Button>
+                                : <Button variant="dark" loading={saveNextLoading} onClick={handleSaveAndNext}>Next question</Button>}
+                        </div>
+                    </div>
+                </main>
+
+                {/* ══ Question grid ══ */}
+                <QuestionNavigator questions={questions} answers={answers} currentIndex={currentIndex}
+                    answeredCount={answeredCount} flaggedCount={flaggedCount} lockedKeys={lockedKeys} onSelect={handleNavSelect} />
+            </div>
+
+            {/* ══ Before submitting ══ */}
+            <Modal isOpen={submitModal} onClose={() => setSubmitModal(false)} title="Submit your quiz?" size="md"
+                footer={
+                    <div className="grid w-full grid-cols-2 gap-3">
+                        <Button variant="outline" size="lg" onClick={() => {
+                            setSubmitModal(false);
+                            if (flaggedCount > 0 && firstFlagged !== -1) goTo(firstFlagged);
+                        }}>Keep working</Button>
+                        <Button size="lg" loading={submitting} onClick={handleSubmit}>Submit quiz</Button>
+                    </div>
+                }>
+                <div className="flex flex-col gap-[18px] text-[15px]">
+                    <p className="text-[var(--color-text-secondary)]">You cannot change answers after you submit.</p>
+                    <div className="flex flex-col gap-2.5">
+                        <div className="flex items-center gap-3.5 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-bg-page)] px-4 py-3.5">
+                            <span className="min-w-[32px] font-display text-[26px] font-semibold">{unanswered}</span>
+                            <span className="flex flex-col">
+                                <span className="font-semibold">Not answered</span>
+                                <span className="text-sm text-[var(--color-text-secondary)]">{unanswered === 0 ? 'Every question has an answer' : listed(unansweredNums)}</span>
+                            </span>
+                        </div>
+                        <div className="flex items-center gap-3.5 rounded-[10px] border border-[var(--color-amber-line)] bg-[var(--color-warning-soft)] px-4 py-3.5 text-[var(--color-amber-text)]">
+                            <span className="min-w-[32px] font-display text-[26px] font-semibold">{flaggedCount}</span>
+                            <span className="flex flex-col">
+                                <span className="font-semibold">Flagged for review</span>
+                                <span className="text-sm">{flaggedCount === 0 ? 'Nothing flagged' : listed(flaggedNums)}</span>
+                            </span>
+                        </div>
+                    </div>
+                    <p className="text-sm text-[var(--color-text-secondary)]">Not answered questions score 0. They do not lose marks.</p>
+                </div>
+            </Modal>
+
+            {/* ══ Tab switch warning ══ */}
+            <Modal isOpen={warningModal.open} onClose={closeWarning} title="You left the quiz tab" size="md" closeOnBackdrop={false}
+                footer={<Button size="lg" className="w-full" onClick={closeWarning}>Return to the quiz</Button>}>
+                <div className="flex flex-col gap-[18px] text-[15px]" role="alert">
+                    <span aria-hidden="true" className="flex h-[52px] w-[52px] items-center justify-center rounded-[14px] bg-[var(--color-warning-soft)] text-[var(--color-amber-text)]">
+                        <AlertTriangle size={26} />
+                    </span>
+                    <p>
+                        This is tab switch {tabSwitchCount} of {TAB_SWITCH_LIMIT}. {switchesLeft === 1
+                            ? 'If you leave one more time, the quiz will submit itself and be flagged for your admin.'
+                            : `If you leave ${switchesLeft} more times, the quiz will submit itself and be flagged for your admin.`}
+                    </p>
+                    <div className="flex items-center gap-3">
+                        <div aria-hidden="true" className="flex gap-1.5">
+                            {Array.from({ length: TAB_SWITCH_LIMIT }).map((_, i) => (
+                                <span key={i} className="h-2 w-11 rounded" style={{ background: i < tabSwitchCount ? 'var(--color-warning)' : 'var(--color-border)' }} />
                             ))}
                         </div>
-                        {unanswered > 0 && (
-                            <div className="box-status" style={{ padding: '12px 14px', background: 'var(--color-danger-soft)', border: '1px solid var(--color-danger)', borderRadius: 10, fontSize: 13, color: 'var(--color-danger)' }}>
-                                ⚠️ You have <strong>{unanswered}</strong> unanswered question(s). They will receive 0 marks.
-                            </div>
-                        )}
-                        {flaggedCount > 0 && (
-                            <div className="box-status" style={{ padding: '12px 14px', background: 'var(--color-warning-soft)', border: '1px solid var(--color-warning)', borderRadius: 10, fontSize: 13, color: 'var(--color-warning)' }}>
-                                🚩 You have <strong>{flaggedCount}</strong> flagged question(s). Review them before submitting.
-                            </div>
-                        )}
+                        <span className="text-sm font-semibold text-[var(--color-amber-text)]">{switchesLeft} switch{switchesLeft === 1 ? '' : 'es'} left</span>
                     </div>
-                </Modal>
-
-                {/* ══ WARNING MODAL ══ */}
-                <Modal
-                    isOpen={warningModal.open}
-                    onClose={() => setWarningModal({ open: false, message: '' })}
-                    title="Stay on the quiz tab"
-                    size="sm"
-                    closeOnBackdrop={false}
-                    footer={
-                        <Button variant="primary" onClick={() => setWarningModal({ open: false, message: '' })}>
-                            Back to the quiz
-                        </Button>
-                    }
-                >
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, padding: '8px 0', textAlign: 'center' }}>
-                        <div style={{ width: 56, height: 56, background: 'var(--color-warning-soft)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            <AlertTriangle size={28} style={{ color: 'var(--color-warning)' }} />
-                        </div>
-                        <p style={{ fontSize: 15, color: 'var(--color-text-primary)', lineHeight: 1.6, margin: 0 }}>
-                            {warningModal.message}
-                        </p>
-                    </div>
-                </Modal>
-            </div>
-        </>
+                    <p className="text-sm text-[var(--color-text-secondary)]">Your timer kept running while you were away. Your answers are saved.</p>
+                </div>
+            </Modal>
+        </div>
     );
 }

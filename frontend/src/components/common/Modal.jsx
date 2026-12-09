@@ -125,7 +125,7 @@ export default function Modal({
                         aria-labelledby={title ? titleId : undefined}
                         aria-label={!title ? ariaLabel : undefined}
                         tabIndex={-1}
-                        className={`relative w-full ${sizeClasses[size]} bg-[var(--color-bg-card)] rounded-2xl border-2 border-[var(--color-border)] shadow-[6px_6px_0_var(--color-border)] z-10 outline-none`}
+                        className={`relative w-full ${sizeClasses[size]} bg-[var(--color-bg-card)] rounded-2xl border-2 border-[var(--color-border)] shadow-brutal z-10 outline-none`}
                         initial={{ opacity: 0, scale: 0.95, y: 12 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.95, y: 12 }}

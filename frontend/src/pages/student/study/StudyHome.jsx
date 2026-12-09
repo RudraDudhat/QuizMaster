@@ -2,17 +2,16 @@ import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { FileText, Upload, Trash2, BookOpen, ShieldAlert, Loader2 } from 'lucide-react';
+import { Upload, Trash2, BookOpen, Loader2 } from 'lucide-react';
 import Button from '../../../components/common/Button';
 import Modal from '../../../components/common/Modal';
 import EmptyState from '../../../components/common/EmptyState';
 import PracticeTabs from '../../../components/ai/PracticeTabs';
+import PageHeader, { CARD } from '../../../components/layout/PageHeader';
 import { AI_ACCURACY_NOTE } from '../../../components/ai/AiBits';
 import {
     getStudentAiStatus, listStudyDocs, uploadStudyDoc, deleteStudyDoc, aiErrorMessage,
 } from '../../../api/ai.api';
-import { formatDate } from '../../../utils/formatters';
-import pressable from '../../../utils/pressable';
 
 const ACCEPT = '.pdf,.txt,.md,application/pdf,text/plain,text/markdown';
 const MAX_MB = 15;
@@ -65,95 +64,105 @@ export default function StudyHome() {
         upload.mutate(file);
     };
 
-    if (statusLoading) return <div className="skeleton h-64 rounded-2xl" />;
+    const head = <><PageHeader title="Practice (AI)" subtitle="Practice never counts toward your scores." /><PracticeTabs active="study" /></>;
+    if (statusLoading) return <div className="flex flex-col gap-6">{head}<div className="skeleton h-64 rounded-xl" /></div>;
     if (!status?.enabled) {
         return (
-            <EmptyState icon={<BookOpen size={40} />} title="Study tools aren't available"
-                description="Your instructor has turned off AI study tools for now." />
+            <div className="flex flex-col gap-6">
+                {head}
+                <div className={`${CARD} p-8`}>
+                    <EmptyState icon={<BookOpen size={40} />} title="Study tools are turned off"
+                        description="Your instructor has turned off AI study tools for now." />
+                </div>
+            </div>
         );
     }
     const uploadsLeft = status.studyUploadsRemainingToday;
-
-    return (
-        <div className="space-y-6 max-w-4xl mx-auto">
-            <div className="space-y-4">
-                <div>
-                    <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--color-text-primary)]">Practice</h1>
-                    <p className="text-sm text-[var(--color-text-secondary)] mt-1">
-                        Upload your notes to get the important topics, ask questions about them, and practise. Private to you.
-                    </p>
-                </div>
-                <PracticeTabs active="study" />
-            </div>
-
-            {/* Upload */}
-            <div className="box-card bg-[var(--color-bg-card)] p-5 sm:p-6 space-y-3">
-                <button type="button" disabled={upload.isPending || uploadsLeft === 0}
-                    onClick={() => fileRef.current?.click()}
-                    onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
-                    onDragLeave={() => setDragging(false)}
-                    onDrop={(e) => { e.preventDefault(); setDragging(false); pick(e.dataTransfer.files?.[0]); }}
-                    className={`qm-tile flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[var(--color-border)] px-4 py-10 text-center disabled:cursor-not-allowed ${dragging ? 'bg-[var(--color-primary-light)]' : 'bg-[var(--color-bg-muted)]'}`}>
-                    {upload.isPending ? (
-                        <>
-                            <Loader2 size={28} className="animate-spin text-[var(--color-primary)]" aria-hidden="true" />
-                            <span className="font-bold text-[var(--color-text-primary)]">Reading your notes…</span>
-                            <span className="text-sm text-[var(--color-text-secondary)]">Finding the important topics. This can take up to a minute.</span>
-                        </>
-                    ) : (
-                        <>
-                            <Upload size={28} className="text-[var(--color-text-primary)]" aria-hidden="true" />
-                            <span className="font-bold text-[var(--color-text-primary)]">Upload notes to study</span>
-                            <span className="text-sm text-[var(--color-text-secondary)]">PDF, .txt or .md, up to {MAX_MB} MB. Drop it here or choose a file.</span>
-                        </>
-                    )}
-                </button>
-                <input ref={fileRef} type="file" accept={ACCEPT} className="hidden"
-                    onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
-                <div className="flex items-start gap-2 text-xs text-[var(--color-text-secondary)]">
-                    <ShieldAlert size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
-                    <p className="m-0">
-                        Your file is sent to Google's AI and kept there for 2 days so you can ask questions; we only keep the summary and your chat.
-                        Don't upload personal information or exam papers. {AI_ACCURACY_NOTE}
-                        {uploadsLeft != null && <> You can add {uploadsLeft} more document{uploadsLeft === 1 ? '' : 's'} today.</>}
-                        {' '}Study help is paused while you're taking a quiz.
-                    </p>
-                </div>
-            </div>
-
-            {/* Documents */}
-            <section>
-                <h2 className="text-lg font-bold text-[var(--color-text-primary)] mb-3">My documents</h2>
-                {isLoading ? (
-                    <div className="skeleton h-32 rounded-2xl" />
-                ) : docs.length === 0 ? (
-                    <p className="text-sm text-[var(--color-text-secondary)]">None yet. Upload your class notes or a chapter above to start.</p>
-                ) : (
-                    <div className="box-card bg-[var(--color-bg-card)] overflow-hidden" style={{ padding: 0 }}>
-                        {docs.map((d) => (
-                            <div key={d.uuid}
-                                {...pressable(() => navigate(`/student/practice/study/${d.uuid}`), `Open ${d.title}`)}
-                                className="qm-row cursor-pointer flex items-center gap-4 px-5 py-4 border-t border-[var(--color-border-soft)] first:border-t-0">
-                                <FileText size={20} className="shrink-0 text-[var(--color-text-secondary)]" aria-hidden="true" />
-                                <div className="min-w-0 flex-1">
-                                    <div className="font-semibold text-[var(--color-text-primary)] truncate">{d.title}</div>
-                                    <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-[var(--color-text-secondary)]">
-                                        <span className="truncate max-w-[16rem]">{d.fileName}</span>
-                                        <span>{d.topicCount} topics</span>
-                                        {d.messageCount > 0 && <span>{d.messageCount / 2} question{d.messageCount === 2 ? '' : 's'} asked</span>}
-                                        <span className={d.canAsk ? '' : 'font-semibold text-[var(--color-danger)]'}>{chatWindowLabel(d)}</span>
-                                        <span>{formatDate(d.createdAt)}</span>
-                                    </div>
-                                </div>
-                                <button type="button" className="qm-icon-btn rounded-full p-2 text-[var(--color-text-secondary)]"
-                                    aria-label={`Delete ${d.title}`} onKeyDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setConfirmDelete(d); }}>
-                                    <Trash2 size={16} />
-                                </button>
-                            </div>
-                        ))}
+    const meter = (label, left, limit) => {
+        if (left == null) return null;
+        const used = limit != null ? Math.max(0, limit - left) : null;
+        return (
+            <div className="flex flex-col gap-1.5">
+                <div className="flex justify-between gap-3"><span>{label}</span><span className="font-semibold">{used != null ? `${used} of ${limit} used` : `${left} left`}</span></div>
+                {used != null && (
+                    <div aria-hidden="true" className="h-2 overflow-hidden rounded bg-[var(--color-bg-subtle)]">
+                        <div className="h-2 bg-[var(--color-primary)]" style={{ width: `${Math.min(100, (used / Math.max(1, limit)) * 100)}%` }} />
                     </div>
                 )}
-            </section>
+            </div>
+        );
+    };
+    const day = (iso) => new Date(iso).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+
+    return (
+        <div className="flex flex-col gap-6">
+            {head}
+
+            <div className="flex flex-wrap items-start gap-6">
+                <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-6">
+                    <section
+                        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+                        onDragLeave={() => setDragging(false)}
+                        onDrop={(e) => { e.preventDefault(); setDragging(false); pick(e.dataTransfer.files?.[0]); }}
+                        className={`flex flex-col items-center gap-3.5 rounded-xl border-dashed px-6 py-12 text-center ${dragging ? 'border-[var(--color-primary)] bg-[var(--color-primary-light)]' : 'border-[#B4BDC8] bg-[var(--color-bg-card)]'}`}
+                        style={{ borderWidth: 2 }}>
+                        <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-[14px] bg-[var(--color-primary-soft)] text-[var(--color-primary)]">
+                            {upload.isPending ? <Loader2 size={26} className="animate-spin" /> : <Upload size={26} />}
+                        </span>
+                        <h2 className="text-xl" role={upload.isPending ? 'status' : undefined}>{upload.isPending ? 'Reading your notes…' : 'Upload your notes'}</h2>
+                        <p className="max-w-[420px] text-[var(--color-text-secondary)]">
+                            {upload.isPending
+                                ? 'Finding the important topics. This can take up to a minute.'
+                                : 'Drop a PDF, .txt or .md file here. The AI reads it, gives you an overview, and answers questions from it with page numbers.'}
+                        </p>
+                        <Button size="lg" disabled={upload.isPending || uploadsLeft === 0} onClick={() => fileRef.current?.click()}>Choose a file</Button>
+                        <input ref={fileRef} type="file" accept={ACCEPT} className="hidden"
+                            onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
+                        <p className="text-[13px] text-[var(--color-text-secondary)]">
+                            {uploadsLeft === 0 ? 'You have used today\'s uploads. Try again tomorrow.' : `Up to ${MAX_MB} MB. Your file stays available for 2 days. After that, upload it again.`}
+                        </p>
+                    </section>
+
+                    <section className={`${CARD} flex flex-col px-6 pb-2 pt-5`}>
+                        <h2 className="pb-3 text-lg">Your files</h2>
+                        {isLoading ? <div className="skeleton mb-4 h-24 rounded-md" /> : docs.length === 0 ? (
+                            <p className="border-t border-[var(--color-border-soft)] py-3.5 text-[var(--color-text-secondary)]">No files yet. Upload class notes or a chapter to start.</p>
+                        ) : docs.map((d) => (
+                            <div key={d.uuid} className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border-soft)] py-3.5">
+                                <div className="flex min-w-0 flex-col gap-0.5">
+                                    <span className="truncate text-[15px] font-semibold">{d.fileName || d.title}</span>
+                                    {d.canAsk
+                                        ? <span className="text-[var(--color-text-secondary)]">{d.topicCount} topics · available until {day(d.fileExpiresAt)}</span>
+                                        : <span className="text-[var(--color-amber-text)]">The 2-day window ended{d.fileExpiresAt ? ` on ${day(d.fileExpiresAt)}` : ''}</span>}
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <Button variant={d.canAsk ? 'outlinePrimary' : 'outline'} onClick={() => navigate(`/student/practice/study/${d.uuid}`)}>
+                                        {d.canAsk ? 'Open chat' : 'Upload again'}
+                                    </Button>
+                                    <button type="button" className="qm-icon-btn rounded-lg p-2 text-[var(--color-text-secondary)]"
+                                        aria-label={`Delete ${d.title}`} onClick={() => setConfirmDelete(d)}><Trash2 size={16} /></button>
+                                </div>
+                            </div>
+                        ))}
+                    </section>
+                </div>
+
+                <aside className="flex min-w-0 flex-[1_1_280px] flex-col gap-4">
+                    <section className={`${CARD} flex flex-col gap-4 p-[22px]`}>
+                        <h2 className="text-base">Today's limits</h2>
+                        {meter('Uploads', status.studyUploadsRemainingToday, status.studyUploadsDailyLimit)}
+                        {meter('Questions', status.studyChatRemainingToday, status.studyChatDailyLimit)}
+                        <p className="text-[13px] text-[var(--color-text-secondary)]">Limits reset at midnight.</p>
+                    </section>
+                    <section role="note" className="flex flex-col gap-1 rounded-xl border border-[var(--color-amber-line)] bg-[var(--color-warning-soft)] px-[22px] py-[18px] text-[var(--color-amber-text)]">
+                        <h2 className="text-[15px] text-[var(--color-amber-text)]">Paused during quizzes</h2>
+                        <p>Study tools switch off while you are taking a quiz and come back when you submit.</p>
+                    </section>
+                    <p className="text-[13px] text-[var(--color-text-secondary)]">
+                        Your file is sent to Google's AI to answer your questions. Do not upload personal information or exam papers. {AI_ACCURACY_NOTE}
+                    </p>
+                </aside>
+            </div>
 
             <Modal isOpen={!!confirmDelete} onClose={() => setConfirmDelete(null)} title="Delete this document?" size="sm"
                 footer={<>

@@ -32,18 +32,18 @@ export default function Table({
         onRowClick(row);
     };
     return (
-        <div className="w-full overflow-x-auto rounded-[20px] border-2 border-[var(--color-border)] bg-[var(--color-bg-card)] shadow-[5px_5px_0_var(--color-border)]">
+        <div className="w-full overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-card)]">
             <table className="w-full text-sm">
                 {caption && (
                     <caption className="sr-only-not-focusable">{caption}</caption>
                 )}
                 <thead>
-                    <tr className="border-b-2 border-[var(--color-border)] bg-[var(--color-primary-light)]">
+                    <tr className="border-b border-[var(--color-border)]">
                         {columns.map((col) => (
                             <th
                                 key={col.key}
                                 scope="col"
-                                className={`px-4 py-3 text-xs font-extrabold uppercase tracking-wide text-[var(--color-text-primary)] whitespace-nowrap ${col.align === 'center'
+                                className={`px-5 py-3 text-xs font-semibold text-[var(--color-text-secondary)] whitespace-nowrap ${col.align === 'center'
                                     ? 'text-center'
                                     : col.align === 'right'
                                         ? 'text-right'
@@ -64,7 +64,7 @@ export default function Table({
                                 className="border-b border-[var(--color-border-soft)]"
                             >
                                 {columns.map((col) => (
-                                    <td key={col.key} className="px-4 py-3.5">
+                                    <td key={col.key} className="px-5 py-3.5">
                                         <div className="skeleton h-4 w-3/4 rounded" />
                                     </td>
                                 ))}
@@ -103,7 +103,7 @@ export default function Table({
                                     {columns.map((col) => (
                                         <td
                                             key={col.key}
-                                            className={`px-4 py-3.5 text-[var(--color-text-secondary)] ${col.align === 'center'
+                                            className={`px-5 py-3.5 text-[var(--color-text-primary)] ${col.align === 'center'
                                                 ? 'text-center'
                                                 : col.align === 'right'
                                                     ? 'text-right'

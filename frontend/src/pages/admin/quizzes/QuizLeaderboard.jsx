@@ -1,6 +1,7 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, BarChart2 } from 'lucide-react';
+import { BarChart2 } from 'lucide-react';
+import PageHeader from '../../../components/layout/PageHeader';
 import { getAdminLeaderboard } from '../../../api/leaderboard.api';
 import LeaderboardTable from '../../../components/ui/LeaderboardTable';
 import Button from '../../../components/common/Button';
@@ -20,25 +21,17 @@ export default function AdminQuizLeaderboard() {
     const board = data?.data;
 
     return (
-        <div className="space-y-5">
-            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-[var(--color-text-secondary)] min-w-0">
-                <button type="button" className="qm-link font-semibold text-[var(--color-primary)]" onClick={() => navigate('/admin/quizzes')}>Quizzes</button>
-                <ChevronRight size={14} aria-hidden="true" />
-                <span className="truncate max-w-[260px]">{board?.quizTitle ?? 'Quiz'}</span>
-                <ChevronRight size={14} aria-hidden="true" />
-                <span aria-current="page" className="font-medium text-[var(--color-text-primary)]">Leaderboard</span>
-            </nav>
-
-            <div className="flex items-end justify-between gap-3 flex-wrap">
-                <div>
-                    <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--color-text-primary)]">Leaderboard</h1>
-                    <p className="text-sm text-[var(--color-text-secondary)] mt-1">
-                        {board ? `${board.totalParticipants} student${board.totalParticipants === 1 ? '' : 's'} ranked by best attempt: highest score, then fastest time.` : 'Ranked by best attempt: highest score, then fastest time.'}
-                    </p>
-                </div>
-                <Button variant="outline" size="sm" icon={<BarChart2 size={14} />} onClick={() => navigate(`/admin/analytics?tab=quizzes&quiz=${quizUuid}`)}>
-                    Quiz analytics
-                </Button>
+        <div className="flex flex-col gap-6">
+            <PageHeader title="Leaderboard"
+                subtitle={board ? `${board.quizTitle ?? 'Quiz'}: ${board.totalParticipants} student${board.totalParticipants === 1 ? '' : 's'} ranked by best attempt.` : ' '}>
+                <nav aria-label="Breadcrumb" className="text-[13px]">
+                    <button type="button" className="qm-link font-semibold text-[var(--color-primary)]" onClick={() => navigate('/admin/quizzes')}>Quizzes</button>
+                    <span className="mx-1.5 text-[var(--color-text-secondary)]" aria-hidden="true">/</span>
+                    <span className="text-[var(--color-text-secondary)]">Leaderboard</span>
+                </nav>
+            </PageHeader>
+            <div>
+                <Button variant="outline" icon={<BarChart2 size={16} />} onClick={() => navigate(`/admin/analytics?tab=quizzes&quiz=${quizUuid}`)}>Quiz analytics</Button>
             </div>
 
             {isError ? (

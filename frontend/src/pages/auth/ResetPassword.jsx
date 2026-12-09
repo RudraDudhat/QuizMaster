@@ -11,7 +11,7 @@ export default function ResetPassword() {
             className="min-h-[80vh] flex items-center justify-center px-6 outline-none"
         >
             <div className="w-full max-w-md text-center">
-                <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-[var(--color-warning-soft)] border-2 border-[var(--color-border)] shadow-[3px_3px_0_var(--color-border)] flex items-center justify-center">
+                <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-[var(--color-warning-soft)] border-2 border-[var(--color-border)] shadow-brutal-sm flex items-center justify-center">
                     <Wrench size={32} className="text-[var(--color-warning)]" aria-hidden="true" />
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--color-text-primary)] mb-3">

@@ -6,63 +6,58 @@ const styles = {
     optionBtn: (selected) => ({
         width: '100%',
         display: 'flex',
-        alignItems: 'flex-start',
+        alignItems: 'center',
         gap: 14,
-        padding: '14px 18px',
-        borderRadius: 12,
+        minHeight: 56,
+        padding: '10px 16px',
+        borderRadius: 10,
         cursor: 'pointer',
-        border: '2px solid var(--color-border)',
-        background: selected ? 'var(--color-primary)' : 'var(--color-bg-card)',
-        color: selected ? 'var(--color-text-inverse)' : 'var(--color-text-primary)',
-        boxShadow: selected ? '3px 3px 0 var(--color-border)' : '2px 2px 0 var(--color-border)',
+        border: `2px solid ${selected ? 'var(--color-primary)' : 'var(--color-border)'}`,
+        background: selected ? 'var(--color-primary-soft)' : 'var(--color-bg-card)',
+        color: 'var(--color-text-primary)',
+        fontSize: 16,
         textAlign: 'left',
-        transition: 'all 0.15s',
-        outline: 'none',
         marginBottom: 10,
     }),
+    // The A/B/C badge in front of each option.
     radioCircle: (selected) => ({
-        width: 20,
-        height: 20,
-        borderRadius: '50%',
+        width: 28,
+        height: 28,
+        borderRadius: 14,
         flexShrink: 0,
-        marginTop: 1,
-        border: selected
-            ? '6px solid var(--color-bg-card)'
-            : '2px solid var(--color-border)',
-        background: 'var(--color-bg-card)',
-        transition: 'all 0.15s',
-    }),
-    checkBox: (selected) => ({
-        width: 20,
-        height: 20,
-        borderRadius: 5,
-        flexShrink: 0,
-        marginTop: 1,
-        border: '2px solid var(--color-border)',
-        background: selected ? 'var(--color-primary)' : 'var(--color-bg-card)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        transition: 'all 0.15s',
-        color: 'var(--color-text-inverse)',
-        fontSize: 12,
-        fontWeight: 700,
+        fontSize: 13,
+        fontWeight: 600,
+        background: selected ? 'var(--color-primary)' : 'var(--color-bg-subtle)',
+        color: selected ? '#FFFFFF' : 'var(--color-slate)',
+    }),
+    checkBox: (selected) => ({
+        width: 28,
+        height: 28,
+        borderRadius: 8,
+        flexShrink: 0,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: 13,
+        fontWeight: 600,
+        background: selected ? 'var(--color-primary)' : 'var(--color-bg-subtle)',
+        color: selected ? '#FFFFFF' : 'var(--color-slate)',
     }),
     tfBtn: (selected) => ({
         flex: 1,
-        padding: '18px 24px',
-        borderRadius: 12,
+        minHeight: 56,
+        padding: '10px 16px',
+        borderRadius: 10,
         cursor: 'pointer',
-        border: '2px solid var(--color-border)',
-        background: selected ? 'var(--color-primary)' : 'var(--color-bg-card)',
-        color: selected ? 'var(--color-text-inverse)' : 'var(--color-text-primary)',
-        fontSize: 17,
-        fontWeight: 700,
-        transition: 'all 0.18s',
+        border: `2px solid ${selected ? 'var(--color-primary)' : 'var(--color-border)'}`,
+        background: selected ? 'var(--color-primary-soft)' : 'var(--color-bg-card)',
+        color: 'var(--color-text-primary)',
+        fontSize: 16,
+        fontWeight: 600,
         textAlign: 'center',
-        boxShadow: selected
-            ? '3px 3px 0 var(--color-border)'
-            : '2px 2px 0 var(--color-border)',
     }),
     draggableItem: (isDragging) => ({
         display: 'flex',
@@ -71,11 +66,11 @@ const styles = {
         padding: '12px 16px',
         borderRadius: 12,
         marginBottom: 8,
-        border: '2px solid var(--color-border)',
+        border: '1px solid var(--color-border)',
         background: isDragging
             ? 'var(--color-primary-light)'
             : 'var(--color-bg-card)',
-        boxShadow: '2px 2px 0 var(--color-border)',
+        boxShadow: 'var(--shadow-brutal-sm)',
         opacity: isDragging ? 0.7 : 1,
         cursor: 'grab',
         transition: 'all 0.15s',
@@ -100,7 +95,7 @@ function MCQSingle({ question, ans, setAns }) {
     const sel = ans?.selectedOptionUuids ?? [];
     return (
         <div role="radiogroup" aria-label="Choose one option">
-            {opts.map((opt) => {
+            {opts.map((opt, optIndex) => {
                 const selected = sel.includes(opt.uuid);
                 return (
                     <button className={selected ? undefined : 'qm-row'}
@@ -113,15 +108,13 @@ function MCQSingle({ question, ans, setAns }) {
                             setAns((cur) => ({ ...cur, selectedOptionUuids: [opt.uuid] }))
                         }
                     >
-                        <div style={styles.radioCircle(selected)} aria-hidden="true" />
+                        <div style={styles.radioCircle(selected)} aria-hidden="true">{'ABCDEFGHIJ'[optIndex]}</div>
                         <div style={{ flex: 1 }}>
                             <span
                                 style={{
-                                    fontSize: 15,
-                                    lineHeight: 1.5,
-                                    color: selected
-                                        ? 'var(--color-text-inverse)'
-                                        : 'var(--color-text-primary)',
+                                    fontSize: 16,
+                                    lineHeight: 1.4,
+                                    color: 'var(--color-text-primary)',
                                 }}
                             >
                                 {opt.optionText}
@@ -165,7 +158,7 @@ function MCQMulti({ question, ans, setAns }) {
             >
                 Select all that apply
             </p>
-            {opts.map((opt) => {
+            {opts.map((opt, optIndex) => {
                 const selected = sel.includes(opt.uuid);
                 return (
                     <button className={selected ? undefined : 'qm-row'}
@@ -177,16 +170,14 @@ function MCQMulti({ question, ans, setAns }) {
                         onClick={() => toggle(opt.uuid)}
                     >
                         <div style={styles.checkBox(selected)} aria-hidden="true">
-                            {selected && '✓'}
+                            {'ABCDEFGHIJ'[optIndex]}
                         </div>
                         <div style={{ flex: 1 }}>
                             <span
                                 style={{
-                                    fontSize: 15,
-                                    lineHeight: 1.5,
-                                    color: selected
-                                        ? 'var(--color-text-inverse)'
-                                        : 'var(--color-text-primary)',
+                                    fontSize: 16,
+                                    lineHeight: 1.4,
+                                    color: 'var(--color-text-primary)',
                                 }}
                             >
                                 {opt.optionText}
@@ -272,7 +263,7 @@ function TextAnswer({ ans, setAns, rows = 3, essay = false }) {
                 style={{
                     width: '100%',
                     padding: '12px 14px',
-                    border: '2px solid var(--color-border)',
+                    border: '1px solid var(--color-border)',
                     borderRadius: 12,
                     fontSize: 15,
                     fontFamily: 'inherit',
@@ -294,7 +285,7 @@ function TextAnswer({ ans, setAns, rows = 3, essay = false }) {
                         fontStyle: 'italic',
                     }}
                 >
-                    📝 Essay answers are manually graded by your instructor.
+                    Essay answers are manually graded by your instructor.
                 </p>
             )}
         </div>

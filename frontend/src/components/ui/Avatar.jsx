@@ -84,7 +84,7 @@ export default function Avatar({
                 />
             ) : (
                 <span
-                    className={`flex items-center justify-center rounded-full text-[var(--color-text-inverse)] font-semibold ${sizeClasses[size]} ${bg}`}
+                    className={`flex items-center justify-center rounded-full text-[var(--color-primary)] font-semibold ${sizeClasses[size]} ${bg}`}
                 >
                     {initials}
                 </span>

@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { FIELD, CARD, CHIP, CHIP_TONE } from '../../../components/layout/PageHeader';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import {
-    Search, Plus, ArrowLeft, GripVertical, X, Clock,
-    ClipboardList, HelpCircle, AlertTriangle, CheckCircle2, Sparkles, ListPlus,
+    Search, Plus, ArrowLeft, GripVertical, X, Clock, Pencil,
+    ClipboardList, HelpCircle, AlertTriangle, CheckCircle2, Sparkles, ListPlus, ListChecks, Award, Timer,
 } from 'lucide-react';
 import AiGenerateModal from '../questions/AiGenerateModal';
 import {
@@ -42,6 +43,7 @@ export default function QuizQuestionManager() {
     const [searchParams] = useSearchParams();
     const justCreated = searchParams.get('new') === '1';
     const [aiOpen, setAiOpen] = useState(false);
+    const [bankOpen, setBankOpen] = useState(false);
 
     /* ─── State ─── */
     const [questionBankPage, setQuestionBankPage] = useState(0);
@@ -176,217 +178,154 @@ export default function QuizQuestionManager() {
     };
 
     /* ═══════════════════════ RENDER ═══════════════════════ */
-    return (
-        <div className="space-y-6">
-            {/* ─── Page Header ─── */}
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                <div className="flex items-center gap-3">
-                    <button onClick={goBack}
-                        className="p-2 rounded-xl text-gray-400 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-primary-soft)] transition-colors">
-                        <ArrowLeft size={20} />
-                    </button>
-                    <div>
-                        <h1 className="text-2xl font-bold text-gray-900">Manage Questions</h1>
-                        {quiz?.title && <p className="text-sm text-gray-500 mt-0.5">{quiz.title}</p>}
-                    </div>
-                </div>
-                <div className="flex items-center gap-3 flex-wrap">
-                    <InfoChip icon="📋" label={`${linkedQuestions.length} Questions`} />
-                    <InfoChip icon="💯" label={`Total: ${totalMarks} marks`} />
-                    <InfoChip icon="⏱️" label={quiz?.timeLimitSeconds ? formatDuration(quiz.timeLimitSeconds) : 'No limit'} />
-                    {linkedQuestions.length > 0 && (
-                        <Button variant="outline" size="sm" icon={<Sparkles size={15} />} onClick={() => setAiOpen(true)} disabled={!quiz}>Generate with AI</Button>
-                    )}
-                    <Button variant="outline" size="sm" onClick={goBack}>Back to Quiz</Button>
-                </div>
-            </div>
+    const TYPE_WORD = {
+        MCQ_SINGLE: 'Single choice', MCQ_MULTI: 'Multiple choice', TRUE_FALSE: 'True / false', SHORT_ANSWER: 'Short answer',
+        ESSAY: 'Essay', FILL_IN_THE_BLANK: 'Fill in the blank', ORDERING: 'Ordering', MATCH_THE_FOLLOWING: 'Matching',
+        CODE_SNIPPET: 'Code', IMAGE_BASED: 'Image',
+    };
+    const clock = (secs) => `${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, '0')}`;
+    const usedSeconds = linkedQuestions.reduce((sum, q) => sum + (q.perQuestionSecs ?? 0), 0);
+    const plannedQ = quiz?.plannedQuestions;
+    const plannedM = quiz?.plannedMarks;
+    const moreQ = plannedQ ? Math.max(0, plannedQ - linkedQuestions.length) : 0;
+    const moreM = plannedM ? Math.max(0, plannedM - totalMarks) : 0;
+    const COLS = '24px 44px minmax(0, 1fr) 150px 80px 110px 44px';
+    const stat = 'rounded-[10px] border border-[var(--color-border)] bg-[var(--color-bg-card)] px-3.5 py-2.5';
 
-            {/* ─── Two-Panel Layout ─── */}
-            <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,55fr)_minmax(0,45fr)] gap-6">
-                {/* ═══ LEFT PANEL — Linked Questions ═══ */}
-                <Card padding="md">
-                    <div className="mb-5">
-                        <h2 className="text-base font-bold text-gray-900">Questions in Quiz</h2>
-                        <p className="text-sm text-gray-500 mt-0.5">
-                            {linkedQuestions.length} questions · {totalMarks} total marks
+    return (
+        <div className="flex flex-col gap-6">
+            <header className="flex flex-col justify-center gap-1">
+                <Link to="/admin/quizzes" className="inline-flex min-h-[28px] items-center self-start font-medium no-underline">Back to quizzes</Link>
+                <h1 className="truncate">Questions: {quiz?.title ?? ''}</h1>
+                <p className="text-[var(--color-text-secondary)]">Drag to reorder. Marks and time are set when a question is added.</p>
+            </header>
+
+            {linkedLoading ? (
+                <div className="skeleton h-64 rounded-xl" />
+            ) : linkedQuestions.length === 0 ? (
+                /* After saving: choose how to start */
+                <section className={`${CARD} flex flex-col gap-5 p-6 md:p-9`}>
+                    {justCreated && <span className="self-start rounded-lg bg-[var(--color-primary-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--color-primary-hover)]">Saved as a draft</span>}
+                    <div className="flex flex-col gap-1.5">
+                        <h2 className="text-[26px] leading-tight">How do you want to add the questions?</h2>
+                        <p className="text-[15px] text-[var(--color-text-secondary)]">
+                            {plannedQ && plannedM
+                                ? `${quiz?.title ?? 'This quiz'} is planned for ${plannedQ} question${plannedQ === 1 ? '' : 's'} and ${plannedM} mark${plannedM === 1 ? '' : 's'}.`
+                                : 'You can mix both ways later.'}
                         </p>
                     </div>
-
-                    {linkedLoading ? (
-                        <div className="space-y-3">
-                            {Array.from({ length: 5 }).map((_, i) => (
-                                <div key={i} className="skeleton h-[72px] rounded-xl" />
-                            ))}
+                    <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))' }}>
+                        <button type="button" onClick={() => setAiOpen(true)} disabled={!quiz}
+                            className="flex min-h-[200px] flex-col gap-3 rounded-xl border-[var(--color-primary)] bg-[var(--color-primary-soft)] p-6 text-left hover:bg-[#D6ECE8] disabled:opacity-60" style={{ borderWidth: 2, borderStyle: 'solid' }}>
+                            <Sparkles size={24} className="text-[var(--color-primary)]" aria-hidden="true" />
+                            <span className="font-display text-xl font-semibold">Generate with AI</span>
+                            <span className="text-[15px] text-[var(--color-slate)]">Drafts questions that match your plan. You review them before anything is added.</span>
+                        </button>
+                        <button type="button" onClick={() => setBankOpen(true)}
+                            className="flex min-h-[200px] flex-col gap-3 rounded-xl border border-[var(--color-border-muted)] bg-[var(--color-bg-card)] p-6 text-left hover:bg-[var(--color-bg-muted)]">
+                            <Pencil size={24} aria-hidden="true" />
+                            <span className="font-display text-xl font-semibold">Add questions yourself</span>
+                            <span className="text-[15px] text-[var(--color-slate)]">Write new ones or pick from the Question Bank.</span>
+                        </button>
+                    </div>
+                    <div><Button variant="ghost" onClick={goBack}>Back to quiz settings</Button></div>
+                </section>
+            ) : (
+                <>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <span className={stat}><strong className="font-semibold">{linkedQuestions.length}{plannedQ ? ` of ${plannedQ}` : ''}</strong> questions</span>
+                        <span className={stat}><strong className="font-semibold">{totalMarks}{plannedM ? ` of ${plannedM}` : ''}</strong> marks</span>
+                        <span className={stat}>
+                            <strong className="font-semibold">{clock(usedSeconds)}{quiz?.timeLimitSeconds ? ` of ${clock(quiz.timeLimitSeconds)}` : ''}</strong> planned time
+                        </span>
+                        <div className="ml-auto flex flex-wrap gap-3">
+                            <Button variant="outline" onClick={() => setBankOpen(true)}>Add from Question Bank</Button>
+                            <Button variant="outlinePrimary" onClick={() => setAiOpen(true)} disabled={!quiz}>Generate with AI</Button>
+                            <Button onClick={() => navigate('/admin/questions')}>New question</Button>
                         </div>
-                    ) : linkedQuestions.length === 0 ? (
-                        <div className="py-2">
-                            <h3 className="text-lg font-bold text-[var(--color-text-primary)]">
-                                {justCreated ? 'Quiz saved. Now add questions.' : 'This quiz has no questions yet'}
-                            </h3>
-                            <p className="mt-1 text-sm text-[var(--color-text-secondary)]">Choose how to start. You can mix both later.</p>
-                            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                                <button type="button" onClick={() => setAiOpen(true)} disabled={!quiz}
-                                    className="box-tile qm-tile text-left p-5 bg-[var(--color-primary-soft)] disabled:opacity-60">
-                                    <Sparkles size={22} className="text-[var(--color-primary)]" aria-hidden="true" />
-                                    <span className="mt-3 block font-bold text-[var(--color-text-primary)]">Generate with AI</span>
-                                    <span className="mt-1 block text-sm text-[var(--color-text-secondary)]">
-                                        Drafts questions from this quiz's title and description. You pick the question types and review every draft.
-                                    </span>
-                                </button>
-                                <button type="button" onClick={focusBank}
-                                    className="box-tile qm-tile text-left p-5 bg-[var(--color-bg-card)]">
-                                    <ListPlus size={22} className="text-[var(--color-text-primary)]" aria-hidden="true" />
-                                    <span className="mt-3 block font-bold text-[var(--color-text-primary)]">Add questions yourself</span>
-                                    <span className="mt-1 block text-sm text-[var(--color-text-secondary)]">
-                                        Pick from your Question Bank, or write new ones there first.
-                                    </span>
-                                </button>
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="space-y-2">
-                            {linkedQuestions.map((q, idx) => (
-                                <div
-                                    key={q.id ?? q.questionUuid ?? `linked-q-${idx}`}
-                                    draggable
-                                    onDragStart={() => handleDragStart(idx)}
-                                    onDragOver={(e) => handleDragOver(e, idx)}
-                                    onDragEnd={handleDragEnd}
-                                    className={`group flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 px-4 py-3 rounded-xl border-2 transition-all duration-150 cursor-grab active:cursor-grabbing
-                                        ${dragOverIndex === idx ? 'border-[var(--color-primary)] border-dashed bg-[var(--color-primary-light)]' : 'box-tile bg-[var(--color-bg-card)] hover:bg-[var(--color-primary-soft)]'}
-                                        ${draggingIdx === idx ? 'opacity-40' : ''}
-                                    `}
-                                >
-                                    {/* Drag handle */}
-                                    <GripVertical size={18} className="text-gray-300 flex-shrink-0" />
+                    </div>
 
-                                    {/* Order badge */}
-                                    <span className="flex-shrink-0 w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center text-xs font-bold text-gray-500">
-                                        #{q.displayOrder || idx + 1}
-                                    </span>
-
-                                    {/* Content */}
-                                    <div className="flex-1 min-w-[60%] sm:min-w-0">
-                                        <p className="text-sm font-semibold text-gray-900 truncate">
-                                            {truncateText(q.questionText, 60)}
-                                        </p>
-                                        <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                                            <Badge variant={TYPE_VARIANT[q.questionType] || 'default'} size="sm">
-                                                {QUESTION_TYPES.find(t => t.value === q.questionType)?.label || q.questionType}
-                                            </Badge>
-                                            <Badge variant={DIFF_VARIANT[q.difficulty] || 'default'} size="sm">
-                                                {q.difficulty}
-                                            </Badge>
-                                            <span className="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 font-semibold">
-                                                {q.marks} marks
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    {/* Right side info */}
-                                    <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
-                                        {q.perQuestionSecs > 0 && (
-                                            <span className="flex items-center gap-1 text-[11px] text-gray-400">
-                                                <Clock size={12} />
-                                                {formatDuration(q.perQuestionSecs)}
-                                            </span>
-                                        )}
-                                        {/* Pool toggle (visual only) */}
-                                        <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${q.isInPool ? 'bg-emerald-50 text-emerald-600' : 'bg-gray-100 text-gray-400'}`}>
-                                            {q.isInPool ? 'In Pool' : 'Excluded'}
-                                        </span>
-                                        {/* Remove */}
-                                        <button onClick={() => setRemoveModal({ open: true, questionUuid: q.questionUuid, questionText: q.questionText })}
-                                            className="p-1.5 rounded-lg text-gray-300 hover:text-[var(--color-danger)] hover:bg-[var(--color-danger-soft)] opacity-0 group-hover:opacity-100 transition-all duration-150">
-                                            <X size={16} />
+                    <section className={`${CARD} overflow-hidden`}>
+                        <div className="overflow-x-auto">
+                            <div className="min-w-[760px]" role="table" aria-label="Questions in this quiz">
+                                <div role="row" className="grid items-center gap-4 border-b border-[var(--color-border)] px-5 py-3 text-xs font-semibold text-[var(--color-text-secondary)]" style={{ gridTemplateColumns: COLS }}>
+                                    <span /><span>No.</span><span>Question</span><span>Type</span><span>Marks</span><span>Time (seconds)</span><span />
+                                </div>
+                                {linkedQuestions.map((q, idx) => (
+                                    <div key={q.id ?? q.questionUuid ?? `linked-q-${idx}`} role="row" draggable
+                                        onDragStart={() => handleDragStart(idx)}
+                                        onDragOver={(e) => handleDragOver(e, idx)}
+                                        onDragEnd={handleDragEnd}
+                                        className={`grid min-h-[60px] cursor-grab items-center gap-4 border-b border-[var(--color-border-soft)] px-5 py-2 active:cursor-grabbing ${dragOverIndex === idx ? 'bg-[var(--color-primary-light)]' : ''} ${draggingIdx === idx ? 'opacity-40' : ''}`}
+                                        style={{ gridTemplateColumns: COLS }}>
+                                        <GripVertical size={18} className="text-[var(--color-text-muted)]" aria-hidden="true" />
+                                        <span className="text-[var(--color-text-secondary)]">{idx + 1}</span>
+                                        <span className="truncate font-medium" title={q.questionText}>{q.questionText}</span>
+                                        <span><span className={`${CHIP} ${CHIP_TONE.grey} whitespace-nowrap`}>{TYPE_WORD[q.questionType] ?? q.questionType}</span></span>
+                                        <span className="font-semibold">{q.marks ?? '—'}</span>
+                                        <span>{q.perQuestionSecs > 0 ? q.perQuestionSecs : '—'}</span>
+                                        <button type="button" aria-label={`Remove question ${idx + 1}`}
+                                            onClick={() => setRemoveModal({ open: true, questionUuid: q.questionUuid, questionText: q.questionText })}
+                                            className="qm-icon-btn flex h-11 w-11 items-center justify-center rounded-lg text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]">
+                                            <X size={18} />
                                         </button>
                                     </div>
-                                </div>
-                            ))}
+                                ))}
+                            </div>
                         </div>
-                    )}
-                </Card>
+                        <p className="px-5 py-3.5 text-[13px] text-[var(--color-text-secondary)]">
+                            {moreQ > 0 || moreM > 0
+                                ? `${moreQ} more question${moreQ === 1 ? '' : 's'} and ${moreM} more mark${moreM === 1 ? '' : 's'} to reach your plan.`
+                                : plannedQ ? 'This matches your plan.' : `${linkedQuestions.length} question${linkedQuestions.length === 1 ? '' : 's'}, ${totalMarks} marks.`}
+                        </p>
+                    </section>
+                </>
+            )}
 
-                {/* ═══ RIGHT PANEL — Question Bank ═══ */}
-                <Card padding="md">
-                    <div className="mb-4">
-                        <h2 className="text-base font-bold text-gray-900">Question Bank</h2>
-                        <p className="text-sm text-gray-500 mt-0.5">Search and add questions to your quiz</p>
+            {/* ═══ Question Bank picker ═══ */}
+            <Modal isOpen={bankOpen} onClose={() => setBankOpen(false)} title="Add from Question Bank" size="lg"
+                footer={<>
+                    <Button variant="ghost" onClick={() => navigate('/admin/questions')}>Write a new question</Button>
+                    <Button onClick={() => setBankOpen(false)}>Done</Button>
+                </>}>
+                <div className="flex flex-col gap-4">
+                    <div className="flex flex-wrap gap-3">
+                        <label htmlFor="bank-search" className="sr-only">Search questions</label>
+                        <input id="bank-search" name="bankSearch" type="search" placeholder="Search questions" value={bankSearch}
+                            onChange={(e) => { setBankSearch(e.target.value); setQuestionBankPage(0); }} className={`${FIELD} flex-[1_1_220px]`} />
+                        <select aria-label="Type" value={bankTypeFilter} onChange={(e) => { setBankTypeFilter(e.target.value); setQuestionBankPage(0); }} className={`${FIELD} max-w-[180px]`}>
+                            {typeOptions.map((o) => <option key={o.value} value={o.value}>{o.value === '' ? 'All types' : TYPE_WORD[o.value] ?? o.label}</option>)}
+                        </select>
+                        <select aria-label="Difficulty" value={bankDiffFilter} onChange={(e) => { setBankDiffFilter(e.target.value); setQuestionBankPage(0); }} className={FIELD}>
+                            {diffOptions.map((o) => <option key={o.value} value={o.value}>{o.value === '' ? 'Any difficulty' : o.label}</option>)}
+                        </select>
                     </div>
-
-                    {/* Filters */}
-                    <div className="space-y-3 mb-5">
-                        <Input name="bankSearch" placeholder="Search questions..."
-                            prefixIcon={<Search size={16} />} value={bankSearch}
-                            onChange={(e) => { setBankSearch(e.target.value); setQuestionBankPage(0); }} />
-                        <div className="grid grid-cols-2 gap-3">
-                            <Select name="bankTypeFilter" options={typeOptions} value={bankTypeFilter}
-                                onChange={(e) => { setBankTypeFilter(e.target.value); setQuestionBankPage(0); }} />
-                            <Select name="bankDiffFilter" options={diffOptions} value={bankDiffFilter}
-                                onChange={(e) => { setBankDiffFilter(e.target.value); setQuestionBankPage(0); }} />
-                        </div>
-                    </div>
-
-                    {/* Bank List */}
-                    {bankLoading ? (
-                        <div className="space-y-3">
-                            {Array.from({ length: 5 }).map((_, i) => (
-                                <div key={i} className="skeleton h-[68px] rounded-xl" />
-                            ))}
-                        </div>
-                    ) : bankQuestions.length === 0 ? (
-                        <EmptyState icon={<HelpCircle size={48} />}
-                            title="No questions found"
-                            description="Try adjusting your search or filters" />
+                    {bankLoading ? <div className="skeleton h-48 rounded-md" /> : bankQuestions.length === 0 ? (
+                        <p className="py-6 text-[var(--color-text-secondary)]">No questions match. Try a different search.</p>
                     ) : (
-                        <div className="space-y-2">
+                        <div className="rounded-xl border border-[var(--color-border)]">
                             {bankQuestions.map((q, idx) => {
                                 const qUuid = q.questionUuid || q.uuid;
-                                const isLinked = linkedQuestions.some(lq => lq.questionUuid === qUuid);
+                                const isLinked = linkedQuestions.some((lq) => lq.questionUuid === qUuid);
                                 return (
-                                    <div key={qUuid ?? q.id ?? `bank-q-${questionBankPage}-${idx}`}
-                                        className="box-tile flex items-center gap-3 px-4 py-3 bg-[var(--color-bg-card)] hover:bg-[var(--color-primary-soft)] transition-all duration-150">
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-sm font-semibold text-gray-900 truncate">
-                                                {truncateText(q.questionText, 55)}
-                                            </p>
-                                            <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                                                <Badge variant={TYPE_VARIANT[q.questionType] || 'default'} size="sm">
-                                                    {QUESTION_TYPES.find(t => t.value === q.questionType)?.label || q.questionType}
-                                                </Badge>
-                                                <Badge variant={DIFF_VARIANT[q.difficulty] || 'default'} size="sm">
-                                                    {q.difficulty}
-                                                </Badge>
-                                                <span className="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 font-semibold">
-                                                    {q.defaultMarks ?? q.marks} marks
-                                                </span>
-                                            </div>
+                                    <div key={qUuid ?? `bank-q-${questionBankPage}-${idx}`} className="flex items-center gap-3 border-b border-[var(--color-border-soft)] px-4 py-2.5 last:border-b-0">
+                                        <div className="flex min-w-0 flex-1 flex-col">
+                                            <span className="truncate font-medium">{q.questionText}</span>
+                                            <span className="text-[13px] text-[var(--color-text-secondary)]">
+                                                {TYPE_WORD[q.questionType] ?? q.questionType} · {q.difficulty ? q.difficulty.charAt(0) + q.difficulty.slice(1).toLowerCase() : 'No level'} · {q.defaultMarks ?? q.marks} marks
+                                            </span>
                                         </div>
-                                        <div className="flex-shrink-0">
-                                            {isLinked ? (
-                                                <span className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200">
-                                                    <CheckCircle2 size={13} /> Added
-                                                </span>
-                                            ) : (
-                                                <Button size="sm" icon={<Plus size={14} />}
-                                                    onClick={() => setAddModal({ open: true, question: q })}>
-                                                    Add
-                                                </Button>
-                                            )}
-                                        </div>
+                                        {isLinked
+                                            ? <span className={`${CHIP} ${CHIP_TONE.mint}`}>Added</span>
+                                            : <Button variant="outline" onClick={() => setAddModal({ open: true, question: q })}>Add</Button>}
                                     </div>
                                 );
                             })}
                         </div>
                     )}
-
-                    {/* Bank Pagination */}
-                    <div className="mt-4">
-                        <Pagination currentPage={questionBankPage} totalPages={bankTotalPages}
-                            onPageChange={(p) => setQuestionBankPage(p)} />
-                    </div>
-                </Card>
-            </div>
+                    <Pagination currentPage={questionBankPage} totalPages={bankTotalPages} onPageChange={(p) => setQuestionBankPage(p)} />
+                </div>
+            </Modal>
 
             {/* ═══ AI drafts for this quiz ═══ */}
             <AiGenerateModal isOpen={aiOpen} onClose={() => setAiOpen(false)} quiz={quiz}
@@ -414,7 +353,7 @@ export default function QuizQuestionManager() {
                         onClick={() => removeMut.mutate(removeModal.questionUuid)}>Remove</Button>
                 </>}>
                 <div className="text-center">
-                    <div className="mx-auto w-14 h-14 rounded-full bg-[var(--color-block-red)] border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)] flex items-center justify-center mb-4">
+                    <div className="mx-auto w-14 h-14 rounded-full bg-[var(--color-block-red)] border-2 border-[var(--color-border)] shadow-brutal-xs flex items-center justify-center mb-4">
                         <AlertTriangle size={28} className="text-[var(--color-danger)]" />
                     </div>
                     <p className="text-sm text-[var(--color-text-secondary)] font-medium mb-2">Remove this question from the quiz?</p>
@@ -431,8 +370,8 @@ export default function QuizQuestionManager() {
 /* ═══════════════════════════════════════════ */
 function InfoChip({ icon, label }) {
     return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 px-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200">
-            <span>{icon}</span> {label}
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-text-secondary)] px-3 py-1.5 rounded-lg bg-[var(--color-bg-card)] border border-[var(--color-border)]">
+            <span className="text-[var(--color-text-muted)]" aria-hidden="true">{icon}</span> {label}
         </span>
     );
 }
@@ -504,8 +443,8 @@ function AddQuestionModal({ addModal, setAddModal, addMut, linkedCount, serverEr
                 <Button loading={addMut.isPending} onClick={handleSubmit(onSubmit)}>Add to Quiz</Button>
             </>}>
             {/* Question preview */}
-            <div className="mb-5 p-4 rounded-xl bg-[var(--color-block-cream)] border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)]">
-                <p className="text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wider mb-1.5">Question</p>
+            <div className="mb-5 p-4 rounded-xl bg-[var(--color-block-cream)] border-2 border-[var(--color-border)] shadow-brutal-xs">
+                <p className="text-[11px] font-semibold text-[var(--color-text-muted)] tracking-wider mb-1.5">Question</p>
                 <p className="text-sm font-semibold text-[var(--color-text-primary)] leading-relaxed mb-2">{q.questionText}</p>
                 <div className="flex gap-1.5">
                     <Badge variant={TYPE_VARIANT[q.questionType] || 'default'} size="sm">{typeLabel}</Badge>
@@ -553,7 +492,7 @@ function AddQuestionModal({ addModal, setAddModal, addMut, linkedCount, serverEr
                 </div>
 
                 {/* Pool toggle */}
-                <div className="flex items-center justify-between p-4 rounded-xl bg-[var(--color-block-mint)] border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)]">
+                <div className="flex items-center justify-between p-4 rounded-xl bg-[var(--color-block-mint)] border-2 border-[var(--color-border)] shadow-brutal-xs">
                     <div>
                         <p className="text-sm font-medium text-[var(--color-text-primary)]">Include in Pool</p>
                         <p className="text-xs text-[var(--color-text-muted)] mt-0.5">Uncheck to exclude from random pool selection</p>

@@ -16,6 +16,14 @@ import {
 import { getAllTags } from '../../../api/tag.api';
 import { getSelectableQuizzes } from '../../../api/quiz.api';
 import { bulkAddQuestionsToQuiz } from '../../../api/quizQuestion.api';
+import PageHeader, { FIELD, CARD, CHIP, CHIP_TONE } from '../../../components/layout/PageHeader';
+
+const QB_COLS = '24px minmax(0, 3fr) 150px 100px 70px 120px 110px';
+const QB_TYPE = {
+    MCQ_SINGLE: 'Single choice', MCQ_MULTI: 'Multiple choice', TRUE_FALSE: 'True / false', SHORT_ANSWER: 'Short answer',
+    ESSAY: 'Essay', FILL_IN_THE_BLANK: 'Fill in the blank', ORDERING: 'Ordering', MATCH_THE_FOLLOWING: 'Matching',
+    CODE_SNIPPET: 'Code', IMAGE_BASED: 'Image',
+};
 import { QUESTION_TYPES, DIFFICULTY_LEVELS } from '../../../utils/constants';
 import { formatDate, truncateText } from '../../../utils/formatters';
 import Button from '../../../components/common/Button';
@@ -220,224 +228,96 @@ export default function QuestionBank() {
     /* RENDER */
     /* ═══════════════════════════════════════ */
     return (
-        <div className="space-y-6">
-            {/* ─── Header ─── */}
-            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-                <div>
-                    <div className="flex items-center gap-3">
-                        <h1 className="text-3xl font-extrabold text-[var(--color-text-primary)]">Question Bank</h1>
-                        {selectedQuestions.length > 0 && (
-                            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full bg-[var(--color-primary)] text-[var(--color-text-inverse)] border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)] animate-pulse">
-                                <ClipboardList size={13} />
-                                {selectedQuestions.length} selected
-                            </span>
-                        )}
-                    </div>
-                    <p className="text-sm text-[var(--color-text-secondary)] mt-0.5">{totalElements} questions total</p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" icon={<Upload size={16} />}
-                        onClick={() => setModalState({ mode: 'import', question: null })}>
-                        Bulk Import CSV
-                    </Button>
-                    <Button icon={<Plus size={16} />}
-                        onClick={() => setModalState({ mode: 'create', question: null })}>
-                        Add Question
-                    </Button>
+        <div className="flex flex-col gap-6">
+            <PageHeader title="Question Bank"
+                subtitle={`${Number(totalElements ?? 0).toLocaleString()} question${totalElements === 1 ? '' : 's'} you can reuse in any quiz.`} />
+
+            {/* ─── Filters and actions ─── */}
+            <div className="flex flex-wrap items-center gap-3">
+                <label htmlFor="qb-search" className="sr-only">Search questions</label>
+                <input id="qb-search" type="search" placeholder="Search questions" value={search}
+                    onChange={(e) => { setSearch(e.target.value); setPage(0); }}
+                    className={`${FIELD} flex-[1_1_240px] max-w-[400px]`} />
+                <select aria-label="Type" value={typeFilter} onChange={(e) => { setTypeFilter(e.target.value); setPage(0); }} className={`${FIELD} max-w-[200px]`}>
+                    {typeOptions.map((o) => <option key={o.value} value={o.value}>{o.value === '' ? 'All types' : o.label}</option>)}
+                </select>
+                <select aria-label="Tag" value={tagFilter} onChange={(e) => { setTagFilter(e.target.value); setPage(0); }} className={`${FIELD} max-w-[200px]`}>
+                    {tagOptions.map((o) => <option key={o.value} value={o.value}>{o.value === '' ? 'All tags' : o.label}</option>)}
+                </select>
+                <select aria-label="Difficulty" value={diffFilter} onChange={(e) => { setDiffFilter(e.target.value); setPage(0); }} className={FIELD}>
+                    {diffOptions.map((o) => <option key={o.value} value={o.value}>{o.value === '' ? 'Any difficulty' : o.label}</option>)}
+                </select>
+                {hasActiveFilter && <Button variant="ghost" onClick={clearFilters}>Clear</Button>}
+                <div className="ml-auto flex flex-wrap gap-3">
+                    <Button variant="outline" onClick={() => setModalState({ mode: 'import', question: null })}>Import from CSV</Button>
+                    <Button onClick={() => setModalState({ mode: 'create', question: null })}>Add question</Button>
                 </div>
             </div>
 
-            {/* ─── Filters ─── */}
-            <Card padding="sm" className="bg-[var(--color-block-sky)]">
-                <div className="flex flex-col xl:flex-row gap-3 p-2">
-                    <div className="flex-1">
-                        <Input name="search" placeholder="Search questions..."
-                            prefixIcon={<Search size={16} />} value={search}
-                            onChange={(e) => { setSearch(e.target.value); setPage(0); }} />
-                    </div>
-                    <div className="w-full sm:w-44">
-                        <Select name="typeFilter" options={typeOptions} value={typeFilter}
-                            onChange={(e) => { setTypeFilter(e.target.value); setPage(0); }} />
-                    </div>
-                    <div className="w-full sm:w-44">
-                        <Select name="diffFilter" options={diffOptions} value={diffFilter}
-                            onChange={(e) => { setDiffFilter(e.target.value); setPage(0); }} />
-                    </div>
-                    <div className="w-full sm:w-44">
-                        <Select name="tagFilter" options={tagOptions} value={tagFilter}
-                            onChange={(e) => { setTagFilter(e.target.value); setPage(0); }} />
-                    </div>
-                    {hasActiveFilter && (
-                        <Button variant="ghost" size="sm" onClick={clearFilters}
-                            className="whitespace-nowrap self-center">
-                            Clear Filters
-                        </Button>
-                    )}
-                </div>
-            </Card>
-
             {/* ─── Table ─── */}
             {!isLoading && questions.length === 0 ? (
-                <Card padding="lg" className="bg-[var(--color-block-cream)]">
+                <div className={`${CARD} p-8`}>
                     <EmptyState icon={<HelpCircle size={48} />}
-                        title="No questions found"
-                        description="Add your first question or adjust your filters"
-                        action={{ label: 'Add Question', onClick: () => setModalState({ mode: 'create', question: null }) }} />
-                </Card>
+                        title={hasActiveFilter ? 'No questions match' : 'No questions yet'}
+                        description={hasActiveFilter ? 'Try a different search or filter.' : 'Add your first question, or import a CSV file.'}
+                        action={hasActiveFilter ? { label: 'Clear filters', onClick: clearFilters } : { label: 'Add question', onClick: () => setModalState({ mode: 'create', question: null }) }} />
+                </div>
             ) : (
-                <div className="space-y-4">
-                    <div className="hidden lg:grid gap-2 px-3 text-[10px] font-extrabold uppercase tracking-wide text-[var(--color-text-primary)] sm:gap-3 sm:px-4 lg:px-6 grid-cols-[minmax(0,1fr)_72px_60px_56px] lg:grid-cols-[minmax(0,2.4fr)_0.8fr_0.7fr_0.5fr] xl:grid-cols-[minmax(220px,2.2fr)_0.9fr_0.7fr_0.4fr_1.2fr_0.9fr_1.2fr_0.9fr]">
-                        <div>Question</div>
-                        <div className="text-right sm:text-center">Difficulty</div>
-                        <div className="text-right sm:text-center">Marks</div>
-                        <div className="text-right sm:text-center">Actions</div>
-                        <div className="hidden xl:block text-center">Tags</div>
-                        <div className="hidden xl:block text-center">Options</div>
-                        <div className="hidden xl:block text-center">Used In</div>
-                        <div className="hidden xl:block text-center">Created</div>
-                    </div>
-
-                    {isLoading ? (
-                        Array.from({ length: 6 }).map((_, idx) => (
-                            <div
-                                key={`question-row-skeleton-${idx}`}
-                                className="box-card bg-[var(--color-block-sky)] p-4"
-                            >
-                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-[minmax(220px,2.2fr)_0.9fr_0.7fr_1.2fr_0.9fr_1.2fr_0.9fr_0.7fr_0.4fr]">
-                                    {Array.from({ length: 9 }).map((__, cellIdx) => (
-                                        <div key={`question-row-skeleton-${idx}-${cellIdx}`} className="w-full bg-[var(--color-block-white)] border-2 border-[var(--color-border)] rounded-2xl px-3 py-3">
-                                            <div className="skeleton h-4 w-full rounded" />
-                                        </div>
-                                    ))}
-                                </div>
+                <section className={`${CARD} overflow-hidden`}>
+                    {selectedQuestions.length > 0 && (
+                        <div className="flex items-center justify-between gap-3 bg-[var(--color-primary-soft)] px-5 py-3.5" role="status">
+                            <span className="font-semibold text-[var(--color-primary-hover)]">{selectedQuestions.length} selected</span>
+                            <span className="text-[13px] text-[var(--color-primary-hover)]">Choose a quiz in the bar below to add them.</span>
+                        </div>
+                    )}
+                    <div className="overflow-x-auto">
+                        <div className="min-w-[860px]" role="table" aria-label="Questions">
+                            <div role="row" className="grid items-center gap-4 border-b border-[var(--color-border)] px-5 py-3 text-xs font-semibold text-[var(--color-text-secondary)]" style={{ gridTemplateColumns: QB_COLS }}>
+                                <span /><span>Question</span><span>Type</span><span>Difficulty</span><span>Marks</span><span>Used in</span><span />
                             </div>
-                        ))
-                    ) : (
-                        questions.map((q) => {
-                            const qId = getQuestionId(q);
-                            const isSelected = selectedQuestions.includes(qId);
-                            const quizzes = q.usedInQuizzes || [];
-                            const typeLabel = QUESTION_TYPES.find(t => t.value === q.questionType)?.label || q.questionType;
-                            return (
-                                <div
-                                    key={qId}
-                                    className={`box-card bg-[var(--color-block-sky)] p-3 sm:p-4 transition-colors ${
-                                        isSelected ? 'bg-[var(--color-primary-light)] ring-2 ring-[var(--color-primary)]' : ''
-                                    } ${isSelectMode ? 'qm-row cursor-pointer' : ''}`}
-                                    onTouchStart={(event) => startLongPress(q, event)}
-                                    onTouchEnd={cancelLongPress}
-                                    onTouchCancel={cancelLongPress}
-                                    {...(isSelectMode ? pressable((event) => {
-                                        // A click on a button inside the card belongs to that button.
-                                        if (event?.target?.closest?.('button')) return;
-                                        toggleSelectQuestion(q);
-                                    }, `Select question: ${truncateText(q.questionText, 60)}`) : {})}
-                                >
-                                    <div className="grid gap-2 items-center sm:gap-3 grid-cols-[minmax(0,1fr)_auto_auto] lg:grid-cols-[minmax(0,2.4fr)_0.8fr_0.7fr_0.5fr] xl:grid-cols-[minmax(220px,2.2fr)_0.9fr_0.7fr_0.4fr_1.2fr_0.9fr_1.2fr_0.9fr]">
-                                        <div className="col-span-3 lg:col-span-1 w-full bg-[var(--color-block-white)] rounded-2xl px-2.5 py-2 sm:px-3">
-                                            <button onClick={() => setModalState({ mode: 'view', question: q })} className="text-left group">
-                                                <span className="font-semibold text-[var(--color-text-primary)] group-hover:text-[var(--color-primary)] transition-colors block">
-                                                    {truncateText(q.questionText, 90)}
-                                                </span>
-                                                <span className="mt-2 inline-flex items-center gap-2">
-                                                    <Badge variant={TYPE_BADGE_VARIANT[q.questionType] || 'default'} size="sm">
-                                                        {typeLabel}
-                                                    </Badge>
-                                                </span>
-                                            </button>
-                                        </div>
-
-                                        <div className="w-full bg-[var(--color-block-white)] rounded-2xl px-2.5 py-2 text-left flex flex-col items-start sm:px-3 lg:text-center lg:items-center">
-                                            <Badge variant={DIFF_VARIANT[q.difficulty] || 'default'} dot>{q.difficulty}</Badge>
-                                        </div>
-
-                                        <div className="w-full bg-[var(--color-block-white)] rounded-2xl px-2.5 py-2 text-right flex flex-col items-end sm:px-3 sm:text-center sm:items-center">
-                                            <div className="font-bold text-[var(--color-text-primary)]">
-                                                {getQuestionMarks(q)}
-                                                {q.negativeMarks > 0 && (
-                                                    <span className="ml-1 text-xs text-[var(--color-danger)]">(-{q.negativeMarks})</span>
-                                                )}
-                                            </div>
-                                        </div>
-
-                                        <div className="w-full bg-[var(--color-block-white)] rounded-2xl px-2.5 py-2 text-right flex flex-col items-end sm:px-3 sm:text-center sm:items-center">
+                            {isLoading ? Array.from({ length: 8 }).map((_, i) => (
+                                <div key={i} className="border-b border-[var(--color-border-soft)] px-5 py-3.5"><div className="skeleton h-6 rounded-md" /></div>
+                            )) : questions.map((q) => {
+                                const qId = getQuestionId(q);
+                                const isSelected = selectedQuestions.includes(qId);
+                                const used = (q.usedInQuizzes || []).length;
+                                const typeLabel = QB_TYPE[q.questionType] ?? q.questionType;
+                                const level = q.difficulty ? q.difficulty.charAt(0) + q.difficulty.slice(1).toLowerCase() : '—';
+                                return (
+                                    <div key={qId} role="row"
+                                        {...pressable((event) => {
+                                            if (event?.target?.closest?.('button, input, a')) return;
+                                            setModalState({ mode: 'view', question: q });
+                                        }, `View question: ${truncateText(q.questionText, 60)}`)}
+                                        className={`qm-row cursor-pointer grid min-h-[60px] items-center gap-4 border-b border-[var(--color-border-soft)] px-5 py-2 ${isSelected ? 'bg-[var(--color-primary-light)]' : ''}`}
+                                        style={{ gridTemplateColumns: QB_COLS }}>
+                                        <input type="checkbox" checked={isSelected} onChange={() => toggleSelectQuestion(q)}
+                                            aria-label={`Select question: ${truncateText(q.questionText, 60)}`}
+                                            className="h-5 w-5 cursor-pointer accent-[var(--color-primary)]" />
+                                        <span className="truncate text-[15px]">{q.questionText}</span>
+                                        <span><span className={`${CHIP} ${CHIP_TONE.grey} whitespace-nowrap`}>{typeLabel}</span></span>
+                                        <span>{level}</span>
+                                        <span>{q.defaultMarks ?? q.marks ?? '—'}</span>
+                                        <span className={used ? '' : 'text-[var(--color-text-secondary)]'}>{used ? `${used} quiz${used === 1 ? '' : 'zes'}` : 'Not used yet'}</span>
+                                        <span className="flex items-center justify-end gap-1">
+                                            <button type="button" className="qm-link min-h-[44px] px-1 font-semibold text-[var(--color-primary)]"
+                                                onClick={() => setModalState({ mode: 'edit', question: q })}>Edit</button>
                                             <Dropdown
-                                                trigger={<button className="p-1.5 rounded-full text-[var(--color-text-primary)] bg-[var(--color-block-white)] hover:bg-[var(--color-primary-soft)] transition-colors"><MoreVertical size={16} /></button>}
+                                                trigger={<button type="button" aria-label="More actions" className="qm-icon-btn rounded-lg p-2 text-[var(--color-text-secondary)]"><MoreVertical size={16} /></button>}
                                                 items={[
                                                     { label: 'View', icon: <Eye size={14} />, onClick: () => setModalState({ mode: 'view', question: q }) },
-                                                    { label: 'Edit', icon: <Edit3 size={14} />, onClick: () => setModalState({ mode: 'edit', question: q }) },
                                                     { label: 'Duplicate', icon: <Copy size={14} />, onClick: () => openDuplicate(q) },
                                                     { divider: true },
-                                                    { label: 'Delete', icon: <Trash2 size={14} />, danger: true, onClick: () => setDeleteModal({ open: true, questionUuid: getQuestionId(q) }) },
+                                                    { label: 'Delete', icon: <Trash2 size={14} />, danger: true, onClick: () => setDeleteModal({ open: true, questionUuid: qId }) },
                                                 ]}
                                             />
-                                        </div>
-
-                                        <div className="hidden xl:flex w-full bg-[var(--color-block-white)] rounded-2xl px-3 py-2 text-center flex-col items-center">
-                                            {q.tags?.length ? (
-                                                <div className="flex flex-wrap gap-1 justify-center">
-                                                    {q.tags.slice(0, 2).map((t, idx) => (
-                                                        <span
-                                                            key={getTagKey(t, idx)}
-                                                            className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--color-primary-light)] text-[var(--color-primary)] font-semibold"
-                                                        >
-                                                            {getTagName(t)}
-                                                        </span>
-                                                    ))}
-                                                    {q.tags.length > 2 && (
-                                                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)] font-semibold">
-                                                            +{q.tags.length - 2} more
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            ) : (
-                                                <span className="text-[var(--color-text-muted)]">—</span>
-                                            )}
-                                        </div>
-
-                                        <div className="hidden xl:flex w-full bg-[var(--color-block-white)] rounded-2xl px-3 py-2 text-center flex-col items-center">
-                                            <span className="text-sm text-[var(--color-text-secondary)]">
-                                                {OPEN_ENDED_TYPES.includes(q.questionType) ? 'Open ended' : `${q.options?.length || 0} options`}
-                                            </span>
-                                        </div>
-
-                                        <div className="hidden xl:flex w-full bg-[var(--color-block-white)] rounded-2xl px-3 py-2 text-center flex-col items-center">
-                                            {!quizzes.length ? (
-                                                <span className="text-[var(--color-text-muted)]">—</span>
-                                            ) : quizzes.length === 1 ? (
-                                                <button onClick={() => navigate(`/admin/quizzes/${quizzes[0].quizUuid}/questions`)}
-                                                    className="text-xs px-2.5 py-1 rounded-full bg-[var(--color-primary-light)] text-[var(--color-primary)] font-medium hover:bg-[var(--color-primary-soft)] transition-colors truncate max-w-[140px]">
-                                                    {quizzes[0].quizTitle}
-                                                </button>
-                                            ) : (
-                                                <div className="relative group inline-flex">
-                                                    <span className="text-xs px-2.5 py-1 rounded-full bg-[var(--color-primary-light)] text-[var(--color-primary)] font-medium cursor-default">
-                                                        {quizzes.length} quizzes
-                                                    </span>
-                                                    <div className="absolute z-20 bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block">
-                                                        <div className="bg-[var(--color-bg-card)] rounded-xl shadow-xl border border-[var(--color-border-soft)] p-2 min-w-[180px] space-y-1">
-                                                            {quizzes.map((qz) => (
-                                                                <button key={qz.quizUuid}
-                                                                    onClick={() => navigate(`/admin/quizzes/${qz.quizUuid}/questions`)}
-                                                                    className="w-full text-left text-xs px-3 py-2 rounded-lg hover:bg-[var(--color-primary-soft)] text-[var(--color-text-secondary)] hover:text-[var(--color-primary)] transition-colors truncate">
-                                                                    {qz.quizTitle}
-                                                                </button>
-                                                            ))}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        <div className="hidden xl:flex w-full bg-[var(--color-block-white)] rounded-2xl px-3 py-2 text-center flex-col items-center">
-                                            <span className="text-xs text-[var(--color-text-secondary)] whitespace-nowrap">{formatDate(q.createdAt)}</span>
-                                        </div>
+                                        </span>
                                     </div>
-                                </div>
-                            );
-                        })
-                    )}
-                </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </section>
             )}
 
             {/* ─── Pagination ─── */}
@@ -469,7 +349,7 @@ export default function QuestionBank() {
                         onClick={() => deleteMut.mutate(deleteModal.questionUuid)}>Delete</Button>
                 </>}>
                 <div className="text-center">
-                    <div className="mx-auto w-14 h-14 rounded-full bg-[var(--color-danger-soft)] border-2 border-[var(--color-border)] flex items-center justify-center mb-4 shadow-[2px_2px_0_var(--color-border)]">
+                    <div className="mx-auto w-14 h-14 rounded-full bg-[var(--color-danger-soft)] border-2 border-[var(--color-border)] flex items-center justify-center mb-4 shadow-brutal-xs">
                         <AlertTriangle size={28} className="text-[var(--color-danger)]" />
                     </div>
                     <p className="text-sm text-[var(--color-text-secondary)] font-semibold mb-2">Are you sure you want to delete this question?</p>
@@ -483,8 +363,8 @@ export default function QuestionBank() {
                     <style>{`@keyframes slideUp { from { opacity:0; transform: translate(-50%, 20px); } to { opacity:1; transform: translate(-50%, 0); } }`}</style>
                     <div className="relative">
                         {cartQuizDropdownOpen && (
-                            <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-[var(--color-bg-card)] rounded-xl shadow-[6px_6px_0_var(--color-border)] border-2 border-[var(--color-border)] w-72 max-h-64 overflow-y-auto p-2 space-y-1">
-                                <p className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wide px-2 py-1">Select a Quiz</p>
+                            <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-[var(--color-bg-card)] rounded-xl shadow-brutal border-2 border-[var(--color-border)] w-72 max-h-64 overflow-y-auto p-2 space-y-1">
+                                <p className="text-xs font-semibold text-[var(--color-text-secondary)] tracking-wide px-2 py-1">Select a Quiz</p>
                                 {filteredSelectableQuizzes.length === 0 && (
                                     <p className="text-xs text-[var(--color-text-muted)] px-2 py-3 text-center">All selected questions already exist in available quizzes</p>
                                 )}
@@ -499,11 +379,11 @@ export default function QuestionBank() {
                                 ))}
                             </div>
                         )}
-                        <div className="flex items-center gap-3 px-5 py-3 rounded-2xl bg-[var(--color-bg-card)] text-[var(--color-text-primary)] border-2 border-[var(--color-border)] shadow-[6px_6px_0_var(--color-border)]">
+                        <div className="flex items-center gap-3 px-5 py-3 rounded-2xl bg-[var(--color-bg-card)] text-[var(--color-text-primary)] border-2 border-[var(--color-border)] shadow-brutal">
                             <span className="text-sm font-semibold">{selectedQuestions.length} question{selectedQuestions.length !== 1 ? 's' : ''}</span>
                             <div className="w-px h-5 bg-[var(--color-border)]" />
                             <button onClick={() => setCartQuizDropdownOpen(prev => !prev)}
-                                className="text-sm font-semibold px-4 py-1.5 rounded-full bg-[var(--color-primary)] text-[var(--color-text-inverse)] border-2 border-[var(--color-border)] shadow-[2px_2px_0_var(--color-border)] hover:brightness-90 transition-colors">
+                                className="text-sm font-semibold px-4 py-1.5 rounded-full bg-[var(--color-primary)] text-[var(--color-text-inverse)] border-2 border-[var(--color-border)] shadow-brutal-xs hover:brightness-90 transition-colors">
                                 {bulkAddMut.isPending ? 'Adding...' : 'Add to Quiz'}
                             </button>
                             <button onClick={() => {
@@ -1094,7 +974,7 @@ function ViewQuestionModal({ modalState, closeModal, setModalState, navigate }) 
                 {q.questionType === 'CODE_SNIPPET' && q.codeContent && (
                     <div className="border border-gray-200 rounded-xl overflow-hidden">
                         <div className="px-3 py-2 bg-gray-50 border-b border-gray-200">
-                            <h4 className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Code Snippet</h4>
+                            <h4 className="text-xs font-semibold text-gray-600 tracking-wide">Code Snippet</h4>
                         </div>
                         <pre className="p-4 bg-gray-900 text-gray-100 text-sm overflow-x-auto">
                             <code>{q.codeContent}</code>

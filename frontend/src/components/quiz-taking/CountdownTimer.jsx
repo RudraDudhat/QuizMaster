@@ -52,25 +52,19 @@ function CountdownTimer({ deadlineAt, onExpire }) {
         return () => clearInterval(id);
     }, [deadlineMs]);
 
-    const color = timeLeft === null ? 'var(--color-text-secondary)'
-        : timeLeft > 60 ? 'var(--color-text-primary)'
-        : timeLeft > 30 ? 'var(--color-warning)'
-        : 'var(--color-danger)';
-    const animation = timeLeft !== null && timeLeft <= 10 ? 'shake 0.5s infinite'
-        : timeLeft !== null && timeLeft <= 30 ? 'pulse 1s infinite' : 'none';
+    const low = timeLeft !== null && timeLeft <= 60;
 
     return (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-            <Clock size={16} style={{ color }} />
+        <div role="timer" aria-label="Time left in quiz"
+            style={{ display: 'flex', alignItems: 'center', gap: 8, height: 44, padding: '0 16px', borderRadius: 10, flexShrink: 0, background: low ? 'var(--color-danger)' : 'var(--color-ink)', color: '#FFFFFF' }}>
+            <Clock size={18} aria-hidden="true" />
             {timeLeft !== null ? (
-                <span
-                    role="timer"
-                    style={{ fontFamily: 'monospace', fontSize: 20, fontWeight: 700, color, animation, letterSpacing: '0.05em' }}
-                >
-                    {formatTimeLeft(timeLeft)}
-                </span>
+                <>
+                    <span className="font-display" style={{ fontSize: 18, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{formatTimeLeft(timeLeft)}</span>
+                    <span style={{ color: low ? '#FFFFFF' : '#C9D1DA', fontSize: 13 }}>left</span>
+                </>
             ) : (
-                <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>No time limit</span>
+                <span style={{ fontSize: 13 }}>No time limit</span>
             )}
         </div>
     );

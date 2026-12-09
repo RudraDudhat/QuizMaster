@@ -51,9 +51,9 @@ export default function Select({
                         w-full h-11 rounded-xl border-2 border-[var(--color-border)] bg-[var(--color-bg-card)] pl-3 pr-10 text-sm text-[var(--color-text-primary)]
                         appearance-none cursor-pointer
                         transition-all duration-150
-                        focus:outline-none focus:border-[var(--color-primary)] focus:shadow-[2px_2px_0_var(--color-primary)]
+                        focus:outline-none focus:border-[var(--color-primary)] focus:shadow-[0_0_0_3px_var(--color-primary-soft)]
                         disabled:bg-[var(--color-bg-muted)] disabled:text-[var(--color-text-muted)] disabled:cursor-not-allowed
-                        ${error ? 'border-[var(--color-danger)] focus:border-[var(--color-danger)] focus:shadow-[2px_2px_0_var(--color-danger)]' : ''}
+                        ${error ? 'border-[var(--color-danger)] focus:border-[var(--color-danger)] focus:shadow-[0_0_0_3px_var(--color-danger-soft)]' : ''}
                         ${className}
                     `}
                     {...(register || {})}
