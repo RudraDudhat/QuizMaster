@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { saveAnswer, submitAttempt, logAuditEvent } from '../../../api/attempt.api';
 import { truncateText } from '../../../utils/formatters';
+import { TAB_SWITCH_LIMIT, tabSwitchWarning } from '../../../utils/autoSubmit';
 import Modal from '../../../components/common/Modal';
 import Button from '../../../components/common/Button';
 import Spinner from '../../../components/common/Spinner';
@@ -160,12 +161,12 @@ export default function QuizTaking() {
             const result = await submitAttempt(uuid);
             clearLocal();
             navigate(`/student/results/${uuid}`, {
-                state: { resultData: result.data, autoSubmitted: true },
+                state: { resultData: result.data, autoSubmitted: true, autoSubmitReason: 'TIME_LIMIT' },
             });
         } catch {
             clearLocal();
             navigate(`/student/results/${uuid}`, {
-                state: { autoSubmitted: true },
+                state: { autoSubmitted: true, autoSubmitReason: 'TIME_LIMIT' },
             });
         }
     }, [navigate, saveCurrentAnswer]);
@@ -203,24 +204,48 @@ export default function QuizTaking() {
         try { localStorage.setItem(persistIdxKey, String(currentIndex)); } catch { /* quota */ }
     }, [currentIndex, persistIdxKey]);
 
+    // ── Tab-switch limit: hand the attempt in, flagged ────
+    // The attempt service flags and auto-submits the attempt when the
+    // TAB_SWITCH event that reaches the limit arrives; here we save the
+    // current answer first, send that event, then show the result.
+    const tabSwitchRef = useRef(0);
+    const endedRef = useRef(false);
+    const handleTabLimit = useCallback(async (n) => {
+        if (endedRef.current) return;
+        endedRef.current = true;
+        const uuid = attemptRef.current;
+        try { await saveCurrentAnswer(true); } catch { /* keep going */ }
+        try {
+            await logAuditEvent(uuid, { eventType: 'TAB_SWITCH', eventData: { count: n } });
+        } catch {
+            // Older backend without auto-submit: submit from here instead.
+            try { await submitAttempt(uuid); } catch { /* already submitted */ }
+        }
+        try { localStorage.removeItem(`qt:answers:${uuid}`); } catch { /* noop */ }
+        try { localStorage.removeItem(`qt:idx:${uuid}`); } catch { /* noop */ }
+        navigate(`/student/results/${uuid}`, {
+            replace: true,
+            state: { autoSubmitted: true, autoSubmitReason: 'TAB_SWITCH_LIMIT' },
+        });
+    }, [navigate, saveCurrentAnswer]);
+    const handleTabLimitRef = useRef(handleTabLimit);
+    handleTabLimitRef.current = handleTabLimit;
+
     // ── Anti-cheat ────────────────────────────────────────
     useEffect(() => {
         const onVisibility = () => {
-            if (document.hidden) {
-                setTabSwitchCount(prev => {
-                    const n = prev + 1;
-                    logAuditEvent(attemptRef.current, { eventType: 'TAB_SWITCH', eventData: { count: n } });
-                    const msg = n === 1
-                        ? '⚠️ Warning: You switched tabs. This has been recorded.'
-                        : n >= 3
-                            ? '🚨 Multiple tab switches detected. Your attempt may be flagged as suspicious.'
-                            : `⚠️ Tab switch #${n} recorded.`;
-                    setWarningModal({ open: true, message: msg });
-                    return n;
-                });
+            if (!document.hidden || endedRef.current) return;
+            const n = tabSwitchRef.current + 1;
+            tabSwitchRef.current = n;
+            setTabSwitchCount(n);
+            if (n >= TAB_SWITCH_LIMIT) {
+                handleTabLimitRef.current(n);
+                return;
             }
+            logAuditEvent(attemptRef.current, { eventType: 'TAB_SWITCH', eventData: { count: n } }).catch(() => {});
+            setWarningModal({ open: true, message: tabSwitchWarning(n) });
         };
-        const onFS      = () => { if (!document.fullscreenElement) logAuditEvent(attemptRef.current, { eventType: 'FULLSCREEN_EXIT', eventData: {} }); };
+        const onFS      = () => { if (!document.fullscreenElement && !endedRef.current) logAuditEvent(attemptRef.current, { eventType: 'FULLSCREEN_EXIT', eventData: {} }); };
         const noCtx     = e => e.preventDefault();
         const noCopy    = e => e.preventDefault();
         const noBefore  = e => { e.preventDefault(); e.returnValue = ''; };
@@ -654,12 +679,12 @@ export default function QuizTaking() {
                 <Modal
                     isOpen={warningModal.open}
                     onClose={() => setWarningModal({ open: false, message: '' })}
-                    title="Warning"
+                    title="Stay on the quiz tab"
                     size="sm"
                     closeOnBackdrop={false}
                     footer={
                         <Button variant="primary" onClick={() => setWarningModal({ open: false, message: '' })}>
-                            I Understand
+                            Back to the quiz
                         </Button>
                     }
                 >

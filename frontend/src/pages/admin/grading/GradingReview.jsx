@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { getAttemptForGrading, gradeEssayAnswer } from '../../../api/grading.api';
 import { QuestionCard } from '../../student/results/AttemptReview';
+import { autoSubmitText } from '../../../utils/autoSubmit';
 import { formatScore, formatDateTime } from '../../../utils/formatters';
 import Card from '../../../components/ui/Card';
 import Button from '../../../components/common/Button';
@@ -257,6 +258,15 @@ export default function GradingReview() {
                     </p>
                 </div>
             </div>
+
+            {autoSubmitText(review?.autoSubmitReason, { admin: true, tabSwitches: review?.tabSwitchCount }) && (
+                <div role="status" className="box-status" style={{ borderColor: 'var(--color-warning)', background: 'var(--color-warning-soft)', padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <AlertCircle size={18} aria-hidden="true" style={{ flexShrink: 0, color: 'var(--color-warning)' }} />
+                    <span className="text-sm text-[var(--color-text-primary)]">
+                        {autoSubmitText(review.autoSubmitReason, { admin: true, tabSwitches: review.tabSwitchCount })}
+                    </span>
+                </div>
+            )}
 
             {allQuestions.length === 0 ? (
                 <Card padding="lg" className="text-center bg-[var(--color-block-cream)]">

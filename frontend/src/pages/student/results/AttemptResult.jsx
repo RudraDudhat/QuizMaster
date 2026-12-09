@@ -2,9 +2,10 @@ import { useState, useEffect } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-    CheckCircle2, XCircle, Clock, AlertCircle, X, ArrowRight, RotateCcw, List, ChevronRight, Hourglass,
+    CheckCircle2, XCircle, Clock, AlertCircle, AlertTriangle, X, ArrowRight, RotateCcw, List, ChevronRight, Hourglass,
 } from 'lucide-react';
 import { getAttemptResult } from '../../../api/attempt.api';
+import { autoSubmitText } from '../../../utils/autoSubmit';
 import { formatScore, formatDuration, formatDateTime } from '../../../utils/formatters';
 import Badge from '../../../components/common/Badge';
 import Button from '../../../components/common/Button';
@@ -36,13 +37,25 @@ function CountUp({ target, duration = 1500 }) {
     return <>{val.toFixed(2)}</>;
 }
 
+// Why the attempt was handed in without the student pressing Submit. Comes
+// from the server, so it still shows when the result is opened later from
+// History; right after submitting, the redirect state fills the gap.
+function AutoSubmitNotice({ reason, tabSwitches }) {
+    const text = autoSubmitText(reason, { tabSwitches });
+    if (!text) return null;
+    return (
+        <div role="status" className="box-status" style={{ borderColor: 'var(--color-warning)', background: 'var(--color-warning-soft)', padding: '12px 16px', display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+            <AlertTriangle size={18} style={{ color: 'var(--color-warning)', flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+            <span style={{ fontSize: 14, lineHeight: 1.5, color: 'var(--color-text-primary)' }}>{text}</span>
+        </div>
+    );
+}
+
 export default function AttemptResult() {
     const { attemptUuid } = useParams();
     const location = useLocation();
     const navigate = useNavigate();
 
-    const autoSubmitted = location.state?.autoSubmitted ?? false;
-    const [bannerVisible, setBannerVisible] = useState(autoSubmitted);
     const [iconReady, setIconReady] = useState(false);
 
     // Always hit the full result endpoint — the submit-time response (passed
@@ -57,6 +70,10 @@ export default function AttemptResult() {
     });
 
     const result = response?.data;
+    const autoReason = result?.autoSubmitReason
+        ?? location.state?.autoSubmitReason
+        ?? (location.state?.autoSubmitted ? 'TIME_LIMIT' : null);
+    const autoNotice = <AutoSubmitNotice reason={autoReason} tabSwitches={result?.tabSwitchCount} />;
 
     useEffect(() => { window.scrollTo(0, 0); }, [attemptUuid]);
 
@@ -112,18 +129,8 @@ export default function AttemptResult() {
                 <style>{`
                     @keyframes popIn{0%{opacity:0;transform:scale(0.3)}70%{transform:scale(1.1)}100%{opacity:1;transform:scale(1)}}
                 `}</style>
-                {bannerVisible && (
-                    <div style={{ background: 'var(--color-warning-soft)', borderBottom: '1px solid var(--color-warning)', padding: '12px 20px', display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <Clock size={18} style={{ color: 'var(--color-warning)', flexShrink: 0 }} aria-hidden="true" />
-                        <span style={{ fontSize: 14, color: 'var(--color-warning)', flex: 1 }}>
-                            ⏱️ Your quiz was automatically submitted because the time limit was reached.
-                        </span>
-                        <button className="qm-icon-btn rounded-full" onClick={() => setBannerVisible(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-warning)', display: 'flex', alignItems: 'center', padding: 4 }} aria-label="Dismiss">
-                            <X size={16} />
-                        </button>
-                    </div>
-                )}
                 <div style={{ maxWidth: 640, margin: '0 auto', padding: '24px 16px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    {autoNotice}
                     <div className="box-card" style={{ background: 'var(--color-bg-card)', borderRadius: 24, border: '3px solid var(--color-border)', boxShadow: '6px 6px 0 var(--color-border)', padding: 'clamp(32px,6vw,56px) clamp(20px,5vw,40px)', textAlign: 'center', position: 'relative', overflow: 'hidden' }}>
                         <div style={{ position: 'absolute', top: -50, right: -50, width: 180, height: 180, borderRadius: '50%', background: 'rgba(99,102,241,0.06)', pointerEvents: 'none' }} />
                         <div style={{ position: 'absolute', bottom: -40, left: -40, width: 140, height: 140, borderRadius: '50%', background: 'rgba(99,102,241,0.04)', pointerEvents: 'none' }} />
@@ -172,20 +179,9 @@ export default function AttemptResult() {
 
     return (
         <div style={{ background: 'var(--color-bg-page)', paddingBottom: 24 }}>
-            {/* Auto-submitted notice */}
-            {bannerVisible && (
-                <div role="status" style={{ background: 'var(--color-warning-soft)', borderBottom: '2px solid var(--color-warning)', padding: '10px 20px', display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <Clock size={18} style={{ color: 'var(--color-warning)', flexShrink: 0 }} aria-hidden="true" />
-                    <span style={{ fontSize: 14, color: 'var(--color-text-primary)', flex: 1 }}>
-                        Time ran out, so your answers were submitted automatically.
-                    </span>
-                    <button className="qm-icon-btn rounded-full" aria-label="Dismiss" onClick={() => setBannerVisible(false)} style={{ background: 'none', border: 'none', color: 'var(--color-text-secondary)', display: 'flex', alignItems: 'center', padding: 4 }}>
-                        <X size={16} />
-                    </button>
-                </div>
-            )}
 
             <div style={{ maxWidth: 720, margin: '0 auto', padding: '20px 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {autoNotice}
 
                 {/* ── Summary: everything the student came to see ── */}
                 <div className="box-card" style={{ background: 'var(--color-bg-card)', padding: 'clamp(18px,3vw,26px)' }}>

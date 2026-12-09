@@ -681,9 +681,17 @@ export default function Analytics() {
                                                             <TD style={{ whiteSpace: 'nowrap', color: 'var(--color-text-secondary)' }}>{a.timeTakenSeconds != null ? formatDuration(a.timeTakenSeconds) : '—'}</TD>
                                                             <TD style={{ whiteSpace: 'nowrap', color: 'var(--color-text-secondary)' }}>{formatDateTime(a.submittedAt)}</TD>
                                                             <TD>
-                                                                {a.isFlaggedSuspicious && <Badge variant="danger" size="sm">⚠️ Flagged</Badge>}
+                                                                {!a.isFlaggedSuspicious && !(a.tabSwitchCount > 0) && (
+                                                                    <span style={{ color: 'var(--color-text-muted)' }} aria-label="No flags">—</span>
+                                                                )}
+                                                                {a.isFlaggedSuspicious && <Badge variant="danger" size="sm">Flagged</Badge>}
+                                                                {a.autoSubmitted && a.isFlaggedSuspicious && (
+                                                                    <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-primary)', marginTop: 4, whiteSpace: 'nowrap' }}>
+                                                                        Submitted after leaving the tab
+                                                                    </div>
+                                                                )}
                                                                 {a.tabSwitchCount > 0 && (
-                                                                    <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginTop: a.isFlaggedSuspicious ? 4 : 0 }}>
+                                                                    <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginTop: 2, whiteSpace: 'nowrap' }}>
                                                                         {a.tabSwitchCount} tab switch{a.tabSwitchCount !== 1 ? 'es' : ''}
                                                                     </div>
                                                                 )}
