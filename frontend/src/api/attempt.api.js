@@ -16,6 +16,13 @@ export const saveAnswer = async (attemptUuid, answerData) => {
     return data;
 };
 
+// Starts a timed question's own clock on first open; on later opens it only
+// reports what is left (server clock). { remainingSeconds, locked, ... }
+export const openQuestion = async (attemptUuid, quizQuestionUuid) => {
+    const { data } = await api.post(`/student/attempts/${attemptUuid}/questions/${quizQuestionUuid}/open`);
+    return data;
+};
+
 export const submitAttempt = async (attemptUuid) => {
     const { data } = await api.post(`/student/attempts/${attemptUuid}/submit`);
     return data;

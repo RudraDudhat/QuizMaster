@@ -114,17 +114,17 @@ export default function NotificationBell() {
      */
     const resolveActionUrl = (notif) => {
         const url = notif?.actionUrl;
-        if (!url) return null;
 
-        // /quizzes/attempts/<uuid> → student result page
-        const attemptMatch = url.match(/^\/quizzes\/attempts\/(.+)$/);
-        if (attemptMatch) return `/student/results/${attemptMatch[1]}`;
-
-        // Reference + UUID fallback when actionUrl is broken/blank but the
-        // notification still points at a quiz attempt.
-        if ((!url || url === '#') && notif?.referenceType === 'QUIZ_ATTEMPT' && notif?.referenceUuid) {
+        // Notifications about an attempt always open its result page. Older
+        // ones carry backend-style paths (/attempts/<uuid>/result,
+        // /quizzes/attempts/<uuid>) that don't exist in the app.
+        if (['ATTEMPT', 'QUIZ_ATTEMPT'].includes(notif?.referenceType) && notif?.referenceUuid) {
             return `/student/results/${notif.referenceUuid}`;
         }
+        if (!url) return null;
+        const attemptMatch = url.match(/^\/(?:quizzes\/)?attempts\/([^/]+)(?:\/result)?$/);
+        if (attemptMatch) return `/student/results/${attemptMatch[1]}`;
+        if (url === '#') return null;
         return url;
     };
 

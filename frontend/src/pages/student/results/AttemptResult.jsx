@@ -2,9 +2,10 @@ import { useState, useEffect } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-    CheckCircle2, XCircle, Clock, AlertCircle, AlertTriangle, X, ArrowRight, RotateCcw, List, ChevronRight, Hourglass,
+    Trophy, CheckCircle2, XCircle, Clock, AlertCircle, AlertTriangle, X, ArrowRight, RotateCcw, List, ChevronRight, Hourglass,
 } from 'lucide-react';
 import { getAttemptResult } from '../../../api/attempt.api';
+import { getStudentLeaderboard } from '../../../api/leaderboard.api';
 import { autoSubmitText } from '../../../utils/autoSubmit';
 import { exitFullscreen } from '../../../utils/fullscreen';
 import { formatScore, formatDuration, formatDateTime } from '../../../utils/formatters';
@@ -70,6 +71,16 @@ export default function AttemptResult() {
     });
 
     const result = response?.data;
+    // Only quizzes with "Show leaderboard" on answer this; otherwise the
+    // card simply doesn't appear.
+    const { data: boardRes } = useQuery({
+        queryKey: ['student-leaderboard', result?.quizUuid],
+        queryFn: () => getStudentLeaderboard(result.quizUuid),
+        enabled: !!result?.quizUuid && !(result?.pendingReviewCount > 0),
+        retry: false,
+        staleTime: 30_000,
+    });
+    const board = boardRes?.data;
     const autoReason = result?.autoSubmitReason
         ?? location.state?.autoSubmitReason
         ?? (location.state?.autoSubmitted ? 'TIME_LIMIT' : null);
@@ -212,7 +223,6 @@ export default function AttemptResult() {
                                 <div className="text-left sm:text-right" style={{ fontSize: 14, color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>
                                     <div><strong style={{ color: 'var(--color-text-primary)', fontSize: 18 }}>{formatScore(result?.marksObtained, result?.totalMarksPossible)}</strong> marks</div>
                                     {result?.passMarks != null && <div>{result.passMarks} needed to pass</div>}
-                                    {result?.rank ? <div>Rank #{result.rank}</div> : null}
                                 </div>
                             </div>
                             {deducted > 0 && (
@@ -233,6 +243,19 @@ export default function AttemptResult() {
                         </div>
                     ))}
                 </div>
+
+                {/* ── Leaderboard ── */}
+                {board?.you && (
+                    <div className="box-tile" style={{ background: 'var(--color-bg-card)', padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                        <Trophy size={18} aria-hidden="true" style={{ color: 'var(--color-warning)', flexShrink: 0 }} />
+                        <span style={{ flex: 1, minWidth: 180, fontSize: 14, color: 'var(--color-text-primary)' }}>
+                            You're <strong>#{board.you.rank}</strong> of {board.totalParticipants} on the leaderboard
+                        </span>
+                        <Button variant="outline" size="sm" onClick={() => navigate(`/student/quizzes/${result.quizUuid}/leaderboard`)}>
+                            View leaderboard
+                        </Button>
+                    </div>
+                )}
 
                 {/* ── What next ── */}
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, paddingTop: 4 }}>

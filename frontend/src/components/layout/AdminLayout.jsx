@@ -113,12 +113,12 @@ export default function AdminLayout({ children }) {
             {/* Top Navbar */}
             <header className="fixed top-0 left-0 right-0 h-16 bg-[var(--color-bg-card)] border-b-2 border-[var(--color-border)] z-50 flex items-center justify-between px-4 lg:px-6">
                 <div className="flex items-center gap-3">
+                    {/* Phones only: opens the menu drawer. On larger screens the
+                        sidebar is always there and collapses from its own button. */}
                     <button
-                        onClick={() => {
-                            if (window.innerWidth < 768) setMobileOpen(true);
-                            else setCollapsed((c) => !c);
-                        }}
-                        className="p-2 rounded-full border-2 border-[var(--color-border)] text-[var(--color-text-primary)] hover:bg-[var(--color-primary-soft)] transition-colors"
+                        onClick={() => setMobileOpen(true)}
+                        aria-label="Open menu"
+                        className="md:hidden p-2 rounded-full border-2 border-[var(--color-border)] text-[var(--color-text-primary)] hover:bg-[var(--color-primary-soft)] transition-colors"
                     >
                         <Menu size={20} />
                     </button>

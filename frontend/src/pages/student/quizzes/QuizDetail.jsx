@@ -299,7 +299,12 @@ export default function QuizDetail() {
                         <Card padding="lg" shadow="sm">
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
                                 <h3 style={{ fontSize: 16, fontWeight: 700, color: 'var(--color-text-primary)', margin: 0 }}>Your attempts</h3>
-                                <Button variant="outline" size="sm" onClick={() => navigate('/student/history')}>See all attempts</Button>
+                                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                                    {quiz?.showLeaderboard && (
+                                        <Button variant="outline" size="sm" icon={<Trophy size={14} />} onClick={() => navigate(`/student/quizzes/${quizUuid}/leaderboard`)}>Leaderboard</Button>
+                                    )}
+                                    <Button variant="outline" size="sm" onClick={() => navigate('/student/history')}>See all attempts</Button>
+                                </div>
                             </div>
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
                                 {[

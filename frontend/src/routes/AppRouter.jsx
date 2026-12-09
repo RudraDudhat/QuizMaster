@@ -39,6 +39,8 @@ const GradingReview = lazy(() => import('../pages/admin/grading/GradingReview'))
 const StudentDashboard = lazy(() => import('../pages/student/Dashboard'));
 const QuizBrowse = lazy(() => import('../pages/student/quizzes/QuizBrowse'));
 const QuizDetail = lazy(() => import('../pages/student/quizzes/QuizDetail'));
+const StudentQuizLeaderboard = lazy(() => import('../pages/student/leaderboard/QuizLeaderboard'));
+const AdminQuizLeaderboard = lazy(() => import('../pages/admin/quizzes/QuizLeaderboard'));
 const QuizTaking = lazy(() => import('../pages/student/quiz-taking/QuizTaking'));
 const AttemptResult = lazy(() => import('../pages/student/results/AttemptResult'));
 const AttemptReview = lazy(() => import('../pages/student/results/AttemptReview'));
@@ -153,6 +155,7 @@ export default function AppRouter() {
                         <Route path="/admin/quizzes/create" element={<CreateQuiz />} />
                         <Route path="/admin/quizzes/:quizUuid/edit" element={<EditQuiz />} />
                         <Route path="/admin/quizzes/:quizUuid/questions" element={<QuizQuestionManager />} />
+                        <Route path="/admin/quizzes/:quizUuid/leaderboard" element={<AdminQuizLeaderboard />} />
                         <Route path="/admin/questions" element={<QuestionBank />} />
                         <Route path="/admin/groups" element={<GroupManagement />} />
                         <Route path="/admin/students" element={<StudentList />} />
@@ -171,6 +174,7 @@ export default function AppRouter() {
                         <Route path="/student/dashboard" element={<StudentDashboard />} />
                         <Route path="/student/quizzes" element={<QuizBrowse />} />
                         <Route path="/student/quizzes/:quizUuid" element={<QuizDetail />} />
+                        <Route path="/student/quizzes/:quizUuid/leaderboard" element={<StudentQuizLeaderboard />} />
                         <Route path="/student/results/:attemptUuid" element={<AttemptResult />} />
                         <Route path="/student/results/:attemptUuid/review" element={<AttemptReview />} />
                         <Route path="/student/history" element={<AttemptHistory />} />

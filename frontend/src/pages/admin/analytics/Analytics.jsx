@@ -655,7 +655,15 @@ export default function Analytics() {
 
                             {/* E. Attempts */}
                             <Card padding="lg" shadow="sm" className="bg-[var(--color-block-sky)]">
-                                <SectionHead title="All Attempts" subtitle={`${attemptsTotalElements} total`} />
+                                <SectionHead
+                                    title="All Attempts"
+                                    subtitle={`${attemptsTotalElements} total`}
+                                    action={
+                                        <button className="qm-link" onClick={() => navigate(`/admin/quizzes/${selectedQuizUuid}/leaderboard`)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-primary)', fontWeight: 600, fontSize: 13 }}>
+                                            View leaderboard
+                                        </button>
+                                    }
+                                />
                                 {attemptsLoading ? (
                                     <table style={{ width: '100%', borderCollapse: 'collapse' }}><tbody><ShimmerRows cols={8} rows={10} /></tbody></table>
                                 ) : attempts.length === 0 ? (

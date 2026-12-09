@@ -6,7 +6,7 @@ import {
     Lightbulb, X, AlertTriangle, CheckCircle,
     Save,
 } from 'lucide-react';
-import { saveAnswer, submitAttempt, logAuditEvent } from '../../../api/attempt.api';
+import { saveAnswer, submitAttempt, logAuditEvent, openQuestion } from '../../../api/attempt.api';
 import { truncateText } from '../../../utils/formatters';
 import { TAB_SWITCH_LIMIT, tabSwitchWarning } from '../../../utils/autoSubmit';
 import { isFullscreen, enterFullscreen } from '../../../utils/fullscreen';
@@ -128,15 +128,63 @@ export default function QuizTaking() {
     questionsRef.current    = questions;
     attemptRef.current      = attemptUuid;
 
+    // ── Per-question clock ────────────────────────────────
+    // A timed question's clock starts the first time it is opened and keeps
+    // running while the student is on other questions, so coming back only
+    // gives what is left. When it runs out the question locks: the saved
+    // answer stays, read-only. The server owns the start time (reload-proof)
+    // and refuses late changes; deadlines here are local ms for display.
+    const deadlinesKey = `qt:qdeadline:${attemptUuid}`;
+    const [deadlines, setDeadlines] = useState(() => {
+        try { return JSON.parse(localStorage.getItem(deadlinesKey)) || {}; } catch { return {}; }
+    });
+    const [lockedKeys, setLockedKeys] = useState(() => new Set());
+    const deadlinesRef = useRef(deadlines);
+    const lockedRef    = useRef(lockedKeys);
+    deadlinesRef.current = deadlines;
+    lockedRef.current    = lockedKeys;
+    const isLockedKey = useCallback((key) => {
+        if (!key) return false;
+        if (lockedRef.current.has(key)) return true;
+        const d = deadlinesRef.current[key];
+        return d != null && Date.now() >= d;
+    }, []);
+    const lockQuestion = useCallback((key) => {
+        setLockedKeys(prev => (prev.has(key) ? prev : new Set(prev).add(key)));
+    }, []);
+    useEffect(() => {
+        try { localStorage.setItem(deadlinesKey, JSON.stringify(deadlines)); } catch { /* quota */ }
+    }, [deadlines, deadlinesKey]);
+    useEffect(() => {
+        const secs = currentQuestion?.perQuestionSecs;
+        if (!secs || !qKey || !attemptUuid) return;
+        let cancelled = false;
+        // Local estimate first so the countdown shows at once; the server
+        // answer below corrects it (revisit, reload, other device).
+        setDeadlines(prev => (prev[qKey] ? prev : { ...prev, [qKey]: Date.now() + secs * 1000 }));
+        openQuestion(attemptUuid, qKey).then((res) => {
+            const t = res?.data;
+            if (cancelled || !t || t.remainingSeconds == null) return;
+            setDeadlines(prev => ({ ...prev, [qKey]: Date.now() + t.remainingSeconds * 1000 }));
+            if (t.locked) lockQuestion(qKey);
+        }).catch(() => { /* keep the local estimate */ });
+        return () => { cancelled = true; };
+    }, [qKey, currentQuestion?.perQuestionSecs, attemptUuid, lockQuestion]);
+    const currentDeadline = currentQuestion?.perQuestionSecs ? deadlines[qKey] : null;
+    const currentLocked   = !!qKey && (lockedKeys.has(qKey) || (currentDeadline != null && Date.now() >= currentDeadline));
+
     // ── Save current answer ───────────────────────────────
     // BUG FIX: send quizQuestionUuid + selectedOptionUuids (not quizQuestionId/selectedOptionIds)
-    const saveCurrentAnswer = useCallback(async (silent = false) => {
+    const saveCurrentAnswer = useCallback(async (silent = false, { force = false } = {}) => {
         const idx = currentIdxRef.current;
         const qs  = questionsRef.current;
         const qq  = qs[idx];
         if (!qq?.quizQuestionUuid) return;
 
         const key = qq.quizQuestionUuid;
+        // A locked question's answer is final; only the save made at the
+        // moment its time runs out (force) still goes through.
+        if (!force && isLockedKey(key)) return;
         const ans = answersRef.current[key];
 
         if (!silent) setAutoSaving(true);
@@ -170,6 +218,7 @@ export default function QuizTaking() {
         const clearLocal = () => {
             try { localStorage.removeItem(`qt:answers:${uuid}`); } catch { /* noop */ }
             try { localStorage.removeItem(`qt:idx:${uuid}`); } catch { /* noop */ }
+            try { localStorage.removeItem(`qt:qdeadline:${uuid}`); } catch { /* noop */ }
         };
         try {
             const result = await submitAttempt(uuid);
@@ -192,14 +241,17 @@ export default function QuizTaking() {
 
     // Per-question auto-advance when perQuestionSecs expires
     // (called once by <QuestionCountdown>).
-    const handleQuestionTimeUp = useCallback(() => {
-        saveCurrentAnswer(true);
-        toast('⏱ Time up for this question!', { icon: '⚡' });
-        if (currentIdxRef.current < questionsRef.current.length - 1) {
+    const handleQuestionTimeUp = useCallback(async () => {
+        const key = qKeyRef.current;
+        await saveCurrentAnswer(true, { force: true });
+        lockQuestion(key);
+        const isLast = currentIdxRef.current >= questionsRef.current.length - 1;
+        toast(isLast ? "Time's up for this question. Your answer was saved." : "Time's up for that question. Your answer was saved.", { icon: '⏱' });
+        if (!isLast) {
             setCurrentIndex(p => p + 1);
             setShowHint(false);
         }
-    }, [saveCurrentAnswer]);
+    }, [saveCurrentAnswer, lockQuestion]);
 
     // ── Auto-save every 30 s ──────────────────────────────
     useEffect(() => {
@@ -237,6 +289,7 @@ export default function QuizTaking() {
         }
         try { localStorage.removeItem(`qt:answers:${uuid}`); } catch { /* noop */ }
         try { localStorage.removeItem(`qt:idx:${uuid}`); } catch { /* noop */ }
+        try { localStorage.removeItem(`qt:qdeadline:${uuid}`); } catch { /* noop */ }
         navigate(`/student/results/${uuid}`, {
             replace: true,
             state: { autoSubmitted: true, autoSubmitReason: 'TAB_SWITCH_LIMIT' },
@@ -284,7 +337,7 @@ export default function QuizTaking() {
     // <QuestionRenderer> re-renders only when its own answer changes.
     const setCurrentAns = useCallback((updater) => {
         const key = qKeyRef.current;
-        if (!key) return;
+        if (!key || isLockedKey(key)) return;
         setAnswers(prev => {
             const cur  = prev[key] ?? {};
             const next = typeof updater === 'function' ? updater(cur) : updater;
@@ -360,6 +413,7 @@ export default function QuizTaking() {
     };
 
     const openHint = () => {
+        if (currentLocked) return;
         setShowHint(true);
         if (!qKey) return;
         setAnswers(prev => ({ ...prev, [qKey]: { ...(prev[qKey] ?? {}), hintUsed: true } }));
@@ -376,6 +430,7 @@ export default function QuizTaking() {
             // later attempt of the same quiz.
             try { localStorage.removeItem(persistKey); } catch { /* noop */ }
             try { localStorage.removeItem(persistIdxKey); } catch { /* noop */ }
+            try { localStorage.removeItem(deadlinesKey); } catch { /* noop */ }
             navigate(`/student/results/${attemptUuid}`, { state: { resultData: result.data } });
         } catch {
             toast.error('Failed to submit. Please try again.');
@@ -488,10 +543,14 @@ export default function QuizTaking() {
                                 </div>
 
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                    {currentQuestion?.perQuestionSecs ? (
+                                    {currentLocked ? (
+                                        <span style={{ padding: '4px 10px', borderRadius: 20, background: 'var(--color-bg-muted)', color: 'var(--color-text-secondary)', fontSize: 12, fontWeight: 700 }}>
+                                            Time's up
+                                        </span>
+                                    ) : currentDeadline ? (
                                         <QuestionCountdown
                                             key={qKey}
-                                            seconds={currentQuestion.perQuestionSecs}
+                                            deadline={currentDeadline}
                                             onExpire={handleQuestionTimeUp}
                                         />
                                     ) : null}
@@ -502,7 +561,7 @@ export default function QuizTaking() {
                                     >
                                         🚩
                                     </button>
-                                    {currentQuestion?.hintText && (
+                                    {currentQuestion?.hintText && !currentLocked && (
                                         <button className="qm-icon-btn"
                                             onClick={openHint}
                                             style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 8, border: '1px solid var(--color-border-soft)', background: 'var(--color-bg-card)', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: 'var(--color-warning)', transition: 'all 0.15s' }}
@@ -551,11 +610,18 @@ export default function QuizTaking() {
 
                             {/* Answer section */}
                             <div className="box-card" style={{ background: 'var(--color-bg-card)', borderRadius: 14, padding: '20px 24px', border: '1px solid var(--color-border-soft)', marginBottom: 24, boxShadow: 'var(--shadow-soft)' }}>
-                                <QuestionRenderer
-                                    question={currentQuestion}
-                                    ans={currentAns}
-                                    setAns={setCurrentAns}
-                                />
+                                {currentLocked && (
+                                    <p role="status" style={{ margin: '0 0 14px', fontSize: 13, fontWeight: 600, color: 'var(--color-text-secondary)' }}>
+                                        Time's up for this question. Your answer is saved and can't be changed.
+                                    </p>
+                                )}
+                                <div inert={currentLocked} aria-disabled={currentLocked || undefined} style={currentLocked ? { opacity: 0.65 } : undefined}>
+                                    <QuestionRenderer
+                                        question={currentQuestion}
+                                        ans={currentAns}
+                                        setAns={setCurrentAns}
+                                    />
+                                </div>
                             </div>
 
                             {/* Navigation row */}

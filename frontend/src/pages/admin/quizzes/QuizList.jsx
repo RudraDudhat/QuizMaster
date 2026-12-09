@@ -4,7 +4,7 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
     Search, Plus, BookOpen, MoreVertical, Edit3, Copy,
-    Trash2, Eye, Archive, Send, ListChecks, AlertTriangle,
+    Trash2, Eye, Archive, Send, ListChecks, AlertTriangle, Trophy,
 } from 'lucide-react';
 import { getAllQuizzes, deleteQuiz, duplicateQuiz, updateQuizStatus } from '../../../api/quiz.api';
 import {
@@ -86,6 +86,7 @@ export default function QuizList() {
         const items = [
             { label: 'Edit', icon: <Edit3 size={14} />, onClick: () => navigate(`/admin/quizzes/${quiz.uuid}/edit`) },
             { label: 'Questions', icon: <ListChecks size={14} />, onClick: () => navigate(`/admin/quizzes/${quiz.uuid}/questions`) },
+            { label: 'Leaderboard', icon: <Trophy size={14} />, onClick: () => navigate(`/admin/quizzes/${quiz.uuid}/leaderboard`) },
             { label: 'Duplicate', icon: <Copy size={14} />, onClick: () => duplicateMut.mutate(quiz.uuid) },
             { divider: true },
         ];

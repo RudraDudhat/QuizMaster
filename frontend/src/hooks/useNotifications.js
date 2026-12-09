@@ -20,7 +20,8 @@ export default function useNotifications() {
         refetchInterval: 30_000,
         refetchIntervalInBackground: false,
     });
-    const unreadCount = countResponse?.data?.count ?? 0;
+    // notification-service answers { unreadCount }; older builds used { count }.
+    const unreadCount = countResponse?.data?.unreadCount ?? countResponse?.data?.count ?? 0;
 
     // Notifications list (first page)
     const {
