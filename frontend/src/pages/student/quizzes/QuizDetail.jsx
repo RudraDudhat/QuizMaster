@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { enterFullscreen, exitFullscreen } from '../../../utils/fullscreen';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
@@ -101,6 +102,8 @@ export default function QuizDetail() {
             return;
         }
 
+        // Must run inside the click, before any await, or the browser refuses.
+        enterFullscreen();
         setStarting(true);
         setAccessCodeError('');
         try {
@@ -109,6 +112,7 @@ export default function QuizDetail() {
             const attemptUuid = result.data.attemptUuid;
             navigate(`/student/quiz/${attemptUuid}`, { state: { attemptData: result.data } });
         } catch (error) {
+            exitFullscreen();
             const msg = error.response?.data?.message ?? '';
             if (msg.toLowerCase().includes('access code')) {
                 setAccessCodeError('Invalid access code. Please try again.');
@@ -424,6 +428,7 @@ export default function QuizDetail() {
                             : 'There is no time limit, but the attempt stays open until you submit.'}
                     </li>
                     {quiz?.timeLimitSeconds ? <li>Your answers are submitted automatically when time runs out.</li> : null}
+                    <li>The quiz opens in full screen. Stay on the quiz tab: leaving it 3 times submits your quiz.</li>
                     {quiz?.maxAttempts > 0 && (
                         <li>
                             This uses attempt <strong>{(quiz?.attemptsUsed ?? 0) + 1} of {quiz.maxAttempts}</strong>

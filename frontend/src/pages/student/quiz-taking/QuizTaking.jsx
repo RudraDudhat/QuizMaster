@@ -4,11 +4,12 @@ import toast from 'react-hot-toast';
 import {
     Grid3X3, Send, ChevronLeft, ChevronRight,
     Lightbulb, X, AlertTriangle, CheckCircle,
-    Save,
+    Save, Maximize2,
 } from 'lucide-react';
 import { saveAnswer, submitAttempt, logAuditEvent } from '../../../api/attempt.api';
 import { truncateText } from '../../../utils/formatters';
 import { TAB_SWITCH_LIMIT, tabSwitchWarning } from '../../../utils/autoSubmit';
+import { isFullscreen, enterFullscreen, exitFullscreen } from '../../../utils/fullscreen';
 import Modal from '../../../components/common/Modal';
 import Button from '../../../components/common/Button';
 import Spinner from '../../../components/common/Spinner';
@@ -91,6 +92,19 @@ export default function QuizTaking() {
     // eslint-disable-next-line no-unused-vars -- only the setter is used; count is consumed inside the updater callback
     const [tabSwitchCount,     setTabSwitchCount]     = useState(0);
     const [warningModal,       setWarningModal]       = useState({ open: false, message: '' });
+    // Full screen is entered from the Start click on the quiz page. If the
+    // student pressed Esc or reloaded, offer a button to go back in.
+    const [inFullscreen, setInFullscreen] = useState(isFullscreen);
+    useEffect(() => {
+        const sync = () => setInFullscreen(isFullscreen());
+        document.addEventListener('fullscreenchange', sync);
+        document.addEventListener('webkitfullscreenchange', sync);
+        return () => {
+            document.removeEventListener('fullscreenchange', sync);
+            document.removeEventListener('webkitfullscreenchange', sync);
+            exitFullscreen(); // leaving the quiz (submitted or navigated away)
+        };
+    }, []);
 
     // The countdown state is NOT kept here. It lives in <CountdownTimer> and
     // <QuestionCountdown>, so the once-a-second tick re-renders only those
@@ -374,8 +388,16 @@ export default function QuizTaking() {
     // ─────────────────────────────────────────────────────
     // RENDER
     // ─────────────────────────────────────────────────────
+    const fullscreenBar = !inFullscreen && document.fullscreenEnabled !== false && (
+        <div role="status" style={{ position: 'fixed', left: '50%', top: 68, transform: 'translateX(-50%)', zIndex: 101, display: 'flex', alignItems: 'center', gap: 12, padding: '8px 8px 8px 16px', background: 'var(--color-bg-card)', border: '2px solid var(--color-border)', borderRadius: 999, boxShadow: '3px 3px 0 var(--color-border)', fontSize: 13, color: 'var(--color-text-primary)', whiteSpace: 'nowrap' }}>
+            You're not in full screen
+            <Button size="sm" icon={<Maximize2 size={14} />} onClick={() => enterFullscreen()}>Enter full screen</Button>
+        </div>
+    );
+
     return (
         <>
+            {fullscreenBar}
             <style>{`
                 @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
                 @keyframes shake {
