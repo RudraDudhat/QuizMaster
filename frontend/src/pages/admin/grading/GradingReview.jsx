@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import { getAttemptForGrading, gradeEssayAnswer } from '../../../api/grading.api';
 import { QuestionCard } from '../../student/results/AttemptReview';
+import { AiButton, AiPanel } from '../../../components/ai/AiBits';
+import { suggestEssayGrade, aiErrorMessage } from '../../../api/ai.api';
 import { autoSubmitText } from '../../../utils/autoSubmit';
 import { formatScore, formatDateTime } from '../../../utils/formatters';
 import Card from '../../../components/ui/Card';
@@ -14,11 +16,8 @@ import Button from '../../../components/common/Button';
 import Input from '../../../components/common/Input';
 import Textarea from '../../../components/common/Textarea';
 import Badge from '../../../components/common/Badge';
+import { friendlyError } from '../../../utils/errors';
 
-/**
- * One pending-essay grading row. Holds its own form state so different
- * questions can be graded independently.
- */
 // Split questions into runs: consecutive read-only answers share one list
 // box; each essay being graded stands alone.
 function groupRuns(questions, isGrade) {
@@ -32,6 +31,10 @@ function groupRuns(questions, isGrade) {
     return runs;
 }
 
+/**
+ * One pending-essay grading row. Holds its own form state so different
+ * questions can be graded independently.
+ */
 function EssayCard({ attemptUuid, q, onGraded }) {
     const isPending = q.isCorrect == null && q.questionType === 'ESSAY' && !q.isSkipped;
     const queryClient = useQueryClient();
@@ -44,6 +47,32 @@ function EssayCard({ attemptUuid, q, onGraded }) {
         q.isCorrect == null ? null : q.isCorrect ? 'correct' : 'wrong'
     );
 
+    // A2: the AI suggests marks + a note from the question's model answer
+    // (its explanation). It only fills the form; the admin still decides.
+    const [ai, setAi] = useState(null);
+    const [aiLoading, setAiLoading] = useState(false);
+    const askAi = async () => {
+        setAiLoading(true);
+        try {
+            const res = await suggestEssayGrade({
+                questionText: q.questionText,
+                maxMarks: Number(q.marks),
+                guide: q.explanation || '',
+                answer: q.textAnswer || '',
+            });
+            const sug = res?.data;
+            if (sug) {
+                setAi(sug);
+                setMarks(String(sug.suggestedMarks));
+                if (sug.note) setNote(sug.note);
+            }
+        } catch (err) {
+            toast.error(aiErrorMessage(err));
+        } finally {
+            setAiLoading(false);
+        }
+    };
+
     const gradeMut = useMutation({
         mutationFn: (payload) => gradeEssayAnswer(attemptUuid, q.questionUuid, payload),
         onSuccess: () => {
@@ -53,7 +82,7 @@ function EssayCard({ attemptUuid, q, onGraded }) {
             onGraded?.();
         },
         onError: (err) =>
-            toast.error(err.response?.data?.message || 'Failed to grade answer'),
+            toast.error(friendlyError(err, "Couldn't grade answer. Try again.")),
     });
 
     const submit = (asCorrect) => {
@@ -118,6 +147,22 @@ function EssayCard({ attemptUuid, q, onGraded }) {
                     <div className="box-inset bg-[var(--color-bg-muted)] px-4 py-6 text-center text-sm text-[var(--color-text-muted)] italic">
                         Student left this question blank.
                     </div>
+                )}
+            </div>
+
+            {/* AI suggestion */}
+            <div className="mb-4">
+                {ai ? (
+                    <AiPanel
+                        title={`Suggests ${ai.suggestedMarks} / ${q.marks} (${ai.verdict === 'CORRECT' ? 'approve' : 'reject'})`}
+                        footer="Filled into the form below. Change anything before you approve or reject."
+                    >
+                        {ai.reasoning}
+                    </AiPanel>
+                ) : (
+                    <AiButton onClick={askAi} loading={aiLoading} disabled={!q.textAnswer}>
+                        {aiLoading ? 'Reading the answer…' : 'Suggest a grade with AI'}
+                    </AiButton>
                 )}
             </div>
 

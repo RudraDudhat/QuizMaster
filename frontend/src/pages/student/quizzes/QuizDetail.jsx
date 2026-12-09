@@ -14,6 +14,7 @@ import Button from '../../../components/common/Button';
 import EmptyState from '../../../components/common/EmptyState';
 import Modal from '../../../components/common/Modal';
 import Input from '../../../components/common/Input';
+import { friendlyError } from '../../../utils/errors';
 
 // ─── Difficulty badge variant ─────────────────────────────
 const diffVariant = (d) => d === 'EASY' ? 'success' : d === 'HARD' ? 'danger' : 'warning';
@@ -113,7 +114,7 @@ export default function QuizDetail() {
             navigate(`/student/quiz/${attemptUuid}`, { state: { attemptData: result.data } });
         } catch (error) {
             exitFullscreen();
-            const msg = error.response?.data?.message ?? '';
+            const msg = friendlyError(error, '');
             if (msg.toLowerCase().includes('access code')) {
                 setAccessCodeError('Invalid access code. Please try again.');
             } else if (msg.toLowerCase().includes('max attempts')) {
@@ -121,7 +122,7 @@ export default function QuizDetail() {
             } else if (msg.toLowerCase().includes('cooldown')) {
                 toast.error('Please wait before retrying this quiz.');
             } else {
-                toast.error(msg || 'Failed to start quiz.');
+                toast.error(friendlyError(error, "Couldn't start the quiz. Try again."));
             }
             setConfirmOpen(false);
         } finally {

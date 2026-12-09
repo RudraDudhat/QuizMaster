@@ -11,6 +11,7 @@ import { ROLES } from '../../utils/constants';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import { SparkleIcon } from '../../components/common/Decorations';
+import { friendlyError } from '../../utils/errors';
 
 const schema = z
     .object({
@@ -92,7 +93,7 @@ export default function Register() {
         } catch (err) {
             const status = err.response?.status;
             if (status === 409) toast.error('An account with this email already exists');
-            else if (status === 400) toast.error(err.response?.data?.message || 'Registration failed');
+            else if (status === 400) toast.error(friendlyError(err, "Couldn't create your account. Check your details and try again."));
             else toast.error('Something went wrong. Please try again.');
         } finally {
             setLoading(false);

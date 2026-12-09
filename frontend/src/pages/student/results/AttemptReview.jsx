@@ -7,6 +7,8 @@ import {
     ArrowRight,
 } from 'lucide-react';
 import { getAttemptReview } from '../../../api/attempt.api';
+import { getStudentAiStatus } from '../../../api/ai.api';
+import ExplainWithAi from '../../../components/ai/ExplainWithAi';
 import { formatDuration, truncateText } from '../../../utils/formatters';
 import Tabs from '../../../components/ui/Tabs';
 import EmptyState from '../../../components/common/EmptyState';
@@ -24,7 +26,7 @@ const REVIEW_PAGE_SIZE = 10;
 
 // Memoised: expanding one card re-renders that card (and the one that
 // collapses), not the whole list.
-export const QuestionCard = memo(function QuestionCard({ q, index, expanded, onToggle, answerLabel = 'Your answer' }) {
+export const QuestionCard = memo(function QuestionCard({ q, index, expanded, onToggle, answerLabel = 'Your answer', aiAttemptUuid }) {
     const isCorrect = q.isCorrect;
     const isSkipped = q.isSkipped;
     const isEssay = q.questionType === 'ESSAY';
@@ -248,6 +250,13 @@ export const QuestionCard = memo(function QuestionCard({ q, index, expanded, onT
                             </div>
                         </div>
                     )}
+
+                    {/* AI tutor (student view only; loads when asked) */}
+                    {aiAttemptUuid && expanded && (
+                        <div style={{ marginTop: 16 }}>
+                            <ExplainWithAi attemptUuid={aiAttemptUuid} questionUuid={q.questionUuid} isCorrect={!!q.isCorrect && !q.isSkipped} />
+                        </div>
+                    )}
                 </div>
             </div>
         </div>
@@ -259,6 +268,8 @@ export default function AttemptReview() {
     const navigate = useNavigate();
     const [filter, setFilter] = useState('all');
     const [expandedQuestion, setExpandedQuestion] = useState(null);
+    const { data: aiStatus } = useQuery({ queryKey: ['student-ai-status'], queryFn: getStudentAiStatus, staleTime: 60_000, retry: false });
+    const aiOn = !!aiStatus?.data?.enabled;
 
     const { data: response, isLoading, isError } = useQuery({
         queryKey: ['attempt-review', attemptUuid],
@@ -396,6 +407,7 @@ export default function AttemptReview() {
                                     index={numberByUuid.get(q.questionUuid)}
                                     expanded={expandedQuestion === q.questionUuid}
                                     onToggle={handleToggle}
+                                    aiAttemptUuid={aiOn ? attemptUuid : undefined}
                                 />
                             ))}
                         </div>

@@ -22,6 +22,7 @@ import Input from '../../../components/common/Input';
 import Select from '../../../components/common/Select';
 import Textarea from '../../../components/common/Textarea';
 import Card from '../../../components/ui/Card';
+import { friendlyError } from '../../../utils/errors';
 
 /* Zod schema lives in src/schemas/quiz.js (shared with CreateQuiz) */
 
@@ -196,6 +197,8 @@ export default function EditQuiz() {
             difficulty: quiz.difficulty || '',
             quizType: quiz.quizType || '',
             passMarks: quiz.passMarks ?? '',
+            plannedQuestions: quiz.plannedQuestions ?? '',
+            plannedMarks: quiz.plannedMarks ?? '',
             timeLimitSeconds: quiz.timeLimitSeconds ?? '',
             categoryUuid: quiz.categoryUuid ? String(quiz.categoryUuid) : '',
             maxAttempts: quiz.maxAttempts ?? '',
@@ -225,7 +228,7 @@ export default function EditQuiz() {
             toast.success('Quiz updated successfully!');
             refetchQuiz();
         },
-        onError: (err) => toast.error(err.response?.data?.message || 'Failed to update quiz'),
+        onError: (err) => toast.error(friendlyError(err, "Couldn't update quiz. Try again.")),
     });
 
     const statusMut = useMutation({
@@ -234,7 +237,7 @@ export default function EditQuiz() {
             toast.success('Quiz status updated');
             refetchQuiz();
         },
-        onError: (err) => toast.error(err?.response?.data?.message || 'Failed to update status'),
+        onError: (err) => toast.error(friendlyError(err, "Couldn't update status. Try again.")),
     });
 
     const createCatMut = useMutation({
@@ -251,7 +254,7 @@ export default function EditQuiz() {
                 toast.error('Category already exists. Please use a different name.');
                 return;
             }
-            toast.error(err.response?.data?.message || 'Failed to create category');
+            toast.error(friendlyError(err, "Couldn't create category. Try again."));
         },
     });
 
@@ -261,7 +264,7 @@ export default function EditQuiz() {
             toast.success('Tag created');
             queryClient.invalidateQueries({ queryKey: ['tags'] });
         },
-        onError: (err) => toast.error(err.response?.data?.message || 'Failed to create tag'),
+        onError: (err) => toast.error(friendlyError(err, "Couldn't create tag. Try again.")),
     });
 
     /* ─── submit handler ─── */
@@ -272,6 +275,8 @@ export default function EditQuiz() {
             difficulty: data.difficulty,
             quizType: data.quizType,
             passMarks: data.passMarks !== '' ? Number(data.passMarks) : undefined,
+            plannedQuestions: data.plannedQuestions !== '' ? Number(data.plannedQuestions) : undefined,
+            plannedMarks: data.plannedMarks !== '' ? Number(data.plannedMarks) : undefined,
             timeLimitSeconds: data.timeLimitSeconds !== '' ? Number(data.timeLimitSeconds) : undefined,
             categoryUuid: data.categoryUuid || undefined,
             tagUuids: selectedTagUuids.length ? selectedTagUuids : undefined,
@@ -796,6 +801,14 @@ export default function EditQuiz() {
                             <SectionHeading icon={Zap} title="Settings" subtitle="Scoring, time limits, and behavior" />
 
                             <div className="space-y-4">
+                                <div className="grid sm:grid-cols-2 gap-4">
+                                    <Input label="Planned questions" name="plannedQuestions" type="number" placeholder="e.g. 5"
+                                        hint="AI drafting fills the quiz up to this"
+                                        register={register('plannedQuestions')} error={errors.plannedQuestions?.message} />
+                                    <Input label="Total marks" name="plannedMarks" type="number" placeholder="e.g. 10"
+                                        hint="AI-drafted questions share these marks"
+                                        register={register('plannedMarks')} error={errors.plannedMarks?.message} />
+                                </div>
                                 <div className="grid sm:grid-cols-2 gap-4">
                                     <Input
                                         label="Pass Marks"

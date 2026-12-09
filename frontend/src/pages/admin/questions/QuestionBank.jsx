@@ -28,6 +28,9 @@ import Pagination from '../../../components/common/Pagination';
 import EmptyState from '../../../components/common/EmptyState';
 import Card from '../../../components/ui/Card';
 import Dropdown from '../../../components/ui/Dropdown';
+import { AiButton } from '../../../components/ai/AiBits';
+import { writeQuestionHelp, aiErrorMessage } from '../../../api/ai.api';
+import { friendlyError } from '../../../utils/errors';
 
 /* ─── Constants ─── */
 const TYPE_BADGE_VARIANT = {
@@ -101,12 +104,12 @@ export default function QuestionBank() {
     const createMut = useMutation({
         mutationFn: (payload) => createQuestion(payload),
         onSuccess: () => { toast.success('Question created successfully!'); refetch(); closeModal(); },
-        onError: (err) => toast.error(err.response?.data?.message || 'Failed to create question'),
+        onError: (err) => toast.error(friendlyError(err, "Couldn't create question. Try again.")),
     });
     const updateMut = useMutation({
         mutationFn: ({ uuid, payload }) => updateQuestion(uuid, payload),
         onSuccess: () => { toast.success('Question updated successfully!'); refetch(); closeModal(); },
-        onError: (err) => toast.error(err.response?.data?.message || 'Failed to update question'),
+        onError: (err) => toast.error(friendlyError(err, "Couldn't update question. Try again.")),
     });
     const deleteMut = useMutation({
         mutationFn: (uuid) => deleteQuestion(uuid),
@@ -152,7 +155,7 @@ export default function QuestionBank() {
             setCartQuizDropdownOpen(false);
             refetch();
         },
-        onError: (err) => toast.error(err.response?.data?.message || 'Failed to add questions to quiz'),
+        onError: (err) => toast.error(friendlyError(err, "Couldn't add questions to quiz. Try again.")),
     });
 
     /* ─── Duplicate helper ─── */
@@ -454,6 +457,8 @@ export default function QuestionBank() {
             {/* ─── Import Modal ─── */}
             <ImportModal modalState={modalState} closeModal={closeModal} importMut={importMut} />
 
+            {/* ─── AI question generator ─── */}
+
             {/* ─── Delete Modal ─── */}
             <Modal isOpen={deleteModal.open}
                 onClose={() => setDeleteModal({ open: false, questionUuid: null })}
@@ -539,7 +544,7 @@ function QuestionFormModal({ modalState, closeModal, createMut, updateMut, tags,
     useEffect(() => { if (!isOpen) setEditConfirmed(false); }, [isOpen]);
 
     const {
-        register, handleSubmit, control, watch, reset, setValue,
+        register, handleSubmit, control, watch, reset, setValue, getValues,
         formState: { errors },
     } = useForm({
         defaultValues: {
@@ -555,6 +560,32 @@ function QuestionFormModal({ modalState, closeModal, createMut, updateMut, tags,
     const { fields: optFields, append: addOpt, remove: removeOpt, replace: replaceOpts } = useFieldArray({ control, name: 'options' });
     const questionType = watch('questionType');
     const selectedTags = watch('tagUuids');
+
+    // A4 / S5: AI writes the explanation or a hint from what's in the form.
+    const [aiWriting, setAiWriting] = useState(null);
+    const aiWrite = async (what) => {
+        const v = getValues();
+        if (!v.questionText?.trim()) { toast.error('Write the question first.'); return; }
+        const opts = v.questionType === 'TRUE_FALSE'
+            ? [{ text: 'True', isCorrect: v.trueFalseAnswer === 'True' }, { text: 'False', isCorrect: v.trueFalseAnswer === 'False' }]
+            : (v.options ?? []).map((o) => ({ text: o.optionText, isCorrect: !!o.isCorrect }));
+        setAiWriting(what);
+        try {
+            const res = await writeQuestionHelp({
+                questionText: v.questionText, questionType: v.questionType, options: opts,
+                correctAnswer: v.shortAnswer || undefined, what,
+            });
+            const text = res?.data?.text;
+            if (text) {
+                setValue(what === 'hint' ? 'hintText' : 'explanation', text, { shouldDirty: true });
+                toast.success(what === 'hint' ? 'Hint written. Check it before saving.' : 'Explanation written. Check it before saving.');
+            }
+        } catch (err) {
+            toast.error(aiErrorMessage(err));
+        } finally {
+            setAiWriting(null);
+        }
+    };
 
     /* Pre-fill for edit */
     useEffect(() => {
@@ -801,13 +832,19 @@ function QuestionFormModal({ modalState, closeModal, createMut, updateMut, tags,
                         <Input label="Negative Marks" name="negativeMarks" type="number"
                             placeholder="e.g. 1 (optional)" hint="Marks deducted for wrong answer"
                             register={register('negativeMarks', { min: { value: 0, message: 'Min 0' } })} />
-                        <Input label="Hint" name="hintText" placeholder="Optional hint for students"
-                            register={register('hintText')} />
+                        <div>
+                            <Input label="Hint" name="hintText" placeholder="Optional hint for students"
+                                register={register('hintText')} />
+                            <AiButton className="mt-1.5" loading={aiWriting === 'hint'} disabled={!!aiWriting} onClick={() => aiWrite('hint')}>Write hint with AI</AiButton>
+                        </div>
                     </div>
 
-                    <Textarea label="Explanation" name="explanation" rows={2}
-                        placeholder="Explain the correct answer (shown after submission)"
-                        register={register('explanation')} />
+                    <div>
+                        <Textarea label="Explanation" name="explanation" rows={2}
+                            placeholder="Explain the correct answer (shown after submission)"
+                            register={register('explanation')} />
+                        <AiButton className="mt-1.5" loading={aiWriting === 'explanation'} disabled={!!aiWriting} onClick={() => aiWrite('explanation')}>Write explanation with AI</AiButton>
+                    </div>
 
                     {/* Tags multi-select */}
                     <div>

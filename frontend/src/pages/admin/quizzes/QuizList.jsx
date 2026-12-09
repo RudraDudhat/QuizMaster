@@ -21,6 +21,7 @@ import EmptyState from '../../../components/common/EmptyState';
 import Card from '../../../components/ui/Card';
 import Table from '../../../components/ui/Table';
 import Dropdown from '../../../components/ui/Dropdown';
+import { friendlyError } from '../../../utils/errors';
 
 /* ─── difficulty colors ─── */
 const difficultyVariant = { EASY: 'success', MEDIUM: 'warning', HARD: 'danger' };
@@ -60,7 +61,7 @@ export default function QuizList() {
             setDeleteModal({ open: false, uuid: null, title: '' });
             refetch();
         },
-        onError: (err) => toast.error(err.response?.data?.message || 'Failed to delete quiz'),
+        onError: (err) => toast.error(friendlyError(err, "Couldn't delete quiz. Try again.")),
     });
 
     const duplicateMut = useMutation({
@@ -78,7 +79,7 @@ export default function QuizList() {
             toast.success('Quiz status updated');
             refetch();
         },
-        onError: (err) => toast.error(err?.response?.data?.message || 'Failed to update status'),
+        onError: (err) => toast.error(friendlyError(err, "Couldn't update status. Try again.")),
     });
 
     /* ─── dropdown items builder ─── */

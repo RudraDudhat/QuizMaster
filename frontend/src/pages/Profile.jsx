@@ -31,6 +31,7 @@ import Button from '../components/common/Button';
 import Input from '../components/common/Input';
 import Textarea from '../components/common/Textarea';
 import Badge from '../components/common/Badge';
+import { friendlyError } from '../utils/errors';
 
 /* ─── Schemas ─────────────────────────────────────── */
 const profileSchema = z.object({
@@ -149,7 +150,7 @@ export default function Profile() {
             }
         },
         onError: (err) =>
-            toast.error(err.response?.data?.message || 'Failed to update profile'),
+            toast.error(friendlyError(err, "Couldn't update profile. Try again.")),
     });
 
     const onSaveProfile = (values) => {
@@ -176,7 +177,7 @@ export default function Profile() {
             resetPw();
         },
         onError: (err) =>
-            toast.error(err.response?.data?.message || 'Failed to change password'),
+            toast.error(friendlyError(err, "Couldn't change password. Try again.")),
     });
 
     const onChangePw = (values) => {

@@ -38,6 +38,7 @@ import Avatar from '../../../components/ui/Avatar';
 import EmptyState from '../../../components/common/EmptyState';
 import Modal from '../../../components/common/Modal';
 import Textarea from '../../../components/common/Textarea';
+import { friendlyError } from '../../../utils/errors';
 
 function statusToBarColor(value) {
     const v = Number(value ?? 0);
@@ -120,7 +121,7 @@ export default function StudentDetail() {
             setResetModal({ open: false, quizUuid: null, quizTitle: '' });
         },
         onError: (error) => {
-            toast.error(error?.response?.data?.message || 'Failed to reset attempts');
+            toast.error(friendlyError(error, "Couldn't reset attempts. Try again."));
         },
     });
 

@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { getAttemptResult } from '../../../api/attempt.api';
 import { getStudentLeaderboard } from '../../../api/leaderboard.api';
+import StudySummary from '../../../components/ai/StudySummary';
 import { autoSubmitText } from '../../../utils/autoSubmit';
 import { exitFullscreen } from '../../../utils/fullscreen';
 import { formatScore, formatDuration, formatDateTime } from '../../../utils/formatters';
@@ -255,6 +256,14 @@ export default function AttemptResult() {
                             View leaderboard
                         </Button>
                     </div>
+                )}
+
+                {/* ── AI study help ── */}
+                {!isLoading && result && (
+                    <StudySummary
+                        attemptUuid={attemptUuid}
+                        hasMisses={(result.wrongCount ?? 0) + (result.skippedCount ?? 0) > 0}
+                    />
                 )}
 
                 {/* ── What next ── */}

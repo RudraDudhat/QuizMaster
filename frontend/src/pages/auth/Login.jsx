@@ -11,6 +11,7 @@ import { consumeLandingPath, consumeSessionExpiredNotice, peekLandingPath } from
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import { SparkleIcon } from '../../components/common/Decorations';
+import { friendlyError } from '../../utils/errors';
 
 const schema = z.object({
     email: z.string().min(1, 'Email is required').email('Enter a valid email'),
@@ -60,7 +61,7 @@ export default function Login() {
             navigate(consumeLandingPath(authData.role, authData.email, from), { replace: true });
         } catch (err) {
             if (err.response?.status === 401) toast.error('Invalid email or password');
-            else toast.error(err.response?.data?.message || 'Something went wrong');
+            else toast.error(friendlyError(err, 'Something went wrong. Try again.'));
         } finally {
             setLoading(false);
         }

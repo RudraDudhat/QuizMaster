@@ -20,6 +20,7 @@ import Table from '../../../components/ui/Table';
 import Dropdown from '../../../components/ui/Dropdown';
 import Avatar from '../../../components/ui/Avatar';
 import Badge from '../../../components/common/Badge';
+import { friendlyError } from '../../../utils/errors';
 
 function statusToBarColor(value) {
     const v = Number(value ?? 0);
@@ -108,7 +109,7 @@ export default function StudentList() {
             closeSuspendModal();
         },
         onError: (error) => {
-            toast.error(error?.response?.data?.message || 'Failed to update student status');
+            toast.error(friendlyError(error, "Couldn't update student status. Try again."));
         },
     });
 

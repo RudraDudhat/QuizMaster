@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import {
     Search, Plus, ArrowLeft, GripVertical, X, Clock,
-    ClipboardList, HelpCircle, AlertTriangle, CheckCircle2,
+    ClipboardList, HelpCircle, AlertTriangle, CheckCircle2, Sparkles, ListPlus,
 } from 'lucide-react';
+import AiGenerateModal from '../questions/AiGenerateModal';
 import {
     getQuestionsForQuiz, addQuestionToQuiz,
     removeQuestionFromQuiz, reorderQuestions,
@@ -23,6 +24,7 @@ import Modal from '../../../components/common/Modal';
 import Pagination from '../../../components/common/Pagination';
 import EmptyState from '../../../components/common/EmptyState';
 import Card from '../../../components/ui/Card';
+import { friendlyError } from '../../../utils/errors';
 
 /* ─── Badge variant maps ─── */
 const TYPE_VARIANT = {
@@ -37,6 +39,9 @@ const DIFF_VARIANT = { EASY: 'success', MEDIUM: 'warning', HARD: 'danger' };
 export default function QuizQuestionManager() {
     const { quizUuid } = useParams();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const justCreated = searchParams.get('new') === '1';
+    const [aiOpen, setAiOpen] = useState(false);
 
     /* ─── State ─── */
     const [questionBankPage, setQuestionBankPage] = useState(0);
@@ -118,7 +123,7 @@ export default function QuizQuestionManager() {
         mutationFn: (questionUuid) => removeQuestionFromQuiz(quizUuid, questionUuid),
         onSuccess: () => { toast.success('Question removed from quiz'); refetchLinked(); setRemoveModal({ open: false, questionUuid: null, questionText: '' }); },
         onError: (err) => {
-            const message = err?.response?.data?.message || 'Failed to remove question';
+            const message = friendlyError(err, "Couldn't remove question. Try again.");
             toast.error(message);
         },
     });
@@ -164,6 +169,11 @@ export default function QuizQuestionManager() {
     const diffOptions = [{ value: '', label: 'All Difficulties' }, ...DIFFICULTY_LEVELS];
 
     const goBack = () => navigate('/admin/quizzes/' + quizUuid + '/edit');
+    const focusBank = () => {
+        const el = document.querySelector('input[name="bankSearch"]');
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el?.focus({ preventScroll: true });
+    };
 
     /* ═══════════════════════ RENDER ═══════════════════════ */
     return (
@@ -184,6 +194,9 @@ export default function QuizQuestionManager() {
                     <InfoChip icon="📋" label={`${linkedQuestions.length} Questions`} />
                     <InfoChip icon="💯" label={`Total: ${totalMarks} marks`} />
                     <InfoChip icon="⏱️" label={quiz?.timeLimitSeconds ? formatDuration(quiz.timeLimitSeconds) : 'No limit'} />
+                    {linkedQuestions.length > 0 && (
+                        <Button variant="outline" size="sm" icon={<Sparkles size={15} />} onClick={() => setAiOpen(true)} disabled={!quiz}>Generate with AI</Button>
+                    )}
                     <Button variant="outline" size="sm" onClick={goBack}>Back to Quiz</Button>
                 </div>
             </div>
@@ -206,11 +219,30 @@ export default function QuizQuestionManager() {
                             ))}
                         </div>
                     ) : linkedQuestions.length === 0 ? (
-                        <EmptyState
-                            icon={<ClipboardList size={48} />}
-                            title="No questions added yet"
-                            description="Search and add questions from the Question Bank on the right"
-                        />
+                        <div className="py-2">
+                            <h3 className="text-lg font-bold text-[var(--color-text-primary)]">
+                                {justCreated ? 'Quiz saved. Now add questions.' : 'This quiz has no questions yet'}
+                            </h3>
+                            <p className="mt-1 text-sm text-[var(--color-text-secondary)]">Choose how to start. You can mix both later.</p>
+                            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                                <button type="button" onClick={() => setAiOpen(true)} disabled={!quiz}
+                                    className="box-tile qm-tile text-left p-5 bg-[var(--color-primary-soft)] disabled:opacity-60">
+                                    <Sparkles size={22} className="text-[var(--color-primary)]" aria-hidden="true" />
+                                    <span className="mt-3 block font-bold text-[var(--color-text-primary)]">Generate with AI</span>
+                                    <span className="mt-1 block text-sm text-[var(--color-text-secondary)]">
+                                        Drafts questions from this quiz's title and description. You pick the question types and review every draft.
+                                    </span>
+                                </button>
+                                <button type="button" onClick={focusBank}
+                                    className="box-tile qm-tile text-left p-5 bg-[var(--color-bg-card)]">
+                                    <ListPlus size={22} className="text-[var(--color-text-primary)]" aria-hidden="true" />
+                                    <span className="mt-3 block font-bold text-[var(--color-text-primary)]">Add questions yourself</span>
+                                    <span className="mt-1 block text-sm text-[var(--color-text-secondary)]">
+                                        Pick from your Question Bank, or write new ones there first.
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
                     ) : (
                         <div className="space-y-2">
                             {linkedQuestions.map((q, idx) => (
@@ -326,7 +358,7 @@ export default function QuizQuestionManager() {
                                                     {q.difficulty}
                                                 </Badge>
                                                 <span className="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 font-semibold">
-                                                    {q.marks} marks
+                                                    {q.defaultMarks ?? q.marks} marks
                                                 </span>
                                             </div>
                                         </div>
@@ -355,6 +387,12 @@ export default function QuizQuestionManager() {
                     </div>
                 </Card>
             </div>
+
+            {/* ═══ AI drafts for this quiz ═══ */}
+            <AiGenerateModal isOpen={aiOpen} onClose={() => setAiOpen(false)} quiz={quiz}
+                startOrder={linkedQuestions.length} existingMarks={totalMarks}
+                usedSeconds={linkedQuestions.reduce((sum, q) => sum + (q.perQuestionSecs ?? 0), 0)}
+                onAdded={() => refetchLinked()} />
 
             {/* ═══ Add Modal ═══ */}
             <AddQuestionModal

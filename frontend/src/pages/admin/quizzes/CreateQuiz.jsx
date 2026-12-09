@@ -5,19 +5,12 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import toast from 'react-hot-toast';
 import { createQuizSchema, quizFormDefaults } from '../../../schemas/quiz';
-import {
-    ArrowLeft, Plus, X, Lock, Clock, Shuffle, Eye,
-    Calendar, Tag, BookOpen, Zap, Save, Send, Check,
-    Search, ChevronDown,
-} from 'lucide-react';
+import { ArrowLeft, X, Lock, Clock, Check, Search, ChevronDown } from 'lucide-react';
 import { createQuiz } from '../../../api/quiz.api';
-import { updateQuizStatus } from '../../../api/quiz.api';
 import { getAllCategories } from '../../../api/category.api';
 import { getAllTags } from '../../../api/tag.api';
 import { getAllGroups } from '../../../api/group.api';
-import { formatDuration } from '../../../utils/formatters';
 import Button from '../../../components/common/Button';
-import Badge from '../../../components/common/Badge';
 import Input from '../../../components/common/Input';
 import Select from '../../../components/common/Select';
 import Textarea from '../../../components/common/Textarea';
@@ -51,26 +44,6 @@ function Toggle({ checked, onChange, label, description }) {
     );
 }
 
-/* ─── Section Heading ─── */
-// eslint-disable-next-line no-unused-vars -- `Icon` is the destructured rename used as <Icon /> in JSX
-function SectionHeading({ icon: Icon, title, subtitle }) {
-    return (
-        <div className="flex items-center gap-3 mb-5 pb-3 border-b border-gray-100">
-            <div className="w-9 h-9 rounded-lg bg-[var(--color-primary-light)] flex items-center justify-center flex-shrink-0">
-                <Icon size={18} className="text-primary" />
-            </div>
-            <div>
-                <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
-                {subtitle && <p className="text-xs text-gray-400 mt-0.5">{subtitle}</p>}
-            </div>
-        </div>
-    );
-}
-
-/* ─── difficulty colors ─── */
-const difficultyVariant = { EASY: 'success', MEDIUM: 'warning', HARD: 'danger' };
-const typeVariant = { PRACTICE: 'info', EXAM: 'default', SURVEY: 'warning' };
-
 export default function CreateQuiz() {
     const navigate = useNavigate();
 
@@ -80,10 +53,11 @@ export default function CreateQuiz() {
         formState: { errors },
     } = useForm({
         resolver: zodResolver(createQuizSchema),
-        defaultValues: quizFormDefaults,
+        defaultValues: { ...quizFormDefaults, difficulty: 'MEDIUM', quizType: 'EXAM' },
     });
 
     const watchAll = watch();
+    const [moreOpen, setMoreOpen] = useState(false);
 
     /* ─── tags state ─── */
     const [selectedTagUuids, setSelectedTagUuids] = useState([]);
@@ -137,8 +111,8 @@ export default function CreateQuiz() {
     const createMut = useMutation({
         mutationFn: (payload) => createQuiz(payload),
         onSuccess: (result) => {
-            toast.success('Quiz created successfully!');
-            navigate('/admin/quizzes/' + result.data.uuid + '/edit');
+            toast.success('Quiz saved');
+            navigate('/admin/quizzes/' + result.data.uuid + '/questions?new=1');
         },
         onError: (err) => {
             const response = err?.response?.data;
@@ -152,9 +126,6 @@ export default function CreateQuiz() {
         },
     });
 
-    const publishMut = useMutation({
-        mutationFn: ({ uuid }) => updateQuizStatus(uuid, 'PUBLISHED'),
-    });
 
     /* ─── submit handlers ─── */
     function buildPayload(data) {
@@ -164,6 +135,8 @@ export default function CreateQuiz() {
             difficulty: data.difficulty,
             quizType: data.quizType,
             passMarks: data.passMarks !== '' ? Number(data.passMarks) : undefined,
+            plannedQuestions: data.plannedQuestions !== '' ? Number(data.plannedQuestions) : undefined,
+            plannedMarks: data.plannedMarks !== '' ? Number(data.plannedMarks) : undefined,
             timeLimitSeconds: data.timeLimitSeconds !== '' ? Number(data.timeLimitSeconds) : undefined,
             categoryUuid: data.categoryUuid || undefined,
             tagUuids: selectedTagUuids.length ? selectedTagUuids : undefined,
@@ -185,22 +158,8 @@ export default function CreateQuiz() {
         createMut.mutate(buildPayload(data));
     }
 
-    async function onPublish(data) {
-        try {
-            const result = await createMut.mutateAsync(buildPayload(data));
-            await publishMut.mutateAsync({ uuid: result.data.uuid });
-            toast.success('Quiz published!');
-        } catch { /* errors handled in mutation callbacks */ }
-    }
 
     /* ─── helpers ─── */
-    const timeLimitVal = watchAll.timeLimitSeconds;
-    const timeLimitPreview = timeLimitVal && Number(timeLimitVal) >= 60
-        ? formatDuration(Number(timeLimitVal))
-        : null;
-
-    const selectedCategory = categories.find((c) => String(c.uuid) === watchAll.categoryUuid);
-
     function toggleTag(id) {
         setSelectedTagUuids((prev) =>
             prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
@@ -222,130 +181,99 @@ export default function CreateQuiz() {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, [groupDropdownOpen, tagDropdownOpen]);
 
+    const minutes = watchAll.timeLimitSeconds !== '' && watchAll.timeLimitSeconds != null
+        ? Math.round((Number(watchAll.timeLimitSeconds) / 60) * 10) / 10 : '';
+    const onInvalid = (errs) => {
+        const hidden = ['quizType', 'maxAttempts', 'cooldownHours', 'questionsToServe', 'accessCode', 'startsAt', 'expiresAt'];
+        if (Object.keys(errs).some((k) => hidden.includes(k))) setMoreOpen(true);
+        toast.error('Check the highlighted fields.');
+    };
+    const saving = createMut.isPending;
+
     return (
-        <div className="space-y-6">
+        <div className="max-w-3xl mx-auto space-y-6 pb-8">
             {/* ─── Header ─── */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div className="flex items-center gap-3">
-                    <button
-                        onClick={() => navigate('/admin/quizzes')}
-                        className="p-2 rounded-lg text-gray-400 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-primary-soft)] transition-colors"
-                    >
-                        <ArrowLeft size={20} />
-                    </button>
-                    <div>
-                        <h1 className="text-2xl font-bold text-gray-900">Create Quiz</h1>
-                        <p className="text-sm text-gray-500 mt-0.5">
-                            Fill in the details below to create a new quiz
-                        </p>
-                    </div>
-                </div>
-                <div className="flex items-center gap-2 ml-auto">
-                    <Button
-                        variant="outline"
-                        icon={<Save size={16} />}
-                        loading={createMut.isPending && !publishMut.isPending}
-                        onClick={handleSubmit(onSaveDraft)}
-                    >
-                        Save as Draft
-                    </Button>
-                    <Button
-                        icon={<Send size={16} />}
-                        loading={publishMut.isPending}
-                        onClick={handleSubmit(onPublish)}
-                    >
-                        Publish
-                    </Button>
+            <div className="flex items-center gap-3">
+                <button type="button" onClick={() => navigate('/admin/quizzes')} aria-label="Back to quizzes"
+                    className="qm-icon-btn p-2 rounded-xl text-[var(--color-text-secondary)]">
+                    <ArrowLeft size={20} />
+                </button>
+                <div>
+                    <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">Create quiz</h1>
+                    <p className="text-sm text-[var(--color-text-secondary)] mt-0.5">Set the basics. You'll add questions next.</p>
                 </div>
             </div>
 
-            {/* ─── Two-column layout ─── */}
-            <div className="grid lg:grid-cols-[1fr_380px] gap-6 items-start">
-                {/* ─── LEFT: Main form ─── */}
-                <div className="space-y-6">
-                    {/* Section A: Basic Info */}
-                    <Card padding="md">
-                        <SectionHeading icon={BookOpen} title="Basic Information" subtitle="Title, description, and classification" />
-
-                        <div className="space-y-4">
-                            <Input
-                                label="Title"
-                                name="title"
-                                placeholder="e.g. JavaScript Fundamentals Quiz"
-                                register={register('title')}
-                                error={errors.title?.message}
-                                required
-                            />
-
-                            <Textarea
-                                label="Description"
-                                name="description"
-                                placeholder="Describe what this quiz covers..."
-                                rows={4}
-                                register={register('description')}
-                                error={errors.description?.message}
-                            />
-
-                            <div className="grid sm:grid-cols-2 gap-4">
-                                <div>
-                                    <Select
-                                        label="Difficulty"
-                                        name="difficulty"
-                                        placeholder="Select difficulty"
-                                        options={[
-                                            { value: 'EASY', label: 'Easy' },
-                                            { value: 'MEDIUM', label: 'Medium' },
-                                            { value: 'HARD', label: 'Hard' },
-                                        ]}
-                                        register={register('difficulty')}
-                                        error={errors.difficulty?.message}
-                                        required
-                                    />
-                                    {watchAll.difficulty && (
-                                        <div className="mt-2">
-                                            <Badge variant={difficultyVariant[watchAll.difficulty]} size="sm">
-                                                {watchAll.difficulty}
-                                            </Badge>
-                                        </div>
-                                    )}
-                                </div>
-
-                                <Select
-                                    label="Quiz Type"
-                                    name="quizType"
-                                    placeholder="Select quiz type"
-                                    options={[
-                                        { value: 'PRACTICE', label: 'Practice (ungraded)' },
-                                        { value: 'EXAM', label: 'Exam (graded, marks & pass/fail)' },
-                                        { value: 'SURVEY', label: 'Survey (no correct answers)' },
-                                    ]}
-                                    register={register('quizType')}
-                                    error={errors.quizType?.message}
-                                    required
-                                />
-                            </div>
-
-                            {/* Category */}
+            <form onSubmit={handleSubmit(onSaveDraft, onInvalid)} className="space-y-6" noValidate>
+                {/* ─── Details ─── */}
+                <Card padding="md">
+                    <h2 className="text-base font-bold text-[var(--color-text-primary)] mb-4">Quiz details</h2>
+                    <div className="space-y-4">
+                        <Input label="Title" name="title" placeholder="e.g. JavaScript fundamentals"
+                            register={register('title')} error={errors.title?.message} required />
+                        <Textarea label="Description" name="description" rows={3}
+                            placeholder="What this quiz covers. The AI uses this when drafting questions."
+                            register={register('description')} error={errors.description?.message} />
+                        <div className="grid sm:grid-cols-2 gap-4">
+                            <Select label="Category" name="categoryUuid" placeholder="No category"
+                                options={categories.map((c) => ({ value: String(c.uuid), label: c.name }))}
+                                register={register('categoryUuid')} error={errors.categoryUuid?.message} />
                             <div>
-                                <Select
-                                    label="Category"
-                                    name="categoryUuid"
-                                    placeholder="Select a category"
-                                    options={categories.map((c) => ({ value: String(c.uuid), label: c.name }))}
-                                    register={register('categoryUuid')}
-                                    error={errors.categoryUuid?.message}
-                                />
-                                <p className="mt-2 text-xs text-gray-400">
-                                    Manage categories in{' '}
-                                    <button
-                                        type="button"
-                                        onClick={() => navigate('/admin/settings')}
-                                        className="underline underline-offset-2 text-primary hover:text-[var(--color-primary-hover)] font-medium"
-                                    >
-                                        Settings → Categories
-                                    </button>
-                                </p>
+                                <span className="block text-sm font-medium text-[var(--color-text-primary)] mb-1.5">Difficulty</span>
+                                <div role="radiogroup" aria-label="Difficulty" className="grid grid-cols-3 gap-2">
+                                    {[['EASY', 'Easy'], ['MEDIUM', 'Medium'], ['HARD', 'Hard']].map(([v, label]) => {
+                                        const on = watchAll.difficulty === v;
+                                        return (
+                                            <button key={v} type="button" role="radio" aria-checked={on}
+                                                onClick={() => setValue('difficulty', v, { shouldValidate: true })}
+                                                className={`rounded-xl border-2 border-[var(--color-border)] py-2 text-sm font-semibold ${on ? 'bg-[var(--color-primary)] text-[var(--color-text-inverse)]' : 'bg-[var(--color-bg-card)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)]'}`}>
+                                                {label}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                                {errors.difficulty?.message && <p className="mt-1 text-xs text-[var(--color-danger)]">{errors.difficulty.message}</p>}
                             </div>
+                        </div>
+                    </div>
+                </Card>
+
+                {/* ─── Marks and time ─── */}
+                <Card padding="md">
+                    <h2 className="text-base font-bold text-[var(--color-text-primary)]">Marks and time</h2>
+                    <p className="text-sm text-[var(--color-text-secondary)] mt-0.5 mb-4">AI-drafted questions share these marks and fit inside this time.</p>
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        <Input label="Questions" name="plannedQuestions" type="number" placeholder="e.g. 5"
+                            register={register('plannedQuestions')} error={errors.plannedQuestions?.message} required />
+                        <Input label="Total marks" name="plannedMarks" type="number" placeholder="e.g. 10"
+                            register={register('plannedMarks')} error={errors.plannedMarks?.message} required />
+                        <Input label="Pass marks" name="passMarks" type="number" placeholder="Optional"
+                            register={register('passMarks')} error={errors.passMarks?.message} />
+                        <Input label="Time limit (min)" name="timeLimitMinutes" type="number" placeholder="No limit"
+                            prefixIcon={<Clock size={14} />} value={minutes}
+                            onChange={(e) => setValue('timeLimitSeconds', e.target.value === '' ? '' : Math.round(Number(e.target.value) * 60), { shouldValidate: true })}
+                            error={errors.timeLimitSeconds?.message ? 'At least 1 minute' : undefined} />
+                    </div>
+                </Card>
+
+                {/* ─── More options (collapsed) ─── */}
+                <button type="button" onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen}
+                    className="qm-link inline-flex flex-wrap items-center gap-2 text-sm font-semibold text-[var(--color-text-primary)]">
+                    <ChevronDown size={16} className={`transition-transform ${moreOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                    More options
+                    <span className="font-normal text-[var(--color-text-secondary)]">Quiz type, tags, attempts, groups, schedule</span>
+                </button>
+
+                {moreOpen && (
+                    <Card padding="md">
+                        <div className="space-y-5">
+                            <Select label="Quiz type" name="quizType"
+                                options={[
+                                    { value: 'EXAM', label: 'Exam (graded, pass or fail)' },
+                                    { value: 'PRACTICE', label: 'Practice (ungraded)' },
+                                    { value: 'SURVEY', label: 'Survey (no correct answers)' },
+                                ]}
+                                register={register('quizType')} error={errors.quizType?.message} />
 
                             {/* Tags */}
                             <div>
@@ -538,110 +466,23 @@ export default function CreateQuiz() {
                                     Settings → Tags
                                 </button>
                             </p>
-                        </div>
-                    </Card>
 
-                    {/* Section B: Settings */}
-                    <Card padding="md">
-                        <SectionHeading icon={Zap} title="Settings" subtitle="Scoring, time limits, and behavior" />
-
-                        <div className="space-y-4">
-                            <div className="grid sm:grid-cols-2 gap-4">
-                                <Input
-                                    label="Pass Marks"
-                                    name="passMarks"
-                                    type="number"
-                                    placeholder="e.g. 50"
-                                    hint="Minimum marks required to pass"
-                                    register={register('passMarks')}
-                                    error={errors.passMarks?.message}
-                                />
-                                <div>
-                                    <Input
-                                        label="Time Limit (seconds)"
-                                        name="timeLimitSeconds"
-                                        type="number"
-                                        placeholder="e.g. 1800"
-                                        hint="Leave empty for no time limit"
-                                        prefixIcon={<Clock size={14} />}
-                                        register={register('timeLimitSeconds')}
-                                        error={errors.timeLimitSeconds?.message}
-                                    />
-                                    {timeLimitPreview && (
-                                        <p className="mt-1 text-xs text-primary font-medium">
-                                            = {timeLimitPreview}
-                                        </p>
-                                    )}
-                                </div>
+                            <div className="grid sm:grid-cols-3 gap-4">
+                                <Input label="Max attempts" name="maxAttempts" type="number" placeholder="Unlimited"
+                                    register={register('maxAttempts')} error={errors.maxAttempts?.message} />
+                                <Input label="Wait between attempts (h)" name="cooldownHours" type="number" placeholder="None"
+                                    register={register('cooldownHours')} error={errors.cooldownHours?.message} />
+                                <Input label="Questions per attempt" name="questionsToServe" type="number" placeholder="All"
+                                    register={register('questionsToServe')} error={errors.questionsToServe?.message} />
                             </div>
 
                             <div className="grid sm:grid-cols-2 gap-4">
-                                <Input
-                                    label="Max Attempts"
-                                    name="maxAttempts"
-                                    type="number"
-                                    placeholder="Leave empty for unlimited"
-                                    hint="How many times a student can attempt this quiz"
-                                    register={register('maxAttempts')}
-                                    error={errors.maxAttempts?.message}
-                                />
-                                <Input
-                                    label="Cooldown Hours"
-                                    name="cooldownHours"
-                                    type="number"
-                                    placeholder="e.g. 24"
-                                    hint="Hours student must wait before retrying"
-                                    register={register('cooldownHours')}
-                                    error={errors.cooldownHours?.message}
-                                />
+                                <Toggle checked={watchAll.shuffleQuestions} onChange={(v) => setValue('shuffleQuestions', v)} label="Shuffle questions" />
+                                <Toggle checked={watchAll.shuffleOptions} onChange={(v) => setValue('shuffleOptions', v)} label="Shuffle options" />
+                                <Toggle checked={watchAll.showCorrectAnswers} onChange={(v) => setValue('showCorrectAnswers', v)} label="Show correct answers after submitting" />
+                                <Toggle checked={watchAll.showLeaderboard} onChange={(v) => setValue('showLeaderboard', v)} label="Show leaderboard" />
                             </div>
 
-                            <div className="grid sm:grid-cols-2 gap-4">
-                                <Input
-                                    label="Questions to Serve"
-                                    name="questionsToServe"
-                                    type="number"
-                                    placeholder="e.g. 20"
-                                    hint="Number of questions served per attempt"
-                                    register={register('questionsToServe')}
-                                    error={errors.questionsToServe?.message}
-                                />
-                            </div>
-
-                            <div className="pt-2 space-y-4">
-                                <Toggle
-                                    checked={watchAll.shuffleQuestions}
-                                    onChange={(v) => setValue('shuffleQuestions', v)}
-                                    label="Shuffle Questions"
-                                    description="Randomize question order for each attempt"
-                                />
-                                <Toggle
-                                    checked={watchAll.shuffleOptions}
-                                    onChange={(v) => setValue('shuffleOptions', v)}
-                                    label="Shuffle Options"
-                                    description="Randomize answer options for each question"
-                                />
-                                <Toggle
-                                    checked={watchAll.showCorrectAnswers}
-                                    onChange={(v) => setValue('showCorrectAnswers', v)}
-                                    label="Show Correct Answers"
-                                    description="Allow students to review correct answers after submission"
-                                />
-                                <Toggle
-                                    checked={watchAll.showLeaderboard}
-                                    onChange={(v) => setValue('showLeaderboard', v)}
-                                    label="Show Leaderboard"
-                                    description="Display leaderboard after quiz completion"
-                                />
-                            </div>
-                        </div>
-                    </Card>
-
-                    {/* Section C: Access & Schedule */}
-                    <Card padding="md">
-                        <SectionHeading icon={Calendar} title="Access & Schedule" subtitle="Control who can access and when" />
-
-                        <div className="space-y-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1.5">
                                     Restrict to Groups
@@ -868,134 +709,26 @@ export default function CreateQuiz() {
                                 </div>
                             </div>
 
-                            <Input
-                                label="Access Code"
-                                name="accessCode"
-                                placeholder="e.g. QUIZ2026"
-                                hint="Leave empty for open access"
+                            <Input label="Access code" name="accessCode" placeholder="Optional"
                                 prefixIcon={<Lock size={14} />}
-                                register={register('accessCode')}
-                                error={errors.accessCode?.message}
-                            />
+                                register={register('accessCode')} error={errors.accessCode?.message} />
 
                             <div className="grid sm:grid-cols-2 gap-4">
-                                <Input
-                                    label="Available From"
-                                    name="startsAt"
-                                    type="datetime-local"
-                                    hint="Leave empty to make available immediately"
-                                    register={register('startsAt')}
-                                    error={errors.startsAt?.message}
-                                />
-                                <Input
-                                    label="Available Until"
-                                    name="expiresAt"
-                                    type="datetime-local"
-                                    hint="Leave empty for no expiry"
-                                    register={register('expiresAt')}
-                                    error={errors.expiresAt?.message}
-                                />
+                                <Input label="Available from" name="startsAt" type="datetime-local" hint="Empty: available right away"
+                                    register={register('startsAt')} error={errors.startsAt?.message} />
+                                <Input label="Available until" name="expiresAt" type="datetime-local" hint="Empty: no end date"
+                                    register={register('expiresAt')} error={errors.expiresAt?.message} />
                             </div>
                         </div>
                     </Card>
+                )}
+
+                {/* ─── Actions ─── */}
+                <div className="flex items-center justify-end gap-3">
+                    <Button type="button" variant="ghost" onClick={() => navigate('/admin/quizzes')} disabled={saving}>Cancel</Button>
+                    <Button type="submit" loading={saving}>Save and add questions</Button>
                 </div>
-
-                {/* ─── RIGHT: Sidebar Preview ─── */}
-                <div className="lg:sticky lg:top-6 space-y-4">
-                    <Card padding="md">
-                        <h3 className="text-sm font-semibold text-gray-900 mb-4">Quiz Preview</h3>
-
-                        <div className="space-y-3">
-                            <div>
-                                <p className="text-xs text-gray-400 mb-1">Title</p>
-                                <p className="text-sm font-semibold text-gray-900">
-                                    {watchAll.title || 'Untitled Quiz'}
-                                </p>
-                            </div>
-
-                            <div className="flex flex-wrap gap-1.5">
-                                <Badge variant="info" size="sm" dot>DRAFT</Badge>
-                                {watchAll.difficulty && (
-                                    <Badge variant={difficultyVariant[watchAll.difficulty]} size="sm">
-                                        {watchAll.difficulty}
-                                    </Badge>
-                                )}
-                                {watchAll.quizType && (
-                                    <Badge variant={typeVariant[watchAll.quizType]} size="sm">
-                                        {watchAll.quizType}
-                                    </Badge>
-                                )}
-                            </div>
-
-                            <div className="border-t border-gray-100 pt-3 space-y-2.5">
-                                <div className="flex justify-between text-xs">
-                                    <span className="text-gray-400">Category</span>
-                                    <span className="text-gray-700 font-medium">
-                                        {selectedCategory?.name || '—'}
-                                    </span>
-                                </div>
-                                <div className="flex justify-between text-xs">
-                                    <span className="text-gray-400">Time Limit</span>
-                                    <span className="text-gray-700 font-medium">
-                                        {timeLimitPreview || 'No limit'}
-                                    </span>
-                                </div>
-                                <div className="flex justify-between text-xs">
-                                    <span className="text-gray-400">Max Attempts</span>
-                                    <span className="text-gray-700 font-medium">
-                                        {watchAll.maxAttempts && Number(watchAll.maxAttempts) > 0
-                                            ? watchAll.maxAttempts
-                                            : 'Unlimited'}
-                                    </span>
-                                </div>
-                                <div className="flex justify-between text-xs">
-                                    <span className="text-gray-400">Pass Marks</span>
-                                    <span className="text-gray-700 font-medium">
-                                        {watchAll.passMarks || '—'}
-                                    </span>
-                                </div>
-                            </div>
-
-                            {/* Selected Tags */}
-                            {selectedTagUuids.length > 0 && (
-                                <div className="border-t border-gray-100 pt-3">
-                                    <p className="text-xs text-gray-400 mb-2">Tags</p>
-                                    <div className="flex flex-wrap gap-1.5">
-                                        {selectedTagUuids.map((id) => {
-                                            const tag = tags.find((t) => t.uuid === id);
-                                            return tag ? (
-                                                <Badge key={id} variant="default" size="sm">
-                                                    {tag.name}
-                                                </Badge>
-                                            ) : null;
-                                        })}
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    </Card>
-
-                    <div className="space-y-2">
-                        <Button
-                            fullWidth
-                            variant="outline"
-                            icon={<Save size={16} />}
-                            loading={createMut.isPending && !publishMut.isPending}
-                            onClick={handleSubmit(onSaveDraft)}
-                        >
-                            Save as Draft
-                        </Button>
-                        <Button
-                            fullWidth
-                            icon={<Send size={16} />}
-                            loading={publishMut.isPending}
-                            onClick={handleSubmit(onPublish)}
-                        >
-                            Publish Quiz
-                        </Button>
-                    </div>
-                </div>
-            </div>
+            </form>
         </div>
     );
 }

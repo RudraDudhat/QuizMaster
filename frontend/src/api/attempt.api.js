@@ -85,7 +85,7 @@ export const getStudentDashboard = async () => {
             myGroups: (groups ?? []).map((g) => ({ ...g, groupUuid: g.groupUuid ?? g.uuid })),
             // A failed groups call must not look like "you are in no groups".
             groupsError: groupsRes.status === 'rejected'
-                ? `${groupsRes.reason?.response?.status ?? 'network error'}: ${groupsRes.reason?.response?.data?.message ?? groupsRes.reason?.message ?? 'request failed'}`
+                ? "Your groups couldn't be loaded right now. Refresh the page to try again."
                 : null,
             upcomingQuizzes: (upcoming ?? []).slice(0, 3),
         },

@@ -1,7 +1,7 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 // eslint-disable-next-line no-unused-vars -- `motion` is used as <motion.div> in JSX
 import { motion } from 'framer-motion';
-import { Flame, Zap, LogOut, User, Home, BookOpen, History } from 'lucide-react';
+import { Flame, Zap, LogOut, User, Home, BookOpen, History, Dumbbell } from 'lucide-react';
 import useAuthStore from '../../store/authStore';
 import { markSignedOut } from '../../utils/returnPath';
 import NotificationBell from '../common/NotificationBell';
@@ -14,6 +14,7 @@ const NAV = [
     { to: '/student/dashboard', label: 'Home',    icon: Home,     match: (p) => p === '/student/dashboard' },
     { to: '/student/quizzes',   label: 'Quizzes', icon: BookOpen, match: (p) => p.startsWith('/student/quizzes') },
     { to: '/student/history',   label: 'History', icon: History,  match: (p) => p.startsWith('/student/history') || p.startsWith('/student/results') },
+    { to: '/student/practice',  label: 'Practice', icon: Dumbbell, match: (p) => p.startsWith('/student/practice') },
     { to: '/student/profile',   label: 'Profile', icon: User,     match: (p) => p.startsWith('/student/profile'), mobileOnly: true },
 ];
 
@@ -124,7 +125,7 @@ export default function StudentLayout({ children }) {
             {/* Phone navigation: a tab bar within thumb reach */}
             <nav
                 aria-label="Main"
-                className="md:hidden fixed bottom-0 left-0 right-0 z-50 h-16 bg-[var(--color-bg-card)] border-t-2 border-[var(--color-border)] grid grid-cols-4"
+                className="md:hidden fixed bottom-0 left-0 right-0 z-50 h-16 bg-[var(--color-bg-card)] border-t-2 border-[var(--color-border)] grid grid-cols-5"
             >
                 {NAV.map(({ to, label, icon: Icon, match }) => {
                     const active = match(location.pathname);

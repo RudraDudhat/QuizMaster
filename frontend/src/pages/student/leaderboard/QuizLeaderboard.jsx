@@ -7,6 +7,7 @@ import { getQuizDetail } from '../../../api/attempt.api';
 import LeaderboardTable, { RankBadge } from '../../../components/ui/LeaderboardTable';
 import Button from '../../../components/common/Button';
 import { formatDuration } from '../../../utils/formatters';
+import { friendlyError } from '../../../utils/errors';
 
 /**
  * Student leaderboard for one quiz: top 10 and the student's own place.
@@ -32,7 +33,7 @@ export default function QuizLeaderboard() {
     const title = board?.quizTitle ?? quizRes?.data?.title ?? 'Quiz';
     const you = board?.you;
     const youInTop = you && (board?.entries ?? []).some((e) => e.isYou);
-    const errorText = error?.response?.data?.message;
+    const errorText = error ? friendlyError(error, "The leaderboard couldn't be loaded. Try again in a moment.") : null;
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18, minWidth: 0 }}>

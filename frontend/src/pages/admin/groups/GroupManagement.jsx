@@ -32,6 +32,7 @@ import EmptyState from '../../../components/common/EmptyState';
 import Card from '../../../components/ui/Card';
 import Dropdown from '../../../components/ui/Dropdown';
 import Avatar from '../../../components/ui/Avatar';
+import { friendlyError } from '../../../utils/errors';
 
 const groupSchema = z.object({
     name: z.string().min(2, 'Name must be at least 2 characters').max(150, 'Name must be at most 150 characters'),
@@ -149,7 +150,7 @@ export default function GroupManagement() {
             refetch();
             setGroupModal({ mode: null, group: null });
         },
-        onError: (error) => toast.error(error.response?.data?.message || 'Failed to create group'),
+        onError: (error) => toast.error(friendlyError(error, "Couldn't create group. Try again.")),
     });
 
     const updateMut = useMutation({
@@ -162,7 +163,7 @@ export default function GroupManagement() {
                 setSelectedGroup((prev) => prev ? ({ ...prev, ...vars.payload }) : prev);
             }
         },
-        onError: (error) => toast.error(error.response?.data?.message || 'Failed to update group'),
+        onError: (error) => toast.error(friendlyError(error, "Couldn't update group. Try again.")),
     });
 
     const deleteMut = useMutation({

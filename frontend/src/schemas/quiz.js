@@ -17,6 +17,8 @@ export const quizFieldsSchema = z.object({
         required_error: 'Select a quiz type',
     }),
     passMarks: z.coerce.number().min(0).optional().or(z.literal('')),
+    plannedQuestions: z.coerce.number().int('Use a whole number').min(1, 'At least 1').max(500).optional().or(z.literal('')),
+    plannedMarks: z.coerce.number().min(0.5, 'At least 0.5').max(99999).optional().or(z.literal('')),
     timeLimitSeconds: z.coerce
         .number()
         .min(60, 'Must be at least 60 seconds')
@@ -66,7 +68,13 @@ const startsInFutureIssue = {
 };
 
 /** Schema for creating a new quiz — start date must be in the future. */
+const passWithinMarks = (d) => !(d.passMarks !== '' && d.passMarks != null && d.plannedMarks !== '' && d.plannedMarks != null && Number(d.passMarks) > Number(d.plannedMarks));
+const passWithinMarksIssue = { message: 'Pass marks can\'t be more than total marks', path: ['passMarks'] };
+
 export const createQuizSchema = quizFieldsSchema
+    .refine((d) => d.plannedQuestions !== '' && d.plannedQuestions != null, { message: 'How many questions?', path: ['plannedQuestions'] })
+    .refine((d) => d.plannedMarks !== '' && d.plannedMarks != null, { message: 'How many marks in total?', path: ['plannedMarks'] })
+    .refine(passWithinMarks, passWithinMarksIssue)
     .refine((d) => {
         if (!d.startsAt) return true;
         return new Date(d.startsAt).getTime() >= Date.now();
@@ -91,6 +99,8 @@ export const quizFormDefaults = {
     difficulty: '',
     quizType: '',
     passMarks: '',
+    plannedQuestions: '',
+    plannedMarks: '',
     timeLimitSeconds: '',
     categoryUuid: '',
     maxAttempts: '',

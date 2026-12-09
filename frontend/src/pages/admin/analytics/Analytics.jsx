@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
+import { AiButton, AiPanel } from '../../../components/ai/AiBits';
+import { checkQuizQuality, aiErrorMessage } from '../../../api/ai.api';
 import pressable from '../../../utils/pressable';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -196,6 +198,10 @@ export default function Analytics() {
     const [studentFilter, setStudentFilter] = useState('ALL');
     const [studentSort, setStudentSort]     = useState('RECENT');
     const [attemptsPage, setAttemptsPage]        = useState(0);
+    // A3: AI review of the selected quiz's questions (cleared when the quiz changes)
+    const [aiQuality, setAiQuality] = useState(null);
+    const [aiQualityLoading, setAiQualityLoading] = useState(false);
+    useEffect(() => { setAiQuality(null); }, [selectedQuizUuid]);
     const [quizSearch, setQuizSearch]            = useState('');
 
     const successColor = getCSSVar('--color-success');
@@ -624,7 +630,55 @@ export default function Analytics() {
 
                             {/* D. Question Accuracy */}
                             <Card padding="lg" shadow="sm" className="bg-[var(--color-block-mint)]">
-                                <SectionHead title="Question-by-Question Accuracy" subtitle="Hardest questions first" />
+                                <SectionHead
+                                    title="Question-by-Question Accuracy"
+                                    subtitle="Hardest questions first"
+                                    action={sortedQuestions.length > 0 && !aiQuality ? (
+                                        <AiButton loading={aiQualityLoading} onClick={async () => {
+                                            setAiQualityLoading(true);
+                                            try {
+                                                const res = await checkQuizQuality({
+                                                    quizTitle: quizAnalytics?.quizTitle,
+                                                    questions: sortedQuestions.map((q) => ({
+                                                        questionText: q.questionText, correctCount: q.correctCount,
+                                                        wrongCount: q.wrongCount, skippedCount: q.skippedCount, accuracyRate: q.accuracyRate,
+                                                    })),
+                                                });
+                                                setAiQuality(res?.data ?? null);
+                                            } catch (err) {
+                                                toast.error(aiErrorMessage(err));
+                                            } finally {
+                                                setAiQualityLoading(false);
+                                            }
+                                        }}>
+                                            {aiQualityLoading ? 'Checking questions…' : 'Check questions with AI'}
+                                        </AiButton>
+                                    ) : null}
+                                />
+                                {aiQuality && (
+                                    <div style={{ marginBottom: 16 }}>
+                                        <AiPanel title="Question check" footer="Based only on how students answered. Open a question in the Question Bank to fix it.">
+                                            <p style={{ margin: 0 }}>{aiQuality.summary}</p>
+                                            {(aiQuality.issues ?? []).length > 0 && (
+                                                <ul style={{ margin: '10px 0 0', paddingLeft: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                                    {aiQuality.issues.map((it, k) => (
+                                                        <li key={k} style={{ background: 'var(--color-bg-card)', border: '2px solid var(--color-border)', borderRadius: 12, padding: '10px 12px' }}>
+                                                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+                                                                <Badge variant={it.severity === 'HIGH' ? 'danger' : it.severity === 'MEDIUM' ? 'warning' : 'default'} size="sm">
+                                                                    {it.severity === 'HIGH' ? 'Fix first' : it.severity === 'MEDIUM' ? 'Worth a look' : 'Minor'}
+                                                                </Badge>
+                                                                <strong>Q{it.questionNumber}.</strong>
+                                                                <span style={{ color: 'var(--color-text-secondary)' }}>{truncateText(it.questionText, 80)}</span>
+                                                            </div>
+                                                            <div><strong>Problem:</strong> {it.problem}</div>
+                                                            <div><strong>Fix:</strong> {it.suggestion}</div>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            )}
+                                        </AiPanel>
+                                    </div>
+                                )}
                                 {quizAnalyticsLoading ? (
                                     <table style={{ width: '100%', borderCollapse: 'collapse' }}><tbody><ShimmerRows cols={6} rows={5} /></tbody></table>
                                 ) : sortedQuestions.length === 0 ? (

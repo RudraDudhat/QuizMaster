@@ -11,6 +11,7 @@ import { getAllTags, createTag, deleteTag } from '../../../api/tag.api';
 import { formatDate, truncateText } from '../../../utils/formatters';
 
 import Tabs from '../../../components/ui/Tabs';
+import AiSettingsPanel from '../../../components/ai/AiSettingsPanel';
 import Card from '../../../components/ui/Card';
 import Button from '../../../components/common/Button';
 import Input from '../../../components/common/Input';
@@ -20,6 +21,7 @@ import EmptyState from '../../../components/common/EmptyState';
 import Modal from '../../../components/common/Modal';
 import Pagination from '../../../components/common/Pagination';
 import useClientPagination from '../../../hooks/useClientPagination';
+import { friendlyError } from '../../../utils/errors';
 
 const categorySchema = z.object({
     name: z.string().min(2, 'Name must be at least 2 characters').max(100, 'Name must be at most 100 characters'),
@@ -122,7 +124,7 @@ export default function Settings() {
             resetCategoryForm();
         },
         onError: (error) => {
-            toast.error(error?.response?.data?.message || 'Failed to create category');
+            toast.error(friendlyError(error, "Couldn't create category. Try again."));
         },
     });
 
@@ -134,7 +136,7 @@ export default function Settings() {
             setCatEditModal({ open: false, uuid: null, name: '', description: '' });
         },
         onError: (error) => {
-            toast.error(error?.response?.data?.message || 'Failed to update category');
+            toast.error(friendlyError(error, "Couldn't update category. Try again."));
         },
     });
 
@@ -147,8 +149,7 @@ export default function Settings() {
         },
         onError: (error) => {
             toast.error(
-                error?.response?.data?.message ||
-                    'Failed to delete category'
+                friendlyError(error, "Couldn't delete category. Try again.")
             );
         },
     });
@@ -161,7 +162,7 @@ export default function Settings() {
             resetTagForm();
         },
         onError: (error) => {
-            toast.error(error?.response?.data?.message || 'Failed to create tag');
+            toast.error(friendlyError(error, "Couldn't create tag. Try again."));
         },
     });
 
@@ -179,11 +180,7 @@ export default function Settings() {
             });
         },
         onError: (error) => {
-            toast.error(
-                'Cannot delete this tag: ' +
-                    (error?.response?.data?.message ??
-                        'it is still in use')
-            );
+            toast.error(friendlyError(error, "Couldn't delete this tag. It may still be used by questions or quizzes."));
         },
     });
 
@@ -219,6 +216,10 @@ export default function Settings() {
             label: '🏷️ Tags',
             count: allTags.length,
         },
+        {
+            key: 'ai',
+            label: '✦ AI',
+        },
     ];
 
     return (
@@ -231,7 +232,7 @@ export default function Settings() {
                     <div>
                         <h1 className="text-2xl font-bold text-gray-900">Settings</h1>
                         <p className="text-sm text-gray-500">
-                            Manage categories, tags and platform configuration
+                            Manage categories, tags and AI settings
                         </p>
                     </div>
                 </div>
@@ -636,6 +637,8 @@ export default function Settings() {
                         </Card>
                     </div>
                 )}
+
+                {activeTab === 'ai' && <AiSettingsPanel />}
             </Card>
 
             <Modal

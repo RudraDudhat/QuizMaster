@@ -39,6 +39,8 @@ const GradingReview = lazy(() => import('../pages/admin/grading/GradingReview'))
 const StudentDashboard = lazy(() => import('../pages/student/Dashboard'));
 const QuizBrowse = lazy(() => import('../pages/student/quizzes/QuizBrowse'));
 const QuizDetail = lazy(() => import('../pages/student/quizzes/QuizDetail'));
+const PracticeHome = lazy(() => import('../pages/student/practice/PracticeHome'));
+const PracticeTake = lazy(() => import('../pages/student/practice/PracticeTake'));
 const StudentQuizLeaderboard = lazy(() => import('../pages/student/leaderboard/QuizLeaderboard'));
 const AdminQuizLeaderboard = lazy(() => import('../pages/admin/quizzes/QuizLeaderboard'));
 const QuizTaking = lazy(() => import('../pages/student/quiz-taking/QuizTaking'));
@@ -175,6 +177,8 @@ export default function AppRouter() {
                         <Route path="/student/quizzes" element={<QuizBrowse />} />
                         <Route path="/student/quizzes/:quizUuid" element={<QuizDetail />} />
                         <Route path="/student/quizzes/:quizUuid/leaderboard" element={<StudentQuizLeaderboard />} />
+                        <Route path="/student/practice" element={<PracticeHome />} />
+                        <Route path="/student/practice/:uuid" element={<PracticeTake />} />
                         <Route path="/student/results/:attemptUuid" element={<AttemptResult />} />
                         <Route path="/student/results/:attemptUuid/review" element={<AttemptReview />} />
                         <Route path="/student/history" element={<AttemptHistory />} />
