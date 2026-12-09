@@ -1,4 +1,5 @@
 import api from './axiosInstance';
+import useAuthStore from '../store/authStore';
 
 import { friendlyError } from '../utils/errors';
 
@@ -67,3 +68,107 @@ export const savePracticeScore = async (uuid, score, total) =>
 export const deletePracticeQuiz = async (uuid) => (await api.delete(`/student/ai/practice/${uuid}`)).data;
 export const reportPracticeQuestion = async (uuid, questionIndex, reason) =>
     (await api.post(`/student/ai/practice/${uuid}/report`, { questionIndex, reason })).data;
+
+// ── Student: study from notes ─────────────────────────
+const MULTIPART = { 'Content-Type': 'multipart/form-data' };
+
+export const uploadStudyDoc = async (file) => {
+    const form = new FormData();
+    form.append('file', file);
+    return (await api.post('/student/ai/study', form, { timeout: 180_000, headers: MULTIPART })).data;
+};
+export const listStudyDocs = async () => (await api.get('/student/ai/study')).data;
+export const getStudyDoc = async (uuid) => (await api.get(`/student/ai/study/${uuid}`)).data;
+export const replaceStudyFile = async (uuid, file) => {
+    const form = new FormData();
+    form.append('file', file);
+    return (await api.post(`/student/ai/study/${uuid}/file`, form, { timeout: 180_000, headers: MULTIPART })).data;
+};
+export const askStudyDoc = async (uuid, question) =>
+    (await api.post(`/student/ai/study/${uuid}/ask`, { question }, { timeout: 90_000 })).data;
+export const studyPracticeQuiz = async (uuid, { topic, count = 5, difficulty = 'MEDIUM' } = {}) =>
+    (await api.post(`/student/ai/study/${uuid}/practice`, { topic, count, difficulty }, { timeout: 120_000 })).data;
+export const clearStudyChat = async (uuid) => (await api.delete(`/student/ai/study/${uuid}/messages`)).data;
+export const deleteStudyDoc = async (uuid) => (await api.delete(`/student/ai/study/${uuid}`)).data;
+
+/**
+ * Ask about a study document and receive the answer as it's written
+ * (server-sent events). Calls onDelta with text pieces, onDone with the
+ * saved message, onImage({ id, image }) when a picture is found.
+ * Errors are shaped like axios errors so friendlyError() works on them.
+ */
+export async function streamStudyAnswer(uuid, question, { signal, onDelta, onDone, onImage } = {}) {
+    const url = `${import.meta.env.VITE_API_BASE_URL}/student/ai/study/${uuid}/ask/stream`;
+    const open = () => {
+        const token = useAuthStore.getState().accessToken ?? localStorage.getItem('accessToken');
+        return fetch(url, {
+            method: 'POST',
+            signal,
+            headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+            body: JSON.stringify({ question }),
+        });
+    };
+    const httpError = async (res) => {
+        let data = {};
+        try { data = await res.json(); } catch { /* not JSON */ }
+        const err = new Error(data?.message || `HTTP ${res.status}`);
+        err.response = { status: res.status, data };
+        return err;
+    };
+
+    let res;
+    try {
+        res = await open();
+        if (res.status === 401) {
+            // let the axios interceptor refresh the session, then try once more
+            await getStudentAiStatus().catch(() => {});
+            res = await open();
+        }
+    } catch (e) {
+        if (e?.name === 'AbortError') throw e;
+        throw Object.assign(new Error('Network error'), { request: {} }); // friendlyError: connection message
+    }
+    if (!res.ok || !res.body) throw await httpError(res);
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let finished = false;
+    let gotDone = false;
+    const handle = (frame) => {
+        let event = 'message';
+        const data = [];
+        for (const line of frame.split('\n')) {
+            if (line.startsWith('event:')) event = line.slice(6).trim();
+            else if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''));
+        }
+        if (!data.length) return;
+        const payload = JSON.parse(data.join('\n'));
+        if (event === 'delta') onDelta?.(payload.t ?? '');
+        else if (event === 'done') { gotDone = true; onDone?.(payload); }
+        else if (event === 'image') onImage?.(payload);
+        else if (event === 'end') finished = true;
+        else if (event === 'error') {
+            const err = new Error(payload.message);
+            err.response = { status: payload.status ?? 500, data: { message: payload.message } };
+            throw err;
+        }
+    };
+    for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
+        let i;
+        while ((i = buffer.indexOf('\n\n')) >= 0) {
+            const frame = buffer.slice(0, i);
+            buffer = buffer.slice(i + 2);
+            handle(frame);
+        }
+    }
+    if (buffer.trim()) handle(buffer);
+    if (!finished && !gotDone) {
+        const err = new Error('The answer was cut off. Try again.');
+        err.response = { status: 502, data: { message: 'The answer was cut off. Try again.' } };
+        throw err;
+    }
+}

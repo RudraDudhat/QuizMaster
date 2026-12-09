@@ -222,6 +222,13 @@ textarea:focus {
     box-shadow: 2px 2px 0 var(--color-primary) !important;
 }
 
+/* A field inside a box that shows focus itself (chat composer) */
+textarea.qm-bare-field:focus,
+input.qm-bare-field:focus {
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
 [aria-invalid="true"]:focus {
     border-color: var(--color-danger) !important;
     box-shadow: 2px 2px 0 var(--color-danger) !important;

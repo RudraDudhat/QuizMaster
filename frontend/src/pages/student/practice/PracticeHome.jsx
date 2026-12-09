@@ -12,8 +12,9 @@ import {
 } from '../../../api/ai.api';
 import { formatDate } from '../../../utils/formatters';
 import pressable from '../../../utils/pressable';
+import PracticeTabs from '../../../components/ai/PracticeTabs';
 
-const SOURCE_LABEL = { PROMPT: 'From a topic', FILE: 'From a file', WEAK_SPOTS: 'From your mistakes' };
+const SOURCE_LABEL = { PROMPT: 'From a topic', FILE: 'From a file', WEAK_SPOTS: 'From your mistakes', NOTES: 'From your notes' };
 
 /**
  * S4 + library: students make private AI practice quizzes from a topic or
@@ -65,11 +66,14 @@ export default function PracticeHome() {
 
     return (
         <div className="space-y-6 max-w-4xl mx-auto">
-            <div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--color-text-primary)]">Practice</h1>
-                <p className="text-sm text-[var(--color-text-secondary)] mt-1">
-                    Make a quick quiz from any topic or your own notes. It's private to you and never affects your results.
-                </p>
+            <div className="space-y-4">
+                <div>
+                    <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--color-text-primary)]">Practice</h1>
+                    <p className="text-sm text-[var(--color-text-secondary)] mt-1">
+                        Make a quick quiz from any topic or your own notes. It's private to you and never affects your results.
+                    </p>
+                </div>
+                <PracticeTabs active="quizzes" />
             </div>
 
             <form onSubmit={submit} className="box-card bg-[var(--color-bg-card)] p-5 sm:p-6 space-y-4">
