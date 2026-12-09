@@ -16,6 +16,10 @@ const TYPE_CHOICES = [
     { value: 'TRUE_FALSE', label: 'True or false' },
     { value: 'SHORT_ANSWER', label: 'Short answer' },
     { value: 'ESSAY', label: 'Essay' },
+    { value: 'FILL_IN_THE_BLANK', label: 'Fill in the blank' },
+    { value: 'ORDERING', label: 'Put in order' },
+    { value: 'MATCH_THE_FOLLOWING', label: 'Match the pairs' },
+    { value: 'CODE_SNIPPET', label: 'Code' },
 ];
 const TYPE_LABEL = Object.fromEntries(TYPE_CHOICES.map((t) => [t.value, t.label]));
 
@@ -39,9 +43,22 @@ function toPayload(q) {
             { optionText: 'False', isCorrect: !t, optionOrder: 2 },
         ];
         payload.correctAnswer = t ? 'True' : 'False';
-    } else if (q.questionType === 'SHORT_ANSWER') {
+    } else if (q.questionType === 'SHORT_ANSWER' || q.questionType === 'FILL_IN_THE_BLANK') {
         payload.options = [];
         payload.correctAnswer = q.correctAnswer;
+    } else if (q.questionType === 'ORDERING') {
+        payload.options = options.map((o) => ({ ...o, isCorrect: true }));
+    } else if (q.questionType === 'MATCH_THE_FOLLOWING') {
+        const pairs = q.pairs ?? [];
+        payload.options = [
+            ...pairs.map((p, i) => ({ optionText: p.left, isCorrect: false, optionOrder: i })),
+            ...pairs.map((p, i) => ({ optionText: p.right, isCorrect: true, optionOrder: i })),
+        ];
+    } else if (q.questionType === 'CODE_SNIPPET') {
+        payload.codeContent = q.code;
+        payload.codeLanguage = q.codeLanguage || undefined;
+        payload.options = options;
+        payload.correctAnswer = options.find((o) => o.isCorrect)?.optionText;
     } else if (q.questionType === 'ESSAY') {
         payload.options = [];
     } else {
@@ -300,6 +317,7 @@ export default function AiGenerateModal({ isOpen, onClose, onAdded, quiz, startO
                                 );
                             })}
                         </div>
+                        <p className="mt-2 text-xs text-[var(--color-text-secondary)]">Image questions need your own picture, so add those from the Question Bank.</p>
                     </fieldset>
                     <p className="text-xs text-[var(--color-text-secondary)]">{AI_ACCURACY_NOTE} You review every draft before it's added.</p>
                 </div>
@@ -340,7 +358,22 @@ export default function AiGenerateModal({ isOpen, onClose, onAdded, quiz, startO
                                             <Badge variant="default" size="sm">{q.difficulty}</Badge>
                                         </div>
                                         <p className="font-semibold text-[var(--color-text-primary)]">{i + 1}. {q.questionText}</p>
-                                        {q.options?.length > 0 && (
+                                        {q.code && (
+                                            <pre className="mt-2 overflow-x-auto rounded-lg border-2 border-[var(--color-border)] bg-[var(--color-bg-muted)] p-3 text-xs"><code>{q.code}</code></pre>
+                                        )}
+                                        {q.questionType === 'ORDERING' && (
+                                            <ol className="mt-2 space-y-1 text-sm list-decimal pl-5">
+                                                {q.options.map((o, j) => <li key={j} className="text-[var(--color-text-primary)]">{o.text}</li>)}
+                                            </ol>
+                                        )}
+                                        {q.pairs?.length > 0 && (
+                                            <ul className="mt-2 space-y-1 text-sm">
+                                                {q.pairs.map((p, j) => (
+                                                    <li key={j}><span className="font-semibold">{p.left}</span> <span className="text-[var(--color-text-secondary)]">matches</span> {p.right}</li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                        {q.options?.length > 0 && q.questionType !== 'ORDERING' && (
                                             <ul className="mt-2 space-y-1">
                                                 {q.options.map((o, j) => (
                                                     <li key={j} className={`flex items-start gap-2 text-sm ${o.isCorrect ? 'font-semibold text-[var(--color-text-primary)]' : 'text-[var(--color-text-secondary)]'}`}>
