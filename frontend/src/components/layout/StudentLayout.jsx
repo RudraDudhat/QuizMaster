@@ -35,7 +35,7 @@ export default function StudentLayout({ children }) {
                         return (
                             <NavLink key={to} to={to} aria-current={active ? 'page' : undefined}
                                 className={`flex items-center gap-3 min-h-[44px] px-3 rounded-[10px] text-[15px] transition-colors ${active
-                                    ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)] font-semibold'
+                                    ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)] font-semibold hover:!text-[var(--color-primary)]'
                                     : 'text-[var(--color-text-primary)] font-medium hover:bg-[var(--color-bg-subtle)]'}`}>
                                 <Icon size={20} strokeWidth={1.8} aria-hidden="true" className="flex-none" />
                                 {label}

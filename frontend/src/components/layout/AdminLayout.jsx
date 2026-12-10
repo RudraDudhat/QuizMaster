@@ -33,7 +33,7 @@ function AdminMenu({ pathname, onNavigate }) {
                         <NavLink key={path} to={path} onClick={onNavigate} aria-current={active ? 'page' : undefined}
                             className={`flex items-center gap-3 min-h-[44px] px-3 rounded-[10px] text-[15px] transition-colors ${active
                                 ? 'bg-[#2A3B4B] text-white font-semibold'
-                                : 'font-medium text-[#C9D1DA] hover:bg-[#1C2B38] hover:text-white'}`}>
+                                : 'font-medium text-[#C9D1DA] hover:bg-[#1C2B38]'} hover:!text-white`}>
                             <Icon size={20} strokeWidth={1.8} aria-hidden="true" className="flex-none" />
                             {label}
                         </NavLink>
