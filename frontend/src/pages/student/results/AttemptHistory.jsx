@@ -44,7 +44,7 @@ export default function AttemptHistory() {
     const quizCount = new Set(attempts.map((a) => a.quizUuid)).size;
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             <PageHeader title="History"
                 subtitle={isLoading ? ' ' : totalElements === 0 ? 'Your attempts appear here.'
                     : `${totalElements} attempt${totalElements === 1 ? '' : 's'}${totalPages <= 1 ? ` across ${quizCount} quiz${quizCount === 1 ? '' : 'zes'}` : ''}.`} />

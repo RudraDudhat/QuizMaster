@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen } from 'lucide-react';
-import { getAvailableQuizzes } from '../../../api/attempt.api';
+import { getAvailableQuizzes, getStudentDashboard } from '../../../api/attempt.api';
 import { formatDuration, formatDate } from '../../../utils/formatters';
 import EmptyState from '../../../components/common/EmptyState';
 import Pagination from '../../../components/common/Pagination';
-import PageHeader, { FIELD, PILL_ON, PILL_OFF, CARD, CHIP, CHIP_TONE } from '../../../components/layout/PageHeader';
+import PageHeader, { FIELD, CARD, CHIP, CHIP_TONE } from '../../../components/layout/PageHeader';
 
 const LEVELS = [['', 'All levels'], ['EASY', 'Easy'], ['MEDIUM', 'Medium'], ['HARD', 'Hard']];
 const levelName = (l) => (l ? l.charAt(0) + l.slice(1).toLowerCase() : '');
@@ -62,6 +62,7 @@ function QuizCard({ quiz, nowMs }) {
 export default function QuizBrowse() {
     const [searchParams, setSearchParams] = useSearchParams();
     const groupUuid = searchParams.get('group') ?? '';
+    const groupName = searchParams.get('groupName') || 'One group';
 
     const [page, setPage]               = useState(0);
     const [diffFilter, setDiffFilter]   = useState('');
@@ -92,40 +93,50 @@ export default function QuizBrowse() {
         setSearch(''); setDiffFilter(''); setTypeFilter(''); setStatusFilter('');
         setSearchParams({}); // also drop ?group=
     };
-    const clearGroup = () => {
+
+    // The student's groups come with the home page data (already cached when coming from Home).
+    const { data: dashRes } = useQuery({ queryKey: ['student-dashboard'], queryFn: getStudentDashboard, staleTime: 60_000 });
+    const myGroups = dashRes?.data?.myGroups ?? [];
+    const setGroup = (uuid) => {
         const next = new URLSearchParams(searchParams);
-        next.delete('group');
+        if (!uuid) { next.delete('group'); next.delete('groupName'); }
+        else { next.set('group', uuid); next.set('groupName', myGroups.find((g) => g.groupUuid === uuid)?.name ?? ''); }
         setSearchParams(next);
     };
-
     const [nowMs] = useState(() => Date.now());
     const categories = [...new Set(quizzes.map((q) => q.categoryName).filter(Boolean))].sort();
     const shown = filteredQuizzes.filter((q) => (catFilter ? q.categoryName === catFilter : true));
     const GRID = { gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))' };
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             <PageHeader title="Quizzes"
                 subtitle={isLoading ? ' ' : `${totalElements} quiz${totalElements === 1 ? ' is' : 'zes are'} open to your groups.`} />
 
             <div className="flex flex-wrap items-center gap-3">
                 <label htmlFor="qsearch" className="sr-only">Search quizzes</label>
                 <input id="qsearch" type="search" placeholder="Search quizzes" value={search} onChange={(e) => setSearch(e.target.value)}
-                    className={`${FIELD} flex-[1_1_260px] max-w-[360px]`} />
+                    className={`${FIELD} min-w-0 flex-[1_1_200px] max-w-[320px]`} />
                 <label htmlFor="qcat" className="sr-only">Category</label>
-                <select id="qcat" value={catFilter} onChange={(e) => setCatFilter(e.target.value)} className={FIELD}>
+                <select id="qcat" value={catFilter} onChange={(e) => setCatFilter(e.target.value)} className={`${FIELD} w-auto max-w-[220px]`}>
                     <option value="">All categories</option>
                     {categories.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Level">
-                    {LEVELS.map(([v, label]) => (
-                        <button key={v} type="button" aria-pressed={diffFilter === v} onClick={() => setDiffFilter(v)}
-                            className={diffFilter === v ? PILL_ON : PILL_OFF}>{label}</button>
-                    ))}
-                </div>
-                {groupUuid && (
-                    <button type="button" onClick={clearGroup} className={PILL_OFF}>One group only ×</button>
+                <label htmlFor="qlevel" className="sr-only">Level</label>
+                <select id="qlevel" value={diffFilter} onChange={(e) => setDiffFilter(e.target.value)} className={`${FIELD} w-auto`}>
+                    {LEVELS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+                </select>
+                {(myGroups.length > 0 || groupUuid) && (
+                    <>
+                        <label htmlFor="qgroup" className="sr-only">Group</label>
+                        <select id="qgroup" value={groupUuid} onChange={(e) => setGroup(e.target.value)} className={`${FIELD} w-auto max-w-[220px]`}>
+                            <option value="">All my groups</option>
+                            {groupUuid && !myGroups.some((g) => g.groupUuid === groupUuid) && <option value={groupUuid}>{groupName}</option>}
+                            {myGroups.map((g) => <option key={g.groupUuid} value={g.groupUuid}>{g.name}</option>)}
+                        </select>
+                    </>
                 )}
+                {anyFilter && <button type="button" onClick={() => { clearAll(); setCatFilter(''); }} className="qm-link min-h-[44px] px-1 font-semibold text-[var(--color-primary)]">Clear filters</button>}
             </div>
 
             {isLoading ? (

@@ -82,7 +82,7 @@ export default function AdminLayout({ children }) {
             )}
 
             <main id="main-content" tabIndex={-1} className="outline-none">
-                <div className="flex items-center justify-between md:justify-end gap-4 px-4 sm:px-6 md:px-9 pt-4 md:pt-6">
+                <div className="flex items-center justify-between md:justify-end gap-4 px-4 sm:px-6 md:px-9 pt-4 md:pt-4">
                     <div className="flex items-center gap-3 md:hidden">
                         <button type="button" onClick={() => setMobileOpen(true)} aria-label="Open menu"
                             className="grid h-11 w-11 place-items-center rounded-[10px] border border-[var(--color-border)] bg-[var(--color-bg-card)]">
@@ -92,7 +92,7 @@ export default function AdminLayout({ children }) {
                     </div>
                     <UserMenu profilePath="/admin/profile" roleLabel="Admin" />
                 </div>
-                <div className="qm-content px-4 sm:px-6 md:px-9 pt-3 md:pt-1 pb-12" key={location.pathname}>
+                <div className="qm-content px-4 sm:px-6 md:px-9 pt-3 md:pt-1 pb-4" key={location.pathname}>
                     {children}
                 </div>
             </main>

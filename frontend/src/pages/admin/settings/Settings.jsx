@@ -309,7 +309,7 @@ export default function Settings() {
     ];
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             <PageHeader title="Settings" subtitle="Categories, tags and AI tools." />
 
             <div>

@@ -31,7 +31,7 @@ function StatTile({ label, value, amber = false, loading }) {
 
 function Panel({ title, link, children }) {
     return (
-        <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-card)] px-5 pt-5 pb-2 flex flex-col">
+        <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-card)] px-5 pt-5 pb-2 flex h-full flex-col">
             <div className="flex items-center justify-between gap-3 pb-2">
                 <h2 className="text-lg">{title}</h2>
                 {link && (
@@ -67,27 +67,26 @@ export default function StudentDashboard() {
                 : 'You are all caught up.';
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             <header className="flex flex-col justify-center gap-1">
                 <h1 className="text-[26px]">{greeting((user?.fullName ?? 'there').split(' ')[0])}</h1>
                 <p className="text-[var(--color-text-secondary)]">{subtitle}</p>
             </header>
 
-            <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(140px, 100%), 1fr))' }}>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
                 <StatTile amber label="XP" value={(d?.xpPoints ?? 0).toLocaleString()} loading={isLoading} />
                 <StatTile amber label="Streak" value={`${streak} day${streak === 1 ? '' : 's'}`} loading={isLoading} />
                 <StatTile label="Attempts" value={taken} loading={isLoading} />
-                <StatTile label="Passed" value={d?.totalQuizzesPassed ?? 0} loading={isLoading} />
                 <StatTile label="Pass rate" value={pct(d?.passRate)} loading={isLoading} />
                 <StatTile label="Average" value={pct(d?.averageScore)} loading={isLoading} />
                 <StatTile label="Best score" value={pct(d?.bestScore)} loading={isLoading} />
             </div>
 
-            <div className="grid gap-6 items-start" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(420px, 100%), 1fr))' }}>
+            <div className="grid gap-6 items-stretch" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(420px, 100%), 1fr))' }}>
                 <Panel title="Upcoming quizzes" link={{ to: '/student/quizzes', label: 'Browse all' }}>
                     {isLoading ? <RowsSkeleton n={3} /> : upcoming.length === 0 ? (
                         <p className={`${ROW} text-[var(--color-text-secondary)]`}>No quizzes are waiting. New ones show up here when your teacher publishes them.</p>
-                    ) : upcoming.slice(0, 4).map((q) => {
+                    ) : upcoming.slice(0, 5).map((q) => {
                         const closesSoon = q.expiresAt && new Date(q.expiresAt) - nowMs < 86_400_000;
                         const meta = [
                             q.categoryName,
@@ -109,6 +108,15 @@ export default function StudentDashboard() {
                             </div>
                         );
                     })}
+                    {!isLoading && upcoming.length > 0 && upcoming.length < 5 && (
+                        <div className="flex flex-1 flex-col items-center justify-center gap-2 border-t border-[var(--color-border-soft)] py-6 text-center">
+                            <span className="text-[var(--color-text-secondary)]">That is everything waiting for you right now.</span>
+                            <Link to="/student/quizzes" className="font-semibold no-underline">See all quizzes</Link>
+                        </div>
+                    )}
+                    {!isLoading && upcoming.length > 5 && (
+                        <Link to="/student/quizzes" className={`${ROW} justify-center font-semibold no-underline`}>{upcoming.length - 5} more waiting</Link>
+                    )}
                 </Panel>
 
                 <Panel title="Recent attempts" link={{ to: '/student/history', label: 'Full history' }}>
@@ -141,24 +149,6 @@ export default function StudentDashboard() {
                 </Panel>
             </div>
 
-            <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-5 flex flex-col gap-3.5">
-                <h2 className="text-lg">Your groups</h2>
-                {isLoading ? <span className="skeleton h-9 w-64 rounded-md" /> : d?.groupsError ? (
-                    <p className="text-[var(--color-danger)]">{d.groupsError}</p>
-                ) : groups.length === 0 ? (
-                    <p className="text-[var(--color-text-secondary)]">You're not in a group yet. Your teacher adds you to one.</p>
-                ) : (
-                    <div className="flex flex-wrap gap-2.5">
-                        {groups.map((g) => (
-                            <Link key={g.groupUuid} to={`/student/quizzes?group=${encodeURIComponent(g.groupUuid)}`}
-                                title={`Browse quizzes for ${g.name}`}
-                                className="rounded-lg bg-[var(--color-bg-subtle)] px-3.5 py-2 font-medium text-[var(--color-slate)] no-underline hover:bg-[var(--color-primary-soft)] hover:text-[var(--color-primary-hover)]">
-                                {g.name}{g.memberCount != null && ` · ${g.memberCount} students`}
-                            </Link>
-                        ))}
-                    </div>
-                )}
-            </section>
         </div>
     );
 }

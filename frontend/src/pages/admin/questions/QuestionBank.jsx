@@ -228,7 +228,7 @@ export default function QuestionBank() {
     /* RENDER */
     /* ═══════════════════════════════════════ */
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             <PageHeader title="Question Bank"
                 subtitle={`${Number(totalElements ?? 0).toLocaleString()} question${totalElements === 1 ? '' : 's'} you can reuse in any quiz.`} />
 

@@ -125,7 +125,7 @@ export default function QuizList() {
     const hasFilter = !!(search || statusFilter);
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             <PageHeader title="Quizzes" subtitle={`${Number(totalElements).toLocaleString()} quiz${totalElements === 1 ? '' : 'zes'}`} />
 
             <div className="flex flex-wrap items-center gap-3">

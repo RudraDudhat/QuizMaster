@@ -28,7 +28,7 @@ export default function GradingQueue() {
     const totalElements = response?.data?.totalElements ?? 0;
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             <PageHeader title="Grading"
                 subtitle={totalElements > 0
                     ? `${totalElements} attempt${totalElements === 1 ? ' is' : 's are'} waiting. Students get their result once all of their essays are marked.`

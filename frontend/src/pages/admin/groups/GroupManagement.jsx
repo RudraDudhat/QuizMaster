@@ -135,7 +135,7 @@ export default function GroupManagement() {
     const { data: studentsResponse, isLoading: studentsLoading } = useQuery({
         queryKey: ['admin-students-search', debouncedStudentSearch],
         queryFn: () => getAllStudents({ page: 0, size: 20, keyword: debouncedStudentSearch }),
-        enabled: addMemberModal,
+        enabled: addMemberModal || debouncedStudentSearch.trim().length > 0,
         staleTime: 30_000,
     });
     const allStudents = studentsResponse?.data?.content ?? [];
@@ -195,6 +195,18 @@ export default function GroupManagement() {
         onError: () => toast.error('Failed to add members'),
     });
 
+    const addOneMut = useMutation({
+        mutationFn: (student) => addMembers(selectedGroup.uuid, { userUuids: [student.uuid] }),
+        onSuccess: (result, student) => {
+            if ((result?.data?.addedCount ?? 1) > 0) toast.success(`${student.fullName} added to ${selectedGroup.name}`);
+            else toast(`${student.fullName} is already in this group`);
+            refetchMembers();
+            refetch();
+            setStudentSearch('');
+        },
+        onError: (err) => toast.error(friendlyError(err, 'The student could not be added. Try again.')),
+    });
+
     const removeMemberMut = useMutation({
         mutationFn: (userUuid) => removeMember(selectedGroup.uuid, userUuid),
         onSuccess: () => {
@@ -231,6 +243,7 @@ export default function GroupManagement() {
         setSelectedGroup(group);
         setConfirmRemoveUserUuid(null);
         setMemberSearch('');
+        setStudentSearch('');
     }
 
     function actionsForGroup(group) {
@@ -257,39 +270,79 @@ export default function GroupManagement() {
 
     const initials = (name) => (name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
+    const typed = studentSearch.trim();
+    const suggestions = typed ? availableStudents.slice(0, 6) : [];
+
     const membersPanel = selectedGroup && (
-        <section className={`${CARD} flex min-w-0 flex-[2_1_420px] flex-col gap-4 p-6`}>
+        <section className={`${CARD} flex min-w-0 flex-[2_1_420px] flex-col gap-5 p-6`}>
+            {/* Header */}
             <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex min-w-0 flex-col gap-0.5">
-                    <h2 className="truncate text-xl">{selectedGroup.name}</h2>
+                <div className="flex min-w-0 flex-col gap-1">
+                    <h2 className="truncate text-[22px]">{selectedGroup.name}</h2>
                     <p className="text-[var(--color-text-secondary)]">
-                        {members.length} student{members.length === 1 ? '' : 's'}{selectedGroup.description ? ` · ${selectedGroup.description}` : ''}
+                        {members.length} student{members.length === 1 ? '' : 's'} · created {formatDate(selectedGroup.createdAt)}
                     </p>
+                    {selectedGroup.description && <p className="max-w-[60ch] text-[var(--color-slate)]">{selectedGroup.description}</p>}
                 </div>
                 <div className="flex gap-2">
                     <Button variant="outline" onClick={() => setGroupModal({ mode: 'edit', group: selectedGroup })}>Rename</Button>
-                    <button type="button" onClick={() => setDeleteModal({ open: true, groupUuid: selectedGroup.uuid, groupName: selectedGroup.name })}
-                        className="h-11 rounded-[10px] border border-[var(--color-red-line)] bg-[var(--color-bg-card)] px-4 font-semibold text-[var(--color-danger)] hover:bg-[var(--color-danger-soft)]">
-                        Delete group
-                    </button>
+                    <Dropdown
+                        trigger={<button type="button" aria-label="More actions for this group" className="qm-icon-btn flex h-11 w-11 items-center justify-center rounded-[10px] border border-[var(--color-border-muted)] bg-[var(--color-bg-card)]"><MoreVertical size={16} /></button>}
+                        items={[
+                            { label: 'Add several students', icon: <UserPlus size={14} />, onClick: () => setAddMemberModal(true) },
+                            { divider: true },
+                            { label: 'Delete group', icon: <Trash2 size={14} />, danger: true, onClick: () => setDeleteModal({ open: true, groupUuid: selectedGroup.uuid, groupName: selectedGroup.name }) },
+                        ]}
+                    />
                 </div>
             </div>
 
-            <div className="flex flex-wrap items-end gap-3">
-                <div className="flex min-w-0 flex-[1_1_240px] flex-col gap-1.5">
-                    <label htmlFor="member-search" className="font-medium">Find a member</label>
-                    <input id="member-search" type="search" placeholder="Search by name or email" value={memberSearch}
-                        onChange={(e) => setMemberSearch(e.target.value)} className={`${FIELD} w-full`} />
-                </div>
-                <Button variant="outlinePrimary" onClick={() => setAddMemberModal(true)}>Add students</Button>
+            {/* Add a student */}
+            <div className="relative flex flex-col gap-1.5">
+                <label htmlFor="add-student" className="font-medium">Add a student</label>
+                <input id="add-student" type="search" autoComplete="off" placeholder="Type a name or email" value={studentSearch}
+                    onChange={(e) => setStudentSearch(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Escape') setStudentSearch(''); }}
+                    aria-expanded={!!typed} aria-controls="add-student-list" className={`${FIELD} w-full`} />
+                {typed && (
+                    <div id="add-student-list" className="absolute left-0 right-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-[10px] border border-[var(--color-border)] bg-[var(--color-bg-card)] shadow-[0_12px_32px_-12px_rgba(20,32,43,0.25)]">
+                        {studentsLoading || typed !== debouncedStudentSearch.trim() ? (
+                            <p className="px-4 py-3 text-[var(--color-text-secondary)]">Searching…</p>
+                        ) : suggestions.length === 0 ? (
+                            <p className="px-4 py-3 text-[var(--color-text-secondary)]">No student outside this group matches "{typed}".</p>
+                        ) : suggestions.map((st) => (
+                            <div key={st.uuid} className="flex items-center justify-between gap-3 border-b border-[var(--color-border-soft)] px-4 py-2.5 last:border-b-0">
+                                <span className="flex min-w-0 flex-col">
+                                    <span className="truncate font-semibold">{st.fullName}</span>
+                                    <span className="truncate text-[13px] text-[var(--color-text-secondary)]">{st.email}</span>
+                                </span>
+                                <Button variant="outlinePrimary" loading={addOneMut.isPending && addOneMut.variables?.uuid === st.uuid}
+                                    disabled={addOneMut.isPending} onClick={() => addOneMut.mutate(st)}>Add</Button>
+                            </div>
+                        ))}
+                    </div>
+                )}
             </div>
 
+            {/* Members */}
             <div className="flex flex-col">
-                <h3 className="pb-2 text-[15px]">Members</h3>
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-2">
+                    <h3 className="text-[15px]">Members</h3>
+                    {members.length > 6 && (
+                        <>
+                            <label htmlFor="member-search" className="sr-only">Filter members</label>
+                            <input id="member-search" type="search" placeholder="Filter members" value={memberSearch}
+                                onChange={(e) => setMemberSearch(e.target.value)} className={`${FIELD} !h-9 w-56`} />
+                        </>
+                    )}
+                </div>
                 {membersLoading ? <div className="skeleton h-40 rounded-md" /> : members.length === 0 ? (
-                    <p className="border-t border-[var(--color-border-soft)] py-3.5 text-[var(--color-text-secondary)]">No students in this group yet. Add students to give them its quizzes.</p>
+                    <div className="flex flex-col items-start gap-1 rounded-[10px] border border-dashed border-[var(--color-border-muted)] px-4 py-5">
+                        <span className="font-semibold">No students yet</span>
+                        <span className="text-[var(--color-text-secondary)]">Type a name above to add someone. Students in this group see the quizzes assigned to it.</span>
+                    </div>
                 ) : filteredMembers.length === 0 ? (
-                    <p className="border-t border-[var(--color-border-soft)] py-3.5 text-[var(--color-text-secondary)]">No member matches that search.</p>
+                    <p className="border-t border-[var(--color-border-soft)] py-3.5 text-[var(--color-text-secondary)]">No member matches that filter.</p>
                 ) : filteredMembers.map((m) => {
                     const confirming = confirmRemoveUserUuid === m.userUuid;
                     return (
@@ -301,21 +354,24 @@ export default function GroupManagement() {
                                     <span className="truncate text-[13px] text-[var(--color-text-secondary)]">{m.email}</span>
                                 </div>
                             </div>
-                            {confirming ? (
-                                <span className="flex flex-none items-center gap-2">
-                                    <button type="button" disabled={removeMemberMut.isPending} onClick={() => removeMemberMut.mutate(m.userUuid)}
-                                        className="h-11 rounded-[10px] bg-[var(--color-danger)] px-3.5 font-semibold text-white">Remove</button>
-                                    <button type="button" onClick={() => setConfirmRemoveUserUuid(null)}
-                                        className="h-11 rounded-[10px] border border-[var(--color-border-muted)] px-3.5 font-semibold">Keep</button>
-                                </span>
-                            ) : (
-                                <button type="button" onClick={() => setConfirmRemoveUserUuid(m.userUuid)} aria-label={`Remove ${m.fullName} from this group`}
-                                    className="qm-link min-h-[44px] flex-none px-1 font-semibold text-[var(--color-danger)]">Remove</button>
-                            )}
+                            <div className="flex flex-none items-center gap-4">
+                                {m.joinedAt && <span className="hidden text-[13px] text-[var(--color-text-secondary)] sm:inline">Joined {formatDate(m.joinedAt)}</span>}
+                                {confirming ? (
+                                    <span className="flex items-center gap-2">
+                                        <button type="button" disabled={removeMemberMut.isPending} onClick={() => removeMemberMut.mutate(m.userUuid)}
+                                            className="h-9 rounded-[10px] bg-[var(--color-danger)] px-3 font-semibold text-white">Remove</button>
+                                        <button type="button" onClick={() => setConfirmRemoveUserUuid(null)}
+                                            className="h-9 rounded-[10px] border border-[var(--color-border-muted)] px-3 font-semibold">Keep</button>
+                                    </span>
+                                ) : (
+                                    <button type="button" onClick={() => setConfirmRemoveUserUuid(m.userUuid)} aria-label={`Remove ${m.fullName} from this group`}
+                                        className="qm-link min-h-[44px] px-1 font-semibold text-[var(--color-danger)]">Remove</button>
+                                )}
+                            </div>
                         </div>
                     );
                 })}
-                {!membersLoading && members.length > 0 && (
+                {!membersLoading && memberSearch && filteredMembers.length > 0 && (
                     <p className="border-t border-[var(--color-border-soft)] pt-3 text-[13px] text-[var(--color-text-secondary)]">Showing {filteredMembers.length} of {members.length} members</p>
                 )}
             </div>
@@ -323,18 +379,17 @@ export default function GroupManagement() {
     );
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             <PageHeader title="Groups" subtitle="Groups decide which students see which quizzes." />
 
             <div className="flex flex-wrap items-start gap-6">
                 <section className={`${CARD} flex min-w-0 flex-[1_1_300px] flex-col gap-2 p-3 ${selectedGroup ? 'max-md:hidden' : ''}`}>
-                    <Button className="w-full" onClick={() => setGroupModal({ mode: 'create', group: null })}>New group</Button>
-                    {totalElements > 8 && (
-                        <>
-                            <label htmlFor="group-search" className="sr-only">Search groups</label>
-                            <input id="group-search" type="search" placeholder="Search groups" value={search} onChange={(e) => setSearch(e.target.value)} className={`${FIELD} w-full`} />
-                        </>
-                    )}
+                    <div className="flex items-center justify-between gap-3 px-1 pb-1">
+                        <h2 className="text-base">All groups <span className="font-sans text-sm font-medium text-[var(--color-text-secondary)]">{totalElements}</span></h2>
+                        <Button variant="outlinePrimary" size="sm" icon={<Plus size={16} />} onClick={() => setGroupModal({ mode: 'create', group: null })}>New group</Button>
+                    </div>
+                    <label htmlFor="group-search" className="sr-only">Search groups</label>
+                    <input id="group-search" type="search" placeholder="Search groups" value={search} onChange={(e) => setSearch(e.target.value)} className={`${FIELD} w-full`} />
                     {isLoading ? Array.from({ length: 5 }).map((_, i) => <div key={i} className="skeleton h-14 rounded-[10px]" />) : filteredGroups.length === 0 ? (
                         <p className="px-2 py-3 text-[var(--color-text-secondary)]">{groups.length === 0 ? 'No groups yet. Create one, then add students to it.' : 'No group matches that search.'}</p>
                     ) : filteredGroups.map((g) => {
@@ -347,7 +402,7 @@ export default function GroupManagement() {
                                     <span className="truncate font-semibold">{g.name}</span>
                                     <span className="truncate text-[13px] text-[var(--color-text-secondary)]">{g.description || `Created ${formatDate(g.createdAt)}`}</span>
                                 </span>
-                                <span className="flex-none font-display text-lg font-semibold">{g.memberCount ?? 0}</span>
+                                <span className={`flex-none rounded-lg px-2.5 py-1 text-xs font-semibold ${selected ? 'bg-[var(--color-bg-card)] text-[var(--color-primary-hover)]' : 'bg-[var(--color-bg-subtle)] text-[var(--color-slate)]'}`}>{g.memberCount ?? 0} student{g.memberCount === 1 ? '' : 's'}</span>
                             </button>
                         );
                     })}

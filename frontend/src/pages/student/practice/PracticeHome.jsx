@@ -56,10 +56,10 @@ export default function PracticeHome() {
         create.mutate();
     };
 
-    if (statusLoading) return <div className="flex flex-col gap-6"><PageHeader title="Practice (AI)" subtitle="Practice never counts toward your scores." /><div className="skeleton h-64 rounded-xl" /></div>;
+    if (statusLoading) return <div className="flex flex-col gap-5"><PageHeader title="Practice (AI)" subtitle="Practice never counts toward your scores." /><div className="skeleton h-64 rounded-xl" /></div>;
     if (!status?.enabled) {
         return (
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-5">
                 <PageHeader title="Practice (AI)" subtitle="Practice never counts toward your scores." />
                 <div className={`${CARD} p-8`}>
                     <EmptyState icon={<Dumbbell size={40} />} title="Practice is turned off"
@@ -79,12 +79,12 @@ export default function PracticeHome() {
         : 'border-[var(--color-border-muted)] bg-[var(--color-bg-card)] hover:bg-[var(--color-bg-muted)]');
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             <PageHeader title="Practice (AI)" subtitle="Practice never counts toward your scores." />
             <PracticeTabs active="quizzes" />
 
             <div className="flex flex-wrap items-start gap-6">
-                <form onSubmit={submit} className={`${CARD} flex min-w-0 flex-[1_1_420px] flex-col gap-5 p-6`}>
+                <form onSubmit={submit} className={`${CARD} flex min-w-0 flex-[1_1_420px] flex-col gap-4 p-5`}>
                     <h2 className="text-lg">Make a practice quiz</h2>
 
                     <div className="flex flex-col gap-2">
@@ -95,7 +95,7 @@ export default function PracticeHome() {
                                 return (
                                     <button key={src.key} type="button" aria-pressed={on}
                                         onClick={() => (src.key === 'notes' ? navigate('/student/practice/study') : setSource(src.key))}
-                                        className={`flex min-h-[64px] flex-col gap-0.5 rounded-[10px] border-[2px] px-3 py-2.5 text-left ${on ? 'border-[var(--color-primary)] bg-[var(--color-primary-light)]' : 'border-[var(--color-border)] bg-[var(--color-bg-card)] hover:bg-[var(--color-bg-muted)]'}`}
+                                        className={`flex min-h-[56px] flex-col gap-0.5 rounded-[10px] border-[2px] px-3 py-2.5 text-left ${on ? 'border-[var(--color-primary)] bg-[var(--color-primary-light)]' : 'border-[var(--color-border)] bg-[var(--color-bg-card)] hover:bg-[var(--color-bg-muted)]'}`}
                                         style={{ borderWidth: 2 }}>
                                         <span className="font-semibold">{src.label}</span>
                                         <span className="text-xs text-[var(--color-text-secondary)]">{src.sub}</span>
@@ -132,36 +132,37 @@ export default function PracticeHome() {
                             className={`${FIELD} h-[46px] w-full`} />
                     </div>
 
-                    <div className="flex flex-col gap-2">
-                        <span className="font-medium" id="pq-count">Number of questions</span>
-                        <div className="flex flex-wrap gap-2" role="group" aria-labelledby="pq-count">
-                            {[3, 5, 10, 15].map((n) => (
-                                <button key={n} type="button" aria-pressed={count === n} onClick={() => setCount(n)}
-                                    className={`h-11 min-w-[64px] rounded-[10px] border font-semibold ${pick(count === n)}`}>{n}</button>
-                            ))}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="flex flex-col gap-2">
+                            <span className="font-medium" id="pq-count">Questions</span>
+                            <div className="grid grid-cols-4 gap-1.5" role="group" aria-labelledby="pq-count">
+                                {[3, 5, 10, 15].map((n) => (
+                                    <button key={n} type="button" aria-pressed={count === n} onClick={() => setCount(n)}
+                                        className={`h-11 rounded-[10px] border font-semibold ${pick(count === n)}`}>{n}</button>
+                                ))}
+                            </div>
+                        </div>
+                        <div className="flex flex-col gap-2">
+                            <span className="font-medium" id="pq-diff">Difficulty</span>
+                            <div className="grid grid-cols-3 gap-1.5" role="group" aria-labelledby="pq-diff">
+                                {[['EASY', 'Easy'], ['MEDIUM', 'Medium'], ['HARD', 'Hard']].map(([v, label]) => (
+                                    <button key={v} type="button" aria-pressed={difficulty === v} onClick={() => setDifficulty(v)}
+                                        className={`h-11 rounded-[10px] border font-semibold ${pick(difficulty === v)}`}>{label}</button>
+                                ))}
+                            </div>
                         </div>
                     </div>
 
-                    <div className="flex flex-col gap-2">
-                        <span className="font-medium" id="pq-diff">Difficulty</span>
-                        <div className="flex flex-wrap gap-2" role="group" aria-labelledby="pq-diff">
-                            {[['EASY', 'Easy'], ['MEDIUM', 'Medium'], ['HARD', 'Hard']].map(([v, label]) => (
-                                <button key={v} type="button" aria-pressed={difficulty === v} onClick={() => setDifficulty(v)}
-                                    className={`h-11 min-w-[88px] rounded-[10px] border font-semibold ${pick(difficulty === v)}`}>{label}</button>
-                            ))}
-                        </div>
-                    </div>
-
-                    <Button type="submit" size="lg" loading={create.isPending} icon={<Sparkles size={18} />} className="w-full">
+                    <Button type="submit" loading={create.isPending} icon={<Sparkles size={18} />} className="w-full">
                         {create.isPending ? 'Making your quiz…' : 'Make practice quiz'}
                     </Button>
-                    <p className="text-[13px] text-[var(--color-text-secondary)]">
-                        Do not upload personal information or exam papers. A file is read once to make the quiz and is not kept.
+                    <p className="-mt-1 text-[13px] text-[var(--color-text-secondary)]">
+                        Do not upload personal information or exam papers. Files are not kept.
                         {status.practiceRemainingToday != null && <> You can make {status.practiceRemainingToday} more today.</>}
                     </p>
                 </form>
 
-                <section className={`${CARD} flex min-w-0 flex-[1_1_420px] flex-col px-6 pb-2 pt-5`}>
+                <section className={`${CARD} flex min-w-0 flex-[1_1_420px] flex-col px-5 pb-2 pt-5`}>
                     <h2 className="pb-3 text-lg">Your practice quizzes</h2>
                     {isLoading ? <div className="skeleton mb-4 h-32 rounded-md" /> : quizzes.length === 0 ? (
                         <p className="border-t border-[var(--color-border-soft)] py-3.5 text-[var(--color-text-secondary)]">

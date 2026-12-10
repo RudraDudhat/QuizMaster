@@ -361,7 +361,7 @@ export default function EditQuiz() {
     }
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             <header className="flex flex-col justify-center gap-1">
                 <Link to="/admin/quizzes" className="inline-flex min-h-[28px] items-center self-start font-medium no-underline">Back to quizzes</Link>
                 <h1>Edit quiz</h1>

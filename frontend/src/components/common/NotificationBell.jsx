@@ -56,7 +56,7 @@ export default function NotificationBell() {
 
     const {
         unreadCount,
-        notifications,
+        notifications: allNotifications,
         totalElements,
         hasMore,
         listLoading,
@@ -142,7 +142,9 @@ export default function NotificationBell() {
         ? '/admin/notifications'
         : '/student/notifications';
 
-    const hasUnread = notifications.some((n) => !n.isRead);
+    // The bell lists only unread items; read ones live on the Notifications page.
+    const notifications = allNotifications.filter((n) => !n.isRead);
+    const hasUnread = notifications.length > 0;
 
     return (
         <div ref={dropdownRef} style={{ position: 'relative' }}>
@@ -230,10 +232,10 @@ export default function NotificationBell() {
                             <div style={styles.emptyState}>
                                 <Bell size={48} style={{ color: 'var(--color-text-secondary)', opacity: 0.4 }} />
                                 <p style={{ fontWeight: 600, color: 'var(--color-text-secondary)', marginTop: 12, fontSize: 15 }}>
-                                    You're all caught up!
+                                    You're all caught up
                                 </p>
                                 <p style={{ color: 'var(--color-text-secondary)', fontSize: 13, opacity: 0.7 }}>
-                                    No notifications yet.
+                                    Read notifications are on the Notifications page.
                                 </p>
                             </div>
                         ) : (
@@ -262,27 +264,13 @@ export default function NotificationBell() {
                         )}
                     </div>
 
-                    {/* Footer */}
-                    {!listLoading && notifications.length > 0 && (
-                        <>
-                            <div style={styles.divider} />
-                            <div style={styles.footer}>
-                                {hasMore ? (
-                                    <button
-                                        onClick={() => { navigate(viewAllPath); setOpen(false); }}
-                                        className="qm-link"
-                                        style={styles.viewAllBtn}
-                                    >
-                                        View all {totalElements} notifications
-                                    </button>
-                                ) : (
-                                    <span style={{ fontSize: 12, color: 'var(--color-text-secondary)', opacity: 0.7 }}>
-                                        You've seen all notifications
-                                    </span>
-                                )}
-                            </div>
-                        </>
-                    )}
+                    {/* Footer: the full list lives on its own page */}
+                    <div style={styles.divider} />
+                    <div style={styles.footer}>
+                        <button onClick={() => { navigate(viewAllPath); setOpen(false); }} className="qm-link" style={styles.viewAllBtn}>
+                            View all notifications{totalElements > 0 ? ` (${totalElements})` : ''}
+                        </button>
+                    </div>
                 </div>
             )}
 

@@ -71,8 +71,8 @@ export function formatTimeAgo(instant) {
     const diffSecs = Math.floor((now - date) / 1000);
 
     if (diffSecs < 60) return 'Just now';
-    if (diffSecs < 3600) return Math.floor(diffSecs / 60) + ' minutes ago';
-    if (diffSecs < 86400) return Math.floor(diffSecs / 3600) + ' hours ago';
-    if (diffSecs < 604800) return Math.floor(diffSecs / 86400) + ' days ago';
+    if (diffSecs < 3600) return (n => `${n} minute${n === 1 ? '' : 's'} ago`)(Math.floor(diffSecs / 60));
+    if (diffSecs < 86400) return (n => `${n} hour${n === 1 ? '' : 's'} ago`)(Math.floor(diffSecs / 3600));
+    if (diffSecs < 604800) return (n => `${n} day${n === 1 ? '' : 's'} ago`)(Math.floor(diffSecs / 86400));
     return formatDate(instant);
 }

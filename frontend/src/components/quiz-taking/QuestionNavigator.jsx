@@ -26,7 +26,7 @@ const NavButton = memo(function NavButton({ idx, state, onSelect }) {
 });
 
 /** The question grid beside the quiz: jump to a question and see what is left. */
-function QuestionNavigator({ questions, answers, currentIndex, answeredCount, flaggedCount, lockedKeys, onSelect }) {
+function QuestionNavigator({ questions, answers, currentIndex, answeredCount, flaggedCount, lockedKeys, onSelect, children }) {
     const lockedCount = lockedKeys?.size ?? 0;
     return (
         <aside className="qt-navigator flex min-w-0 flex-[1_1_300px] flex-col gap-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-[22px]">
@@ -36,7 +36,8 @@ function QuestionNavigator({ questions, answers, currentIndex, answeredCount, fl
                     {answeredCount} answered · {flaggedCount} flagged{lockedCount > 0 && ` · ${lockedCount} locked`}
                 </p>
             </div>
-            <div className="grid grid-cols-5 gap-2">
+            {children}
+            <div className={`grid grid-cols-5 gap-2 ${questions.length > 25 ? 'max-h-[232px] overflow-y-auto pr-1' : ''}`}>
                 {questions.map((q, idx) => {
                     let state = getNavState(answers, questions, idx, currentIndex);
                     if (state !== 'current' && lockedKeys?.has(q.quizQuestionUuid)) state = 'locked';

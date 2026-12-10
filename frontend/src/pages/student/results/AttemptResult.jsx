@@ -68,7 +68,7 @@ export default function AttemptResult() {
 
     if (isLoading && !result) {
         return (
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-5">
                 <PageHeader title="Result" subtitle=" " />
                 <div className={`${CARD} skeleton h-56`} />
                 <div className={`${CARD} skeleton h-24`} />
@@ -77,7 +77,7 @@ export default function AttemptResult() {
     }
     if (isError && !result) {
         return (
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-5">
                 <PageHeader title="Result" subtitle="This result could not be loaded." />
                 <div><Button onClick={() => navigate('/student/history')}>Back to history</Button></div>
             </div>
@@ -92,7 +92,7 @@ export default function AttemptResult() {
     const wrong = result?.wrongCount ?? 0;
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             <PageHeader title={result?.quizTitle ?? 'Result'}
                 subtitle={`Attempt ${result?.attemptNumber ?? 1}${result?.submittedAt ? `, submitted ${formatDateTime(result.submittedAt)}` : ''}`}>
                 <nav aria-label="Breadcrumb" className="text-[13px]">

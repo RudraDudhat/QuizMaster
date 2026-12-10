@@ -19,6 +19,7 @@ const ForgotPassword = lazy(() => import('../pages/auth/ForgotPassword'));
 const ResetPassword = lazy(() => import('../pages/auth/ResetPassword'));
 const NotFound = lazy(() => import('../pages/NotFound'));
 const Profile = lazy(() => import('../pages/Profile'));
+const Notifications = lazy(() => import('../pages/Notifications'));
 
 // Pages — Admin
 const AdminDashboard = lazy(() => import('../pages/admin/Dashboard'));
@@ -170,6 +171,7 @@ export default function AppRouter() {
                         <Route path="/admin/analytics" element={<Analytics />} />
                         <Route path="/admin/settings" element={<Settings />} />
                         <Route path="/admin/profile" element={<Profile />} />
+                        <Route path="/admin/notifications" element={<Notifications />} />
                     </Route>
 
                     {/* ── Student ── */}
@@ -187,6 +189,7 @@ export default function AppRouter() {
                         <Route path="/student/results/:attemptUuid/review" element={<AttemptReview />} />
                         <Route path="/student/history" element={<AttemptHistory />} />
                         <Route path="/student/profile" element={<Profile />} />
+                        <Route path="/student/notifications" element={<Notifications />} />
                     </Route>
 
                     {/* ── Quiz Taking — full screen, no StudentLayout ── */}

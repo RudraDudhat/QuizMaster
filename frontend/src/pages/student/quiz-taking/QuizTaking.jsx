@@ -408,6 +408,16 @@ export default function QuizTaking() {
         setTimeout(() => saveCurrentAnswer(true), 50);
     };
 
+    // Removes the chosen answer for this question only; the flag and hint stay.
+    const clearAnswer = () => {
+        if (!qKey || currentLocked) return;
+        setAnswers(prev => {
+            const cur = prev[qKey] ?? {};
+            return { ...prev, [qKey]: { isFlagged: cur.isFlagged, hintUsed: cur.hintUsed } };
+        });
+        setTimeout(() => saveCurrentAnswer(true), 50);
+    };
+
     const openHint = () => {
         if (currentLocked) return;
         setShowHint(true);
@@ -464,23 +474,25 @@ export default function QuizTaking() {
     return (
         <div className="flex min-h-screen flex-col bg-[var(--color-bg-page)]">
             {/* ══ Top bar ══ */}
-            <header className="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-[var(--color-border)] bg-[var(--color-bg-card)] px-4 py-3.5 md:px-9">
-                <div className="flex min-w-0 flex-col gap-0.5">
+            <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-bg-card)]">
+                <div className="mx-auto flex w-full max-w-[1200px] items-center justify-between gap-4 px-4 py-3 md:px-8">
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <h1 className="truncate text-lg">{attemptData?.quizTitle ?? 'Quiz'}</h1>
                     <p className="text-[13px] text-[var(--color-text-secondary)]" aria-live="polite">
                         Question {currentIndex + 1} of {questions.length}
                         {autoSaving ? ' · Saving…' : savedAt ? ` · All answers saved at ${savedAt}` : ''}
                     </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-none items-center gap-3">
                     <CountdownTimer deadlineAt={attemptData?.deadlineAt} onExpire={handleAutoSubmit} />
                     <Button onClick={() => setSubmitModal(true)}>Submit quiz</Button>
                 </div>
+                </div>
             </header>
 
-            <div className="mx-auto flex w-full max-w-[1280px] flex-1 flex-wrap items-start gap-6 px-4 pb-10 pt-7 md:px-9">
+            <div className="mx-auto flex w-full max-w-[1200px] flex-1 flex-wrap items-start gap-6 px-4 pb-8 pt-6 md:px-8">
                 {/* ══ Question ══ */}
-                <main className="flex min-w-0 flex-[999_1_560px] flex-col gap-[22px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-5 md:p-7">
+                <main className="flex min-w-0 flex-[999_1_560px] flex-col gap-5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-5 md:p-6">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex flex-wrap items-center gap-2.5">
                             <span className="font-display text-lg font-semibold">Question {currentIndex + 1}</span>
@@ -535,18 +547,20 @@ export default function QuizTaking() {
                                 {currentAns?.isFlagged ? 'Flagged' : 'Flag for review'}
                             </button>
                         </div>
-                        <div className="flex gap-2.5">
-                            <Button variant="outline" disabled={currentIndex === 0} onClick={() => goTo(currentIndex - 1)}>Previous</Button>
-                            {isLast
-                                ? <Button variant="dark" onClick={() => setSubmitModal(true)}>Finish</Button>
-                                : <Button variant="dark" loading={saveNextLoading} onClick={handleSaveAndNext}>Next question</Button>}
-                        </div>
+                        <Button variant="ghost" disabled={currentLocked || !isAnswered(currentAns)} onClick={clearAnswer}>Clear answer</Button>
                     </div>
                 </main>
 
                 {/* ══ Question grid ══ */}
                 <QuestionNavigator questions={questions} answers={answers} currentIndex={currentIndex}
-                    answeredCount={answeredCount} flaggedCount={flaggedCount} lockedKeys={lockedKeys} onSelect={handleNavSelect} />
+                    answeredCount={answeredCount} flaggedCount={flaggedCount} lockedKeys={lockedKeys} onSelect={handleNavSelect}>
+                    <div className="grid grid-cols-2 gap-2">
+                        <Button variant="outline" disabled={currentIndex === 0} onClick={() => goTo(currentIndex - 1)}>Previous</Button>
+                        {isLast
+                            ? <Button variant="dark" onClick={() => setSubmitModal(true)}>Finish</Button>
+                            : <Button variant="dark" loading={saveNextLoading} onClick={handleSaveAndNext}>Next</Button>}
+                    </div>
+                </QuestionNavigator>
             </div>
 
             {/* ══ Before submitting ══ */}

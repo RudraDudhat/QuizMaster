@@ -341,12 +341,13 @@ export default function StudentDetail() {
             <span className="font-display text-[26px] font-semibold leading-none">{value}</span>
         </div>
     );
-    const passed = attempts.filter((x) => x.isPassed).length;
+    // The server counts graded attempts as totalQuizzesTaken; there is no separate attempts total.
+    const taken = Number(student?.totalQuizzesTaken ?? 0);
     const best = attempts.reduce((m, x) => Math.max(m, x.percentage ?? 0), 0);
     const since = student?.createdAt ? new Date(student.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : null;
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             <header className="flex flex-col justify-center gap-1">
                 <Link to="/admin/students" className="inline-flex min-h-[28px] items-center self-start font-medium no-underline">Back to students</Link>
                 <h1 className="flex flex-wrap items-center gap-3">
@@ -361,18 +362,18 @@ export default function StudentDetail() {
             <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(170px, 100%), 1fr))' }}>
                 {isLoading ? Array.from({ length: 5 }).map((_, i) => <div key={i} className={`${CARD} skeleton h-[92px]`} />) : (
                     <>
-                        {statCard('Attempts', student?.totalAttempts ?? 0)}
-                        {statCard('Quizzes taken', student?.totalQuizzesTaken ?? 0)}
-                        {statCard('Pass rate', student?.totalAttempts ? formatPercentage(student?.passRate ?? 0) : '—')}
-                        {statCard('Average', student?.totalAttempts ? formatPercentage(student?.averageScore ?? 0) : '—')}
-                        {statCard('Best recent score', attempts.length ? `${Math.round(best)}%` : '—')}
+                        {statCard('Graded attempts', taken)}
+                        {statCard('Passed', taken ? `${student?.totalQuizzesPassed ?? 0} of ${taken}` : '—')}
+                        {statCard('Pass rate', taken ? formatPercentage(student?.passRate ?? 0) : '—')}
+                        {statCard('Average score', taken ? formatPercentage(student?.averageScore ?? 0) : '—')}
+                        {statCard('Best score', taken ? formatPercentage(student?.bestScore ?? best) : '—')}
                     </>
                 )}
             </div>
 
             <div className="flex flex-wrap items-start gap-6">
                 <section className={`${CARD} min-w-0 flex-[3_1_520px] overflow-hidden`}>
-                    <h2 className="px-5 pb-3 pt-5 text-lg">Attempts</h2>
+                    <h2 className="px-5 pb-3 pt-5 text-lg">Recent attempts</h2>
                     {isLoading ? <div className="skeleton mx-5 mb-5 h-48 rounded-md" /> : attempts.length === 0 ? (
                         <p className="border-t border-[var(--color-border)] px-5 py-4 text-[var(--color-text-secondary)]">This student has not taken a quiz yet.</p>
                     ) : (

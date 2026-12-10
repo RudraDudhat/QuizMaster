@@ -193,7 +193,7 @@ export default function QuizQuestionManager() {
     const stat = 'rounded-[10px] border border-[var(--color-border)] bg-[var(--color-bg-card)] px-3.5 py-2.5';
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             <header className="flex flex-col justify-center gap-1">
                 <Link to="/admin/quizzes" className="inline-flex min-h-[28px] items-center self-start font-medium no-underline">Back to quizzes</Link>
                 <h1 className="truncate">Questions: {quiz?.title ?? ''}</h1>

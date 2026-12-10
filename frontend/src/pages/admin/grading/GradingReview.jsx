@@ -167,11 +167,11 @@ export default function GradingReview() {
     );
 
     if (isLoading) {
-        return <div className="flex flex-col gap-6"><header className="flex flex-col gap-1">{back}<h1>Attempt</h1></header><div className="skeleton h-64 rounded-xl" /></div>;
+        return <div className="flex flex-col gap-5"><header className="flex flex-col gap-1">{back}<h1>Attempt</h1></header><div className="skeleton h-64 rounded-xl" /></div>;
     }
     if (isError || !review) {
         return (
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-5">
                 <header className="flex flex-col gap-1">{back}<h1>Attempt</h1><p className="text-[var(--color-text-secondary)]">This attempt could not be loaded.</p></header>
             </div>
         );
@@ -192,7 +192,7 @@ export default function GradingReview() {
             else navigate('/admin/grading');
         };
         return (
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-5">
                 <header className="flex flex-col justify-center gap-1">
                     {back}
                     <h1>Mark essay</h1>
@@ -249,7 +249,7 @@ export default function GradingReview() {
         </div>
     );
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             <header className="flex flex-col justify-center gap-1">
                 {back}
                 <h1 className="flex flex-wrap items-center gap-3">

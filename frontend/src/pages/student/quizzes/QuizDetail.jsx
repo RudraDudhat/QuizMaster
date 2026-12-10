@@ -125,7 +125,7 @@ export default function QuizDetail() {
 
     if (isError) {
         return (
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-5">
                 <PageHeader title="Quiz not available" subtitle="This quiz doesn't exist, or it isn't open to you." />
                 <div><Button onClick={() => navigate('/student/quizzes')}>Back to quizzes</Button></div>
             </div>
@@ -164,7 +164,7 @@ export default function QuizDetail() {
                 };
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             <PageHeader title={isLoading ? 'Quiz' : quiz?.title}
                 subtitle={[quiz?.categoryName, levelName(quiz?.difficulty), levelName(quiz?.quizType)].filter(Boolean).join(' · ') || ' '}>
                 <nav aria-label="Breadcrumb" className="text-[13px]">
@@ -174,25 +174,25 @@ export default function QuizDetail() {
                 </nav>
             </PageHeader>
 
-            <div className="flex flex-wrap items-start gap-6">
-                <div className="flex min-w-0 flex-[2_1_520px] flex-col gap-6">
-                    <section className={`${CARD} p-6 flex flex-col gap-5`}>
+            <div className="flex flex-wrap items-start gap-5">
+                <div className="flex min-w-0 flex-[2_1_520px] flex-col gap-5">
+                    <section className={`${CARD} p-5 flex flex-col gap-4`}>
                         {isLoading ? <div className="skeleton h-10 rounded-md" /> : quiz?.description && <p className="text-[15px]">{quiz.description}</p>}
-                        <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(150px, 100%), 1fr))' }}>
+                        <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(96px, 100%), 1fr))' }}>
                             {facts.map(([label, value]) => (
-                                <div key={label} className="rounded-[10px] bg-[var(--color-bg-muted)] p-3.5 flex flex-col gap-0.5">
+                                <div key={label} className="rounded-[10px] bg-[var(--color-bg-muted)] px-3 py-2.5 flex flex-col gap-0.5">
                                     <span className="text-[13px] font-medium text-[var(--color-text-secondary)]">{label}</span>
-                                    <span className="font-display text-xl font-semibold">{value}</span>
+                                    <span className="font-display text-lg font-semibold whitespace-nowrap">{value}</span>
                                 </div>
                             ))}
                         </div>
                     </section>
-                    <section className={`${CARD} p-6 flex flex-col gap-4`}>
+                    <section className={`${CARD} p-5 flex flex-col gap-3`}>
                         <h2 className="text-lg">Rules for this quiz</h2>
-                        <ul className="m-0 flex list-none flex-col gap-3.5 p-0">
+                        <ul className="m-0 grid list-none gap-x-5 gap-y-2 p-0 lg:grid-cols-2">
                             {rules.map(([strong, rest], i) => (
                                 <li key={strong} className="flex gap-3">
-                                    <span aria-hidden="true" className="grid h-7 w-7 flex-none place-items-center rounded-lg bg-[var(--color-primary-soft)] font-semibold text-[var(--color-primary)]">{i + 1}</span>
+                                    <span aria-hidden="true" className="grid h-6 w-6 text-[13px] flex-none place-items-center rounded-lg bg-[var(--color-primary-soft)] font-semibold text-[var(--color-primary)]">{i + 1}</span>
                                     <span><strong className="font-semibold">{strong}</strong> {rest}</span>
                                 </li>
                             ))}
@@ -200,7 +200,7 @@ export default function QuizDetail() {
                     </section>
                 </div>
 
-                <aside className={`${CARD} flex min-w-0 flex-[1_1_320px] flex-col gap-[18px] p-6`}>
+                <aside className={`${CARD} flex min-w-0 flex-[1_1_320px] flex-col gap-4 p-5`}>
                     <div className="flex flex-col gap-1">
                         <h2 className="text-lg">{ready.h}</h2>
                         <p className="text-[var(--color-text-secondary)]">{ready.p}</p>

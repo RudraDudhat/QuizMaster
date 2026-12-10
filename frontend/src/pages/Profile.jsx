@@ -216,7 +216,7 @@ export default function Profile() {
 
     if (isLoading || !profile) {
         return (
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-5">
                 <PageHeader title="Profile" subtitle="Your details and password." />
                 <div className="skeleton h-64 max-w-[1000px] rounded-xl" />
             </div>
@@ -236,7 +236,7 @@ export default function Profile() {
     );
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             <PageHeader title="Profile" subtitle="Your details and password." />
 
             <div className="grid max-w-[1000px] items-start gap-6" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(420px, 100%), 1fr))' }}>
@@ -276,7 +276,7 @@ export default function Profile() {
                     )}
                 </form>
 
-                <div className="flex flex-col gap-6">
+                <div className="flex flex-col gap-5">
                     <form onSubmit={handleSubmitPw(onChangePw)} className={`${CARD} flex flex-col gap-[18px] p-6`} noValidate>
                         <h2 className="text-lg">Change password</h2>
                         {field('pcur', 'Current password', { type: 'password', autoComplete: 'current-password', ...registerPw('currentPassword') }, pwErrors.currentPassword)}

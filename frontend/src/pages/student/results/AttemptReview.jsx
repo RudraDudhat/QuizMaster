@@ -350,7 +350,7 @@ export default function AttemptReview() {
     const FILTERS = [['all', 'All', questions.length], ['correct', 'Correct', correctCount], ['wrong', 'Wrong', wrongCount], ['skipped', 'Skipped', skippedCount]];
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             <header className="flex flex-col justify-center gap-1">
                 <Link to={`/student/results/${attemptUuid}`} className="inline-flex min-h-[28px] items-center self-start font-medium no-underline">Back to results</Link>
                 <h1>Answer review</h1>

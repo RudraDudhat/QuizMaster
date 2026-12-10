@@ -19,7 +19,7 @@ export default function QuizLeaderboard() {
     const errorText = error ? friendlyError(error, "The leaderboard couldn't be loaded. Try again in a moment.") : null;
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             <PageHeader title="Leaderboard" subtitle={title}>
                 <nav aria-label="Breadcrumb" className="text-[13px]">
                     <Link to="/student/quizzes" className="font-semibold no-underline">Quizzes</Link>

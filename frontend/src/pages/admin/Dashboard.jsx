@@ -10,9 +10,9 @@ const clock = (iso) => (iso ? new Date(iso).toLocaleTimeString([], { hour: '2-di
 
 function Stat({ label, value, note }) {
     return (
-        <div className={`${CARD} p-5 flex flex-col gap-2`}>
+        <div className={`${CARD} px-5 py-4 flex flex-col gap-1.5`}>
             <span className="font-medium text-[var(--color-text-secondary)]">{label}</span>
-            <span className="font-display text-[34px] font-semibold leading-none">{value}</span>
+            <span className="font-display text-[28px] font-semibold leading-none">{value}</span>
             <span className="text-[var(--color-text-secondary)]">{note}</span>
         </div>
     );
@@ -20,9 +20,9 @@ function Stat({ label, value, note }) {
 
 function Mini({ label, value, tone = '' }) {
     return (
-        <div className={`rounded-[10px] p-3.5 flex flex-col gap-0.5 ${tone || 'bg-[var(--color-bg-muted)]'}`}>
+        <div className={`rounded-[10px] px-3 py-2.5 flex flex-col ${tone || 'bg-[var(--color-bg-muted)]'}`}>
             <span className="text-[13px] font-medium opacity-90">{label}</span>
-            <span className="font-display text-2xl font-semibold">{value}</span>
+            <span className="font-display text-xl font-semibold">{value}</span>
         </div>
     );
 }
@@ -34,7 +34,7 @@ export default function AdminDashboard() {
 
     if (isError) {
         return (
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-5">
                 <PageHeader title="Dashboard" subtitle="The dashboard could not be loaded." />
                 <div><Button onClick={() => refetch()}>Try again</Button></div>
             </div>
@@ -43,13 +43,13 @@ export default function AdminDashboard() {
 
     const top = (d?.topQuizzes ?? []).slice(0, 5);
     const maxAttempts = Math.max(1, ...top.map((q) => q.attemptCount ?? q.totalAttempts ?? 0));
-    const recent = (d?.recentAttempts ?? []).slice(0, 5);
+    const recent = (d?.recentAttempts ?? []).slice(0, 3);
     const auto = recent.filter((a) => a.status === 'AUTO_SUBMITTED').length;
     const pending = recent.filter((a) => a.hasPendingReview).length;
     const today = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             <PageHeader title="Dashboard" subtitle={`${today}${pending ? ` · ${pending} recent attempt${pending === 1 ? ' is' : 's are'} waiting to be marked.` : ''}`} />
 
             <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))' }}>
@@ -63,8 +63,8 @@ export default function AdminDashboard() {
                 )}
             </div>
 
-            <div className="flex flex-wrap items-start gap-6">
-                <section className={`${CARD} flex min-w-0 flex-[3_1_480px] flex-col gap-5 p-6`}>
+            <div className="flex flex-wrap items-stretch gap-5">
+                <section className={`${CARD} flex min-w-0 flex-[3_1_480px] flex-col justify-between gap-4 p-5`}>
                     <div className="flex items-center justify-between gap-3">
                         <h2 className="text-lg">Top quizzes by attempts</h2>
                         <Link to="/admin/analytics" className="inline-flex min-h-[44px] items-center font-semibold no-underline">Open analytics</Link>
@@ -90,7 +90,7 @@ export default function AdminDashboard() {
                     })}
                 </section>
 
-                <section className={`${CARD} flex min-w-0 flex-[2_1_360px] flex-col gap-4 p-6`}>
+                <section className={`${CARD} flex min-w-0 flex-[2_1_360px] flex-col gap-3 p-5`}>
                     <h2 className="text-lg">Today's activity</h2>
                     <div className="grid grid-cols-2 gap-3">
                         <Mini label="Attempts today" value={n(d?.attemptsToday)} />
@@ -106,7 +106,7 @@ export default function AdminDashboard() {
                                 : `${a.isPassed ? 'Passed' : 'Failed'} ${a.quizTitle} with ${Math.round(a.percentage ?? 0)}%${a.status === 'AUTO_SUBMITTED' ? ' · auto-submitted' : ''}`;
                             return (
                                 <button key={a.attemptUuid} type="button" onClick={() => navigate(`/admin/attempts/${a.attemptUuid}`)}
-                                    className="qm-row -mx-6 flex flex-col gap-0.5 border-t border-[var(--color-border-soft)] px-6 py-3 text-left">
+                                    className="qm-row -mx-5 flex flex-col gap-0.5 border-t border-[var(--color-border-soft)] px-5 py-2.5 text-left">
                                     <span className="flex items-baseline justify-between gap-3">
                                         <span className="truncate font-semibold">{a.studentName ?? a.studentEmail}</span>
                                         <span className="flex-none text-[13px] text-[var(--color-text-secondary)]">{clock(a.submittedAt) || formatDate(a.startedAt)}</span>

@@ -65,10 +65,10 @@ export default function StudyHome() {
     };
 
     const head = <><PageHeader title="Practice (AI)" subtitle="Practice never counts toward your scores." /><PracticeTabs active="study" /></>;
-    if (statusLoading) return <div className="flex flex-col gap-6">{head}<div className="skeleton h-64 rounded-xl" /></div>;
+    if (statusLoading) return <div className="flex flex-col gap-5">{head}<div className="skeleton h-64 rounded-xl" /></div>;
     if (!status?.enabled) {
         return (
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-5">
                 {head}
                 <div className={`${CARD} p-8`}>
                     <EmptyState icon={<BookOpen size={40} />} title="Study tools are turned off"
@@ -95,7 +95,7 @@ export default function StudyHome() {
     const day = (iso) => new Date(iso).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             {head}
 
             <div className="flex flex-wrap items-start gap-6">
@@ -104,9 +104,9 @@ export default function StudyHome() {
                         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
                         onDragLeave={() => setDragging(false)}
                         onDrop={(e) => { e.preventDefault(); setDragging(false); pick(e.dataTransfer.files?.[0]); }}
-                        className={`flex flex-col items-center gap-3.5 rounded-xl border-dashed px-6 py-12 text-center ${dragging ? 'border-[var(--color-primary)] bg-[var(--color-primary-light)]' : 'border-[#B4BDC8] bg-[var(--color-bg-card)]'}`}
+                        className={`flex flex-col items-center gap-2.5 rounded-xl border-dashed px-6 py-5 text-center ${dragging ? 'border-[var(--color-primary)] bg-[var(--color-primary-light)]' : 'border-[#B4BDC8] bg-[var(--color-bg-card)]'}`}
                         style={{ borderWidth: 2 }}>
-                        <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-[14px] bg-[var(--color-primary-soft)] text-[var(--color-primary)]">
+                        <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-[12px] bg-[var(--color-primary-soft)] text-[var(--color-primary)]">
                             {upload.isPending ? <Loader2 size={26} className="animate-spin" /> : <Upload size={26} />}
                         </span>
                         <h2 className="text-xl" role={upload.isPending ? 'status' : undefined}>{upload.isPending ? 'Reading your notes…' : 'Upload your notes'}</h2>

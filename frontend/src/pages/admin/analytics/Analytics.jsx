@@ -299,7 +299,7 @@ export default function Analytics() {
 
     // ════════════════════════════════════════════════════
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             <PageHeader title="Analytics"
                 subtitle={activeTab === 'students' ? 'Choose a student to open their detail page.' : activeTab === 'quizzes' ? 'How one quiz is going, question by question.' : 'All quizzes and all groups.'} />
 

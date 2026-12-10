@@ -137,7 +137,7 @@ export default function StudentList() {
     };
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             <PageHeader title="Students" subtitle={`Everyone who has registered. ${Number(totalElements).toLocaleString()} in total.`} />
 
             <div className="flex flex-wrap items-center gap-3">

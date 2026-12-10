@@ -46,13 +46,13 @@ export default function StudentLayout({ children }) {
             </aside>
 
             <main id="main-content" tabIndex={-1} className="outline-none pb-20 md:pb-0">
-                <div className="flex items-center justify-between md:justify-end gap-4 px-4 sm:px-6 md:px-9 pt-4 md:pt-6">
+                <div className="flex items-center justify-between md:justify-end gap-4 px-4 sm:px-6 md:px-9 pt-4 md:pt-4">
                     <button type="button" onClick={() => navigate('/student/dashboard')} aria-label="Quiz Master Pro, go to home" className="md:hidden">
                         <LogoMark size={36} />
                     </button>
                     <UserMenu profilePath="/student/profile" roleLabel="Student" />
                 </div>
-                <div className="qm-content px-4 sm:px-6 md:px-9 pt-3 md:pt-1 pb-10" key={location.pathname}>
+                <div className="qm-content px-4 sm:px-6 md:px-9 pt-3 md:pt-1 pb-4" key={location.pathname}>
                     {children}
                 </div>
             </main>

@@ -21,7 +21,7 @@ export default function AdminQuizLeaderboard() {
     const board = data?.data;
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             <PageHeader title="Leaderboard"
                 subtitle={board ? `${board.quizTitle ?? 'Quiz'}: ${board.totalParticipants} student${board.totalParticipants === 1 ? '' : 's'} ranked by best attempt.` : ' '}>
                 <nav aria-label="Breadcrumb" className="text-[13px]">
