@@ -17,7 +17,17 @@ export const createTag = async ({ name }) => {
     return data;
 };
 
+export const updateTag = async (tagUuid, { name }) => {
+    const { data } = await api.put(`/admin/tags/${tagUuid}`, { name });
+    return data;
+};
+
 export const deleteTag = async (tagUuid) => {
     const { data } = await api.delete(`/admin/tags/${tagUuid}`);
+    return data;
+};
+
+export const getTagUsage = async (tagUuid) => {
+    const { data } = await api.get(`/admin/tags/${tagUuid}/usage`);
     return data;
 };

@@ -1,14 +1,16 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import toast from 'react-hot-toast';
-import { Folder, Tag as TagIcon, Search, AlertCircle, Trash2, Settings as SettingsIcon } from 'lucide-react';
+import { Folder, Tag as TagIcon, Search, AlertCircle, Trash2, Edit3, MoreVertical, ChevronDown, Settings as SettingsIcon } from 'lucide-react';
 
-import { getAllCategories, createCategory, updateCategory, deleteCategory } from '../../../api/category.api';
-import { getAllTags, createTag, deleteTag } from '../../../api/tag.api';
-import { formatDate, truncateText } from '../../../utils/formatters';
+import { getAllCategories, createCategory, updateCategory, deleteCategory, getCategoryQuizzes } from '../../../api/category.api';
+import { Link } from 'react-router-dom';
+import { getAllTags, createTag, updateTag, deleteTag, getTagUsage } from '../../../api/tag.api';
+import Dropdown from '../../../components/ui/Dropdown';
+import { formatDate, formatDateTime, truncateText } from '../../../utils/formatters';
 
 import Tabs from '../../../components/ui/Tabs';
 import AiSettingsPanel from '../../../components/ai/AiSettingsPanel';
@@ -33,6 +35,54 @@ const tagSchema = z.object({
     name: z.string().min(1, 'Name is required').max(80, 'Name must be at most 80 characters'),
 });
 
+const STATUS_WORD = { PUBLISHED: 'Published', DRAFT: 'Draft', SCHEDULED: 'Scheduled', ARCHIVED: 'Closed', CLOSED: 'Closed' };
+
+/** A collapsible list inside the details window: the quizzes (or questions) that use this item. */
+function UsageList({ label, count, items, loading, render }) {
+    const [open, setOpen] = useState(false);
+    const boxRef = useRef(null);
+    // The list floats over the rows above it, so the window keeps its size.
+    useEffect(() => {
+        if (!open) return undefined;
+        const away = (e) => { if (!boxRef.current?.contains(e.target)) setOpen(false); };
+        const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } };
+        document.addEventListener('mousedown', away);
+        document.addEventListener('keydown', esc, true);
+        return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc, true); };
+    }, [open]);
+    return (
+        <div ref={boxRef} className="relative border-b border-[var(--color-border-soft)] last:border-b-0">
+            <button type="button" aria-expanded={open} disabled={!count} onClick={() => setOpen((o) => !o)}
+                className="grid w-full grid-cols-[130px_1fr_20px] items-center gap-3 py-2.5 text-left disabled:cursor-default">
+                <span className="text-[var(--color-text-secondary)]">{label}</span>
+                <span className="font-medium">{count}</span>
+                {count > 0 && <ChevronDown size={16} aria-hidden="true" className={`text-[var(--color-text-secondary)] transition-transform ${open ? 'rotate-180' : ''}`} />}
+            </button>
+            {open && (
+                <div className="absolute bottom-full left-0 right-0 z-20 mb-1 max-h-52 overflow-y-auto rounded-[10px] border border-[var(--color-border)] bg-[var(--color-bg-card)] shadow-[0_12px_32px_-12px_rgba(20,32,43,0.25)]">
+                    {loading ? <div className="skeleton m-2 h-16 rounded-md" /> : items.length === 0
+                        ? <p className="px-3 py-2.5 text-[var(--color-text-secondary)]">Could not load the list.</p>
+                        : items.map(render)}
+                </div>
+            )}
+        </div>
+    );
+}
+
+/** Three-dot menu for a category or tag row. */
+function RowMenu({ name, onEdit, onDelete }) {
+    return (
+        <Dropdown
+            trigger={<button type="button" aria-label={`Actions for ${name}`} className="qm-icon-btn inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-[var(--color-border)] bg-[var(--color-bg-card)] text-[var(--color-text-primary)]"><MoreVertical size={16} /></button>}
+            items={[
+                { label: 'Edit', icon: <Edit3 size={14} />, onClick: onEdit },
+                { divider: true },
+                { label: 'Delete', icon: <Trash2 size={14} />, danger: true, onClick: onDelete },
+            ]}
+        />
+    );
+}
+
 export default function Settings() {
     const [activeTab, setActiveTab] = useState('categories');
 
@@ -56,6 +106,16 @@ export default function Settings() {
         quizCount: 0,
         questionCount: 0,
     });
+    const [tagEditModal, setTagEditModal] = useState({ open: false, uuid: null, name: '' });
+    const [detail, setDetail] = useState(null);
+    const { data: usageRes, isLoading: usageLoading } = useQuery({
+        queryKey: ['settings-usage', detail?.kind, detail?.item?.uuid],
+        queryFn: () => (detail.kind === 'tag' ? getTagUsage(detail.item.uuid) : getCategoryQuizzes(detail.item.uuid)),
+        enabled: !!detail,
+        staleTime: 30_000,
+    });
+    const usageQuizzes = (detail?.kind === 'tag' ? usageRes?.data?.quizzes : usageRes?.data) ?? [];
+    const usageQuestions = usageRes?.data?.questions ?? [];
     const [showUnusedOnly, setShowUnusedOnly] = useState(false);
     const [tagSearch, setTagSearch] = useState('');
 
@@ -114,11 +174,17 @@ export default function Settings() {
     );
 
     // Both lists arrive in one response; show them a page at a time.
-    const catPager = useClientPagination(categories, 10);
+    const [catSearch, setCatSearch] = useState('');
+    const filteredCategories = useMemo(() => {
+        const q = catSearch.trim().toLowerCase();
+        if (!q) return categories;
+        return categories.filter((c) => c.name?.toLowerCase().includes(q) || c.description?.toLowerCase().includes(q));
+    }, [categories, catSearch]);
+    const catPager = useClientPagination(filteredCategories, 10);
     const tagPager = useClientPagination(filteredTags, 15);
 
     const createCategoryMut = useMutation({
-        mutationFn: ({ name, description }) => createCategory({ name, description }),
+        mutationFn: ({ name, slug, description }) => createCategory({ name, slug, description }),
         onSuccess: () => {
             toast.success('Category created!');
             refetchCats();
@@ -130,7 +196,7 @@ export default function Settings() {
     });
 
     const updateCategoryMut = useMutation({
-        mutationFn: ({ uuid, name, description }) => updateCategory(uuid, { name, description }),
+        mutationFn: ({ uuid, name, slug, description }) => updateCategory(uuid, { name, slug, description }),
         onSuccess: () => {
             toast.success('Category updated!');
             refetchCats();
@@ -167,6 +233,16 @@ export default function Settings() {
         },
     });
 
+    const updateTagMut = useMutation({
+        mutationFn: ({ uuid, name }) => updateTag(uuid, { name }),
+        onSuccess: () => {
+            toast.success('Tag renamed');
+            refetchTags();
+            setTagEditModal({ open: false, uuid: null, name: '' });
+        },
+        onError: (err) => toast.error(friendlyError(err, 'The tag could not be renamed. Try again.')),
+    });
+
     const deleteTagMut = useMutation({
         mutationFn: ({ uuid }) => deleteTag(uuid),
         onSuccess: () => {
@@ -186,8 +262,15 @@ export default function Settings() {
     });
 
     const onCreateCategory = (values) => {
+        const name = values.name.trim();
+        // The server needs a unique web-address version of the name.
+        const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 100) || 'category';
+        const taken = new Set(categories.map((c) => c.slug));
+        let slug = base;
+        for (let n = 2; taken.has(slug); n += 1) slug = `${base}-${n}`;
         createCategoryMut.mutate({
-            name: values.name.trim(),
+            name,
+            slug,
             description: values.description || '',
         });
     };
@@ -199,8 +282,10 @@ export default function Settings() {
     const onSaveCategoryEdit = () => {
         const { uuid, name, description } = catEditModal;
         if (!uuid || !name.trim()) return;
+        const current = categories.find((c) => c.uuid === uuid);
         updateCategoryMut.mutate({
             uuid,
+            slug: current?.slug || name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''),
             name: name.trim(),
             description: description || '',
         });
@@ -287,10 +372,16 @@ export default function Settings() {
                                         All Categories
                                     </h2>
                                     <p className="text-xs text-gray-500">
-                                        {categories.length} categories total
+                                        {catSearch ? `${filteredCategories.length} of ${categories.length} categories` : `${categories.length} categories total`}
                                     </p>
                                 </div>
                             </div>
+                            {categories.length > 0 && (
+                                <div className="mb-4">
+                                    <Input name="catSearch" placeholder="Search categories" prefixIcon={<Search size={16} />}
+                                        value={catSearch} onChange={(e) => setCatSearch(e.target.value)} aria-label="Search categories" />
+                                </div>
+                            )}
 
                             {catLoading ? (
                                 <div className="space-y-2">
@@ -307,39 +398,38 @@ export default function Settings() {
                                     title="No categories yet"
                                     description="Add your first category above"
                                 />
+                            ) : filteredCategories.length === 0 ? (
+                                <p className="py-6 text-center text-[var(--color-text-secondary)]">No category matches "{catSearch}".</p>
                             ) : (
-                                <div className="overflow-x-auto">
-                                    <table className="w-full min-w-[560px] text-left text-sm">
+                                <div className="overflow-x-auto md:overflow-visible">
+                                    <table className="w-full min-w-[480px] text-left text-sm [&_td:first-child]:pl-3 [&_th:first-child]:pl-3 [&_td:last-child]:pr-3 [&_th:last-child]:pr-3 [&_td]:py-2.5">
                                         <thead>
                                             <tr className="border-b border-gray-100 text-xs text-gray-500">
                                                 <th className="py-2 pr-4 font-medium">Name</th>
                                                 <th className="py-2 pr-4 font-medium">
                                                     Description
                                                 </th>
-                                                <th className="py-2 pr-4 font-medium text-center">
-                                                    Quizzes Using It
+                                                <th className="whitespace-nowrap py-2 pr-4 font-medium text-center">
+                                                    Used in
                                                 </th>
                                                 <th className="py-2 pr-4 font-medium">
                                                     Created
                                                 </th>
-                                                <th className="py-2 pl-4 font-medium text-right">
-                                                    Actions
-                                                </th>
+                                                <th className="w-12 py-2 font-medium"><span className="sr-only">Actions</span></th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             {catPager.pageItems.map((category) => (
                                                 <tr
                                                     key={category.uuid}
-                                                    className="border-b border-gray-50 last:border-0"
+                                                    onClick={(e) => { if (!e.target.closest('button:not([data-open]), a, [role="menu"]')) setDetail({ kind: 'category', item: category }); }}
+                                                    className="qm-row cursor-pointer border-b border-gray-50 last:border-0 [&>td:first-child]:rounded-l-[10px] [&>td:last-child]:rounded-r-[10px]"
                                                 >
                                                     <td className="py-2 pr-4 align-top">
-                                                        <div className="font-semibold text-gray-900">
+                                                        <button type="button" data-open className="text-left font-semibold text-gray-900 hover:underline"
+                                                            aria-label={`Show details for ${category.name}`}>
                                                             {category.name}
-                                                        </div>
-                                                        <div className="text-xs text-gray-400">
-                                                            {category.slug}
-                                                        </div>
+                                                        </button>
                                                     </td>
                                                     <td className="py-2 pr-4 align-top text-xs text-gray-700">
                                                         {category.description
@@ -366,42 +456,10 @@ export default function Settings() {
                                                     <td className="py-2 pr-4 align-top text-xs text-gray-600 whitespace-nowrap">
                                                         {formatDate(category.createdAt)}
                                                     </td>
-                                                    <td className="py-2 pl-4 align-top text-right">
-                                                        <div className="inline-flex items-center gap-2">
-                                                            <Button
-                                                                size="sm"
-                                                                variant="outline"
-                                                                className="text-xs h-8 px-3"
-                                                                onClick={() =>
-                                                                    setCatEditModal({
-                                                                        open: true,
-                                                                        uuid: category.uuid,
-                                                                        name: category.name,
-                                                                        description:
-                                                                            category.description ||
-                                                                            '',
-                                                                    })
-                                                                }
-                                                            >
-                                                                Edit
-                                                            </Button>
-                                                            <Button
-                                                                size="sm"
-                                                                variant="outline"
-                                                                className="text-xs h-8 px-3 border-red-200 text-red-600 hover:bg-[var(--color-danger-soft)]"
-                                                                onClick={() =>
-                                                                    setCatDeleteModal({
-                                                                        open: true,
-                                                                        uuid: category.uuid,
-                                                                        name: category.name,
-                                                                        quizCount:
-                                                                            category.quizCount ?? 0,
-                                                                    })
-                                                                }
-                                                            >
-                                                                Delete
-                                                            </Button>
-                                                        </div>
+                                                    <td className="w-12 py-1 align-middle text-right">
+                                                        <RowMenu name={category.name}
+                                                            onEdit={() => setCatEditModal({ open: true, uuid: category.uuid, name: category.name, description: category.description || '' })}
+                                                            onDelete={() => setCatDeleteModal({ open: true, uuid: category.uuid, name: category.name, quizCount: category.quizCount ?? 0 })} />
                                                     </td>
                                                 </tr>
                                             ))}
@@ -520,38 +578,35 @@ export default function Settings() {
                                     />
                                 </div>
                             ) : (
-                                <div className="mt-4 overflow-x-auto">
-                                    <table className="w-full min-w-[560px] text-left text-sm">
+                                <div className="mt-4 overflow-x-auto md:overflow-visible">
+                                    <table className="w-full min-w-[480px] text-left text-sm [&_td:first-child]:pl-3 [&_th:first-child]:pl-3 [&_td:last-child]:pr-3 [&_th:last-child]:pr-3 [&_td]:py-2.5">
                                         <thead>
                                             <tr className="border-b border-gray-100 text-xs text-gray-500">
                                                 <th className="py-2 pr-4 font-medium">Name</th>
-                                                <th className="py-2 pr-4 font-medium text-center">
-                                                    Used in Quizzes
+                                                <th className="whitespace-nowrap py-2 pr-4 font-medium text-center">
+                                                    Quizzes
                                                 </th>
-                                                <th className="py-2 pr-4 font-medium text-center">
-                                                    Used in Questions
+                                                <th className="whitespace-nowrap py-2 pr-4 font-medium text-center">
+                                                    Questions
                                                 </th>
                                                 <th className="py-2 pr-4 font-medium">
                                                     Status
                                                 </th>
-                                                <th className="py-2 pl-4 font-medium text-right">
-                                                    Actions
-                                                </th>
+                                                <th className="w-12 py-2 font-medium"><span className="sr-only">Actions</span></th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             {tagPager.pageItems.map((tag) => (
                                                 <tr
                                                     key={tag.uuid}
-                                                    className="border-b border-gray-50 last:border-0"
+                                                    onClick={(e) => { if (!e.target.closest('button:not([data-open]), a, [role="menu"]')) setDetail({ kind: 'tag', item: tag }); }}
+                                                    className="qm-row cursor-pointer border-b border-gray-50 last:border-0 [&>td:first-child]:rounded-l-[10px] [&>td:last-child]:rounded-r-[10px]"
                                                 >
                                                     <td className="py-2 pr-4 align-top">
-                                                        <div className="font-semibold text-gray-900">
+                                                        <button type="button" data-open className="text-left font-semibold text-gray-900 hover:underline"
+                                                            aria-label={`Show details for ${tag.name}`}>
                                                             {tag.name}
-                                                        </div>
-                                                        <div className="text-xs text-gray-400">
-                                                            {tag.slug}
-                                                        </div>
+                                                        </button>
                                                     </td>
                                                     <td className="py-2 pr-4 align-top text-center">
                                                         <div className="flex items-center justify-center">
@@ -591,25 +646,10 @@ export default function Settings() {
                                                             </Badge>
                                                         )}
                                                     </td>
-                                                    <td className="py-2 pl-4 align-top text-right">
-                                                        <Button
-                                                            size="sm"
-                                                            variant="outline"
-                                                            className="text-xs h-8 px-3 border-red-200 text-red-600 hover:bg-[var(--color-danger-soft)]"
-                                                            onClick={() =>
-                                                                setTagDeleteModal({
-                                                                    open: true,
-                                                                    uuid: tag.uuid,
-                                                                    name: tag.name,
-                                                                    quizCount:
-                                                                        tag.quizCount ?? 0,
-                                                                    questionCount:
-                                                                        tag.questionCount ?? 0,
-                                                                })
-                                                            }
-                                                        >
-                                                            Delete
-                                                        </Button>
+                                                    <td className="w-12 py-1 align-middle text-right">
+                                                        <RowMenu name={tag.name}
+                                                            onEdit={() => setTagEditModal({ open: true, uuid: tag.uuid, name: tag.name })}
+                                                            onDelete={() => setTagDeleteModal({ open: true, uuid: tag.uuid, name: tag.name, quizCount: tag.quizCount ?? 0, questionCount: tag.questionCount ?? 0 })} />
                                                     </td>
                                                 </tr>
                                             ))}
@@ -629,6 +669,85 @@ export default function Settings() {
 
                 {activeTab === 'ai' && <div className="mt-6"><AiSettingsPanel /></div>}
             </div>
+
+            <Modal
+                isOpen={!!detail}
+                onClose={() => setDetail(null)}
+                title={detail?.kind === 'tag' ? 'Tag details' : 'Category details'}
+                size="sm"
+                footer={detail && <>
+                    <Button variant="ghost" onClick={() => setDetail(null)}>Close</Button>
+                    <Button variant="outline" onClick={() => {
+                        const it = detail.item;
+                        if (detail.kind === 'tag') setTagEditModal({ open: true, uuid: it.uuid, name: it.name });
+                        else setCatEditModal({ open: true, uuid: it.uuid, name: it.name, description: it.description || '' });
+                        setDetail(null);
+                    }}>Edit</Button>
+                </>}
+            >
+                {detail && (() => {
+                    const it = detail.item;
+                    const isTag = detail.kind === 'tag';
+                    const used = isTag ? (it.quizCount ?? 0) + (it.questionCount ?? 0) : (it.quizCount ?? 0);
+                    const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+                    const rows = isTag ? [
+                        ['Name', it.name],
+                        ['Web name', it.slug],
+                        ['Status', used > 0 ? 'In use, so it cannot be deleted' : 'Not used yet'],
+                    ] : [
+                        ['Name', it.name],
+                        ['Description', it.description || 'No description'],
+                        ['Web name', it.slug],
+                        ['Parent category', it.parentName],
+                        ['Created', it.createdAt ? formatDateTime(it.createdAt) : null],
+                        ['Last changed', it.updatedAt ? formatDateTime(it.updatedAt) : null],
+                        ['Status', used > 0 ? 'In use, so it cannot be deleted' : 'Not used yet'],
+                    ];
+                    return (
+                        <dl className="m-0 flex flex-col">
+                            {rows.filter(([, v]) => v != null && v !== '').map(([k, v]) => (
+                                <div key={k} className="grid grid-cols-[130px_1fr] gap-3 border-b border-[var(--color-border-soft)] py-2.5 last:border-b-0">
+                                    <dt className="text-[var(--color-text-secondary)]">{k}</dt>
+                                    <dd className="m-0 break-words font-medium">{v}</dd>
+                                </div>
+                            ))}
+                            <UsageList label="Quizzes" count={it.quizCount ?? 0} items={usageQuizzes} loading={usageLoading}
+                                render={(q) => (
+                                    <Link key={q.uuid} to={`/admin/quizzes/${q.uuid}/edit`} onClick={() => setDetail(null)}
+                                        className="qm-row flex items-center justify-between gap-3 border-b border-[var(--color-border-soft)] px-3 py-2.5 text-[var(--color-text-primary)] no-underline last:border-b-0 hover:text-[var(--color-text-primary)]">
+                                        <span className="truncate font-medium">{q.title}</span>
+                                        <span className="flex-none rounded-lg bg-[var(--color-bg-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--color-slate)]">{STATUS_WORD[q.status] ?? q.status}</span>
+                                    </Link>
+                                )} />
+                            {isTag && (
+                                <UsageList label="Questions" count={it.questionCount ?? 0} items={usageQuestions} loading={usageLoading}
+                                    render={(q) => (
+                                        <p key={q.uuid} className="truncate border-b border-[var(--color-border-soft)] px-3 py-2.5 last:border-b-0" title={q.text}>{q.text}</p>
+                                    )} />
+                            )}
+                        </dl>
+                    );
+                })()}
+            </Modal>
+
+            <Modal
+                isOpen={tagEditModal.open}
+                onClose={() => setTagEditModal({ open: false, uuid: null, name: '' })}
+                title="Rename tag"
+                size="sm"
+                footer={<>
+                    <Button variant="ghost" onClick={() => setTagEditModal({ open: false, uuid: null, name: '' })}>Cancel</Button>
+                    <Button loading={updateTagMut.isPending}
+                        onClick={() => {
+                            const name = tagEditModal.name.trim();
+                            if (!name) { toast.error('Enter a tag name.'); return; }
+                            updateTagMut.mutate({ uuid: tagEditModal.uuid, name });
+                        }}>Save</Button>
+                </>}
+            >
+                <Input label="Tag name" name="tagEditName" value={tagEditModal.name} maxLength={50}
+                    onChange={(e) => setTagEditModal((prev) => ({ ...prev, name: e.target.value }))} />
+            </Modal>
 
             <Modal
                 isOpen={catEditModal.open}

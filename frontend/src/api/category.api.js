@@ -24,3 +24,8 @@ export const deleteCategory = async (categoryUuid) => {
     const { data } = await api.delete(`/admin/categories/${categoryUuid}`);
     return data;
 };
+
+export const getCategoryQuizzes = async (categoryUuid) => {
+    const { data } = await api.get(`/admin/categories/${categoryUuid}/quizzes`);
+    return data;
+};

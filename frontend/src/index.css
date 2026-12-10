@@ -441,3 +441,9 @@ select:focus, textarea:focus { box-shadow: 0 0 0 3px var(--color-primary-soft) !
     .qm-content > * > :first-child { padding-right: 17rem; min-height: 56px; }
 }
 .qm-content h1 { font-size: 26px; line-height: 1.2; }
+
+/* Sidebar links keep their own colours on hover (the global a:hover is teal). */
+nav[aria-label="Admin"] a, nav[aria-label="Admin"] a:hover { color: #C9D1DA; }
+nav[aria-label="Admin"] a:hover, nav[aria-label="Admin"] a[aria-current="page"], nav[aria-label="Admin"] a[aria-current="page"]:hover { color: #FFFFFF; }
+nav[aria-label="Main"] a:hover { color: var(--color-text-primary); }
+nav[aria-label="Main"] a[aria-current="page"], nav[aria-label="Main"] a[aria-current="page"]:hover { color: var(--color-primary); }
