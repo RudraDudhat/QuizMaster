@@ -5,33 +5,13 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
-import {
-    User as UserIcon,
-    Mail,
-    Shield,
-    Flame,
-    Zap,
-    CheckCircle2,
-    AlertCircle,
-    Lock,
-    Eye,
-    EyeOff,
-    Calendar,
-    Edit3,
-    Save,
-    X,
-} from 'lucide-react';
+import { Edit3, Save, X } from 'lucide-react';
 import { getMyProfile, updateMyProfile, changeMyPassword } from '../api/profile.api';
 import useAuthStore from '../store/authStore';
 import { markSignedOut } from '../utils/returnPath';
 import { ROLES } from '../utils/constants';
-import { formatDate } from '../utils/formatters';
-import Card from '../components/ui/Card';
 import Avatar from '../components/ui/Avatar';
 import Button from '../components/common/Button';
-import Input from '../components/common/Input';
-import Textarea from '../components/common/Textarea';
-import Badge from '../components/common/Badge';
 import { friendlyError } from '../utils/errors';
 import PageHeader, { FIELD, CARD } from '../components/layout/PageHeader';
 
@@ -41,8 +21,6 @@ const profileSchema = z.object({
         .string()
         .min(2, 'Name must be at least 2 characters')
         .max(150, 'Name is too long'),
-    displayName: z.string().max(100, 'Display name is too long').optional().or(z.literal('')),
-    bio: z.string().max(1000, 'Bio is too long').optional().or(z.literal('')),
     profilePictureUrl: z.string().max(2048).optional().or(z.literal('')),
 });
 
@@ -57,40 +35,9 @@ const passwordSchema = z
         path: ['confirmPassword'],
     });
 
-/* ─── Stat tile ───────────────────────────────────── */
-function StatTile({ icon: Icon, label, value, tone = 'primary' }) {
-    const toneMap = {
-        primary: { bg: 'var(--color-block-blue)', accent: 'var(--color-primary)' },
-        warning: { bg: 'var(--color-block-amber)', accent: 'var(--color-warning)' },
-        success: { bg: 'var(--color-block-green)', accent: 'var(--color-success)' },
-    };
-    const t = toneMap[tone] ?? toneMap.primary;
-    return (
-        <div
-            className="box-card p-4 flex items-center gap-3"
-            style={{ background: t.bg }}
-        >
-            <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 border-2 border-[var(--color-border)]"
-                style={{ background: 'var(--color-bg-card)', color: t.accent }}
-            >
-                <Icon size={18} aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-                <div className="text-xs font-semibold text-[var(--color-text-secondary)] tracking-wide">
-                    {label}
-                </div>
-                <div className="text-lg font-extrabold text-[var(--color-text-primary)]">
-                    {value}
-                </div>
-            </div>
-        </div>
-    );
-}
-
 /* ─── Profile page ────────────────────────────────── */
 export default function Profile() {
-    const navigate = useNavigate(); // used by the admin-tools "Go to Settings" button
+    const navigate = useNavigate();
     const queryClient = useQueryClient();
     const { user: storeUser, setAuth, accessToken, clearAuth } = useAuthStore();
 
@@ -104,9 +51,6 @@ export default function Profile() {
 
     /* ── Profile form ── */
     const [editing, setEditing] = useState(false);
-    const [showPw, setShowPw] = useState(false);
-    const [showNewPw, setShowNewPw] = useState(false);
-
     const {
         register,
         handleSubmit,
@@ -114,15 +58,13 @@ export default function Profile() {
         formState: { errors },
     } = useForm({
         resolver: zodResolver(profileSchema),
-        defaultValues: { fullName: '', displayName: '', bio: '', profilePictureUrl: '' },
+        defaultValues: { fullName: '', profilePictureUrl: '' },
     });
 
     useEffect(() => {
         if (profile) {
             reset({
                 fullName: profile.fullName ?? '',
-                displayName: profile.displayName ?? '',
-                bio: profile.bio ?? '',
                 profilePictureUrl: profile.profilePictureUrl ?? '',
             });
         }
@@ -130,23 +72,26 @@ export default function Profile() {
 
     const updateMut = useMutation({
         mutationFn: (payload) => updateMyProfile(payload),
-        onSuccess: (data, variables) => {
+        onSuccess: (responseData, variables) => {
             toast.success('Profile updated');
             setEditing(false);
             queryClient.invalidateQueries({ queryKey: ['my-profile'] });
-            // Keep authStore in sync so the avatar/name update in the nav bar immediately
-            const updated = data?.data;
-            if (updated) {
+
+            // Keep the avatar and name in the page header in sync with the saved profile.
+            const updated = responseData?.data ?? {};
+            const token = accessToken ?? localStorage.getItem('accessToken');
+            if (token) {
                 setAuth(
                     {
                         ...storeUser,
-                        fullName: updated.fullName,
-                        email: updated.email,
-                        role: updated.role,
-                        displayName: updated.displayName ?? variables.displayName,
-                        profilePictureUrl: updated.profilePictureUrl ?? variables.profilePictureUrl ?? '',
+                        ...updated,
+                        fullName: updated.fullName ?? variables.fullName,
+                        email: updated.email ?? storeUser?.email ?? profile?.email,
+                        role: updated.role ?? storeUser?.role ?? profile?.role,
+                        displayName: updated.displayName ?? variables.displayName ?? profile?.displayName,
+                        profilePictureUrl: updated.profilePictureUrl ?? variables.profilePictureUrl,
                     },
-                    accessToken,
+                    token,
                     localStorage.getItem('refreshToken')
                 );
             }
@@ -156,12 +101,22 @@ export default function Profile() {
     });
 
     const onSaveProfile = (values) => {
+        if (!editing) return;
         updateMut.mutate({
             fullName: values.fullName,
-            displayName: values.displayName || '',
-            bio: values.bio || '',
+            displayName: profile.displayName ?? '',
+            bio: profile.bio ?? '',
             profilePictureUrl: values.profilePictureUrl || '',
         });
+    };
+
+    const onCancelEdit = () => {
+        reset({
+            fullName: profile.fullName ?? '',
+            profilePictureUrl: profile.profilePictureUrl ?? '',
+        });
+        updateMut.reset();
+        setEditing(false);
     };
 
     /* ── Password form ── */
@@ -207,13 +162,20 @@ export default function Profile() {
     }
 
     const groups = profile.groups ?? profile.groupNames ?? [];
-    const since = profile.createdAt ? new Date(profile.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : null;
+    const since = profile.createdAt
+        ? new Date(profile.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+        : null;
     const roleWord = isAdmin ? 'Admin' : 'Student';
     const field = (id, label, props, error) => (
         <div className="flex flex-col gap-1.5">
             <label htmlFor={id} className="font-medium">{label}</label>
-            <input id={id} {...props} aria-invalid={!!error} aria-describedby={error ? `${id}-err` : undefined}
-                className={`${FIELD} w-full disabled:bg-[var(--color-bg-muted)] disabled:text-[var(--color-text-secondary)]`} />
+            <input
+                id={id}
+                {...props}
+                aria-invalid={!!error}
+                aria-describedby={error ? `${id}-err` : undefined}
+                className={`${FIELD} w-full disabled:bg-[var(--color-bg-muted)] disabled:text-[var(--color-text-secondary)] read-only:bg-[var(--color-bg-muted)] read-only:text-[var(--color-text-secondary)]`}
+            />
             {error && <p id={`${id}-err`} className="text-[13px] text-[var(--color-danger)]">{error.message}</p>}
         </div>
     );
@@ -225,16 +187,34 @@ export default function Profile() {
             <div className="grid max-w-[1000px] items-start gap-6" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(420px, 100%), 1fr))' }}>
                 <form onSubmit={handleSubmit(onSaveProfile)} className={`${CARD} flex flex-col gap-[18px] p-6`} noValidate>
                     <div className="flex items-center gap-4">
-                        <span aria-hidden="true" className="flex h-16 w-16 flex-none items-center justify-center rounded-full bg-[var(--color-primary-soft)] font-display text-[22px] font-semibold text-[var(--color-primary)]">
-                            {(profile.fullName || profile.email || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}
-                        </span>
+                        <Avatar src={profile.profilePictureUrl || undefined} name={profile.fullName} size="xl" />
                         <div className="flex min-w-0 flex-col gap-0.5">
                             <h2 className="truncate text-lg">{profile.fullName}</h2>
                             <p className="text-[var(--color-text-secondary)]">{since ? `${roleWord} since ${since}` : roleWord}</p>
                         </div>
                     </div>
-                    {field('pname', 'Full name', { type: 'text', autoComplete: 'name', ...register('fullName') }, errors.fullName)}
-                    {field('pemail', 'Email', { type: 'email', value: profile.email ?? '', disabled: true, readOnly: true })}
+                    {field('pname', 'Full name', {
+                        type: 'text',
+                        autoComplete: 'name',
+                        ...register('fullName'),
+                        readOnly: !editing || updateMut.isPending,
+                    }, errors.fullName)}
+                    {field('pemail', 'Email', {
+                        type: 'email',
+                        value: profile.email ?? '',
+                        disabled: true,
+                        readOnly: true,
+                    })}
+                    {field('purl', 'Profile picture URL', {
+                        type: 'url',
+                        autoComplete: 'url',
+                        placeholder: 'https://example.com/profile.jpg',
+                        ...register('profilePictureUrl'),
+                        readOnly: !editing || updateMut.isPending,
+                    }, errors.profilePictureUrl)}
+                    <p className="-mt-3 text-[13px] text-[var(--color-text-secondary)]">
+                        Paste a direct image URL. Leave it blank to use your initials.
+                    </p>
                     {!isAdmin && (
                         <div className="flex flex-col gap-2">
                             <span className="font-medium">Your groups</span>
@@ -248,7 +228,42 @@ export default function Profile() {
                             <p className="text-[13px] text-[var(--color-text-secondary)]">Groups are set by your admin. Your email can only be changed by an admin too.</p>
                         </div>
                     )}
-                    <Button type="submit" loading={updateMut.isPending} className="self-start">Save changes</Button>
+                    <div className="flex flex-wrap items-center gap-3">
+                        {editing ? (
+                            <>
+                                <Button
+                                    type="submit"
+                                    loading={updateMut.isPending}
+                                    className="self-start"
+                                    icon={<Save size={16} />}
+                                >
+                                    Save changes
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={updateMut.isPending}
+                                    onClick={onCancelEdit}
+                                    className="self-start"
+                                    icon={<X size={16} />}
+                                >
+                                    Cancel
+                                </Button>
+                            </>
+                        ) : (
+                            <Button
+                                type="button"
+                                onClick={() => {
+                                    updateMut.reset();
+                                    setEditing(true);
+                                }}
+                                className="self-start"
+                                icon={<Edit3 size={16} />}
+                            >
+                                Edit profile
+                            </Button>
+                        )}
+                    </div>
                 </form>
 
                 <div className="flex flex-col gap-6">
