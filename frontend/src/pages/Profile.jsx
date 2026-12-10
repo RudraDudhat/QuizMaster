@@ -43,8 +43,24 @@ const profileSchema = z.object({
         .max(150, 'Name is too long'),
     displayName: z.string().max(100, 'Display name is too long').optional().or(z.literal('')),
     bio: z.string().max(1000, 'Bio is too long').optional().or(z.literal('')),
-    profilePictureUrl: z.string().max(2048).optional().or(z.literal('')),
+    profilePictureUrl: z.string().trim().max(2048, 'The link is too long')
+        .refine((v) => !v || /^https?:\/\/\S+$/i.test(v), 'Enter a full link that starts with http:// or https://')
+        .optional().or(z.literal('')),
 });
+
+/** Profile photo from a link, falling back to initials when there is none or it fails to load. */
+function Portrait({ url, name }) {
+    const [broken, setBroken] = useState(false);
+    useEffect(() => { setBroken(false); }, [url]);
+    const initials = (name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+    const ok = url && /^https?:\/\//i.test(url.trim()) && !broken;
+    return ok ? (
+        <img src={url.trim()} alt="Your profile picture" onError={() => setBroken(true)} referrerPolicy="no-referrer"
+            className="h-16 w-16 flex-none rounded-full border border-[var(--color-border)] object-cover" />
+    ) : (
+        <span aria-hidden="true" className="flex h-16 w-16 flex-none items-center justify-center rounded-full bg-[var(--color-primary-soft)] font-display text-[22px] font-semibold text-[var(--color-primary)]">{initials}</span>
+    );
+}
 
 const passwordSchema = z
     .object({
@@ -111,6 +127,7 @@ export default function Profile() {
         register,
         handleSubmit,
         reset,
+        watch,
         formState: { errors },
     } = useForm({
         resolver: zodResolver(profileSchema),
@@ -213,7 +230,7 @@ export default function Profile() {
         <div className="flex flex-col gap-1.5">
             <label htmlFor={id} className="font-medium">{label}</label>
             <input id={id} {...props} aria-invalid={!!error} aria-describedby={error ? `${id}-err` : undefined}
-                className={`${FIELD} w-full disabled:bg-[var(--color-bg-muted)] disabled:text-[var(--color-text-secondary)]`} />
+                className={`${FIELD} w-full read-only:cursor-default read-only:border-[var(--color-border)] read-only:bg-[var(--color-bg-muted)] read-only:focus:!shadow-none`} />
             {error && <p id={`${id}-err`} className="text-[13px] text-[var(--color-danger)]">{error.message}</p>}
         </div>
     );
@@ -224,17 +241,17 @@ export default function Profile() {
 
             <div className="grid max-w-[1000px] items-start gap-6" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(420px, 100%), 1fr))' }}>
                 <form onSubmit={handleSubmit(onSaveProfile)} className={`${CARD} flex flex-col gap-[18px] p-6`} noValidate>
-                    <div className="flex items-center gap-4">
-                        <span aria-hidden="true" className="flex h-16 w-16 flex-none items-center justify-center rounded-full bg-[var(--color-primary-soft)] font-display text-[22px] font-semibold text-[var(--color-primary)]">
-                            {(profile.fullName || profile.email || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}
-                        </span>
-                        <div className="flex min-w-0 flex-col gap-0.5">
+                    <div className="flex items-start gap-4">
+                        <Portrait url={editing ? watch('profilePictureUrl') : profile.profilePictureUrl} name={profile.fullName || profile.email} />
+                        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                             <h2 className="truncate text-lg">{profile.fullName}</h2>
-                            <p className="text-[var(--color-text-secondary)]">{since ? `${roleWord} since ${since}` : roleWord}</p>
+                            <p className="truncate font-medium text-[var(--color-slate)]" title={profile.email}>{profile.email}</p>
+                            <p className="text-[13px] text-[var(--color-text-secondary)]">{since ? `${roleWord} since ${since}` : roleWord}</p>
                         </div>
+                        {!editing && <Button type="button" variant="outline" onClick={() => setEditing(true)}>Edit</Button>}
                     </div>
-                    {field('pname', 'Full name', { type: 'text', autoComplete: 'name', ...register('fullName') }, errors.fullName)}
-                    {field('pemail', 'Email', { type: 'email', value: profile.email ?? '', disabled: true, readOnly: true })}
+                    {field('pname', 'Full name', { type: 'text', autoComplete: 'name', readOnly: !editing, ...register('fullName') }, errors.fullName)}
+                    {field('purl', 'Profile picture link', { type: 'url', inputMode: 'url', readOnly: !editing, placeholder: editing ? 'https://example.com/photo.jpg' : 'No picture yet', ...register('profilePictureUrl') }, errors.profilePictureUrl)}
                     {!isAdmin && (
                         <div className="flex flex-col gap-2">
                             <span className="font-medium">Your groups</span>
@@ -245,10 +262,18 @@ export default function Profile() {
                                     ))}
                                 </div>
                             ) : <p>You are not in a group yet.</p>}
-                            <p className="text-[13px] text-[var(--color-text-secondary)]">Groups are set by your admin. Your email can only be changed by an admin too.</p>
+                            <p className="text-[13px] text-[var(--color-text-secondary)]">Groups are set by your admin. Only an admin can change your email.</p>
                         </div>
                     )}
-                    <Button type="submit" loading={updateMut.isPending} className="self-start">Save changes</Button>
+                    {editing && (
+                        <div className="flex gap-3">
+                            <Button type="submit" loading={updateMut.isPending}>Save changes</Button>
+                            <Button type="button" variant="ghost" disabled={updateMut.isPending} onClick={() => {
+                                reset({ fullName: profile.fullName ?? '', displayName: profile.displayName ?? '', bio: profile.bio ?? '', profilePictureUrl: profile.profilePictureUrl ?? '' });
+                                setEditing(false);
+                            }}>Cancel</Button>
+                        </div>
+                    )}
                 </form>
 
                 <div className="flex flex-col gap-6">
