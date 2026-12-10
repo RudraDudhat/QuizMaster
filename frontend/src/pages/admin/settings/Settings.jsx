@@ -321,7 +321,7 @@ export default function Settings() {
                 />
 
                 {activeTab === 'categories' && (
-                    <div className="mt-6 grid gap-6 lg:grid-cols-[0.38fr_0.62fr]">
+                    <div className="mt-6 grid gap-6 lg:grid-cols-[0.38fr_0.62fr] [&>*]:min-w-0">
                         <Card padding="md">
                             <h2 className="text-sm font-semibold text-gray-900 mb-1 flex items-center gap-2">
                                 <Folder size={16} className="text-primary" />
@@ -401,7 +401,7 @@ export default function Settings() {
                             ) : filteredCategories.length === 0 ? (
                                 <p className="py-6 text-center text-[var(--color-text-secondary)]">No category matches "{catSearch}".</p>
                             ) : (
-                                <div className="overflow-x-auto md:overflow-visible">
+                                <div className="relative overflow-x-auto lg:overflow-visible">
                                     <table className="w-full min-w-[480px] text-left text-sm [&_td:first-child]:pl-3 [&_th:first-child]:pl-3 [&_td:last-child]:pr-3 [&_th:last-child]:pr-3 [&_td]:py-2.5">
                                         <thead>
                                             <tr className="border-b border-gray-100 text-xs text-gray-500">
@@ -478,7 +478,7 @@ export default function Settings() {
                 )}
 
                 {activeTab === 'tags' && (
-                    <div className="mt-6 grid gap-6 lg:grid-cols-[0.38fr_0.62fr]">
+                    <div className="mt-6 grid gap-6 lg:grid-cols-[0.38fr_0.62fr] [&>*]:min-w-0">
                         <Card padding="md">
                             <h2 className="text-sm font-semibold text-gray-900 mb-1 flex items-center gap-2">
                                 <TagIcon size={16} className="text-primary" />
@@ -578,7 +578,7 @@ export default function Settings() {
                                     />
                                 </div>
                             ) : (
-                                <div className="mt-4 overflow-x-auto md:overflow-visible">
+                                <div className="relative mt-4 overflow-x-auto lg:overflow-visible">
                                     <table className="w-full min-w-[480px] text-left text-sm [&_td:first-child]:pl-3 [&_th:first-child]:pl-3 [&_td:last-child]:pr-3 [&_th:last-child]:pr-3 [&_td]:py-2.5">
                                         <thead>
                                             <tr className="border-b border-gray-100 text-xs text-gray-500">

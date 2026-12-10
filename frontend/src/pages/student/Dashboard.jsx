@@ -62,7 +62,7 @@ export default function StudentDashboard() {
     const taken = d?.totalQuizzesTaken ?? 0;
 
     const subtitle = isLoading ? ' '
-        : upcoming.length > 0 ? `${upcoming.length === 1 ? 'One quiz is' : `${upcoming.length} quizzes are`} waiting for you.`
+        : upcoming.length > 0 ? `${(d?.upcomingTotal ?? upcoming.length) === 1 ? 'One quiz is' : `${d?.upcomingTotal ?? upcoming.length} quizzes are`} waiting for you.`
             : taken === 0 ? 'Take your first quiz to get started.'
                 : 'You are all caught up.';
 
@@ -73,7 +73,7 @@ export default function StudentDashboard() {
                 <p className="text-[var(--color-text-secondary)]">{subtitle}</p>
             </header>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                 <StatTile amber label="XP" value={(d?.xpPoints ?? 0).toLocaleString()} loading={isLoading} />
                 <StatTile amber label="Streak" value={`${streak} day${streak === 1 ? '' : 's'}`} loading={isLoading} />
                 <StatTile label="Attempts" value={taken} loading={isLoading} />
@@ -82,7 +82,7 @@ export default function StudentDashboard() {
                 <StatTile label="Best score" value={pct(d?.bestScore)} loading={isLoading} />
             </div>
 
-            <div className="grid gap-6 items-stretch" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(420px, 100%), 1fr))' }}>
+            <div className="grid gap-6 items-stretch" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))' }}>
                 <Panel title="Upcoming quizzes" link={{ to: '/student/quizzes', label: 'Browse all' }}>
                     {isLoading ? <RowsSkeleton n={3} /> : upcoming.length === 0 ? (
                         <p className={`${ROW} text-[var(--color-text-secondary)]`}>No quizzes are waiting. New ones show up here when your teacher publishes them.</p>
@@ -108,12 +108,6 @@ export default function StudentDashboard() {
                             </div>
                         );
                     })}
-                    {!isLoading && upcoming.length > 0 && upcoming.length < 5 && (
-                        <div className="flex flex-1 flex-col items-center justify-center gap-2 border-t border-[var(--color-border-soft)] py-6 text-center">
-                            <span className="text-[var(--color-text-secondary)]">That is everything waiting for you right now.</span>
-                            <Link to="/student/quizzes" className="font-semibold no-underline">See all quizzes</Link>
-                        </div>
-                    )}
                     {!isLoading && upcoming.length > 5 && (
                         <Link to="/student/quizzes" className={`${ROW} justify-center font-semibold no-underline`}>{upcoming.length - 5} more waiting</Link>
                     )}

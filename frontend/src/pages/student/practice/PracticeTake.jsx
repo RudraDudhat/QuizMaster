@@ -202,10 +202,6 @@ export default function PracticeTake() {
                 <h2 className="text-base">Questions</h2>
                 {!focus && <Button variant="outline" size="sm" icon={<Maximize2 size={14} />} onClick={enterFocus}>Focus mode</Button>}
             </div>
-            <div className="grid grid-cols-2 gap-2">
-                <Button variant="outline" disabled={index === 0} onClick={() => setIndex(index - 1)}>Previous</Button>
-                <Button variant="dark" disabled={last} onClick={() => setIndex(index + 1)}>Next</Button>
-            </div>
             <div className="grid grid-cols-5 gap-2">
                 {questions.map((_, i) => (
                     <button key={i} type="button" onClick={() => setIndex(i)} aria-current={i === index ? 'true' : undefined}
@@ -214,6 +210,10 @@ export default function PracticeTake() {
                         {i + 1}
                     </button>
                 ))}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+                <Button variant="outline" disabled={index === 0} onClick={() => setIndex(index - 1)}>Previous</Button>
+                <Button variant="dark" disabled={last} onClick={() => setIndex(index + 1)}>Next</Button>
             </div>
             <p className="text-[var(--color-text-secondary)]">{answeredCount} of {questions.length} answered{flaggedCount ? ` · ${flaggedCount} flagged` : ''}</p>
             <Button variant={last ? 'primary' : 'outline'} className="w-full" onClick={askFinish}>Finish and see results</Button>

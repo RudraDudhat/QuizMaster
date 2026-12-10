@@ -18,10 +18,13 @@ import {
     EyeOff,
     Calendar,
     Edit3,
+    Pencil,
     Save,
     X,
 } from 'lucide-react';
 import { getMyProfile, updateMyProfile, changeMyPassword } from '../api/profile.api';
+import { getStudentDashboard } from '../api/attempt.api';
+import Modal from '../components/common/Modal';
 import useAuthStore from '../store/authStore';
 import { markSignedOut } from '../utils/returnPath';
 import { ROLES } from '../utils/constants';
@@ -49,16 +52,16 @@ const profileSchema = z.object({
 });
 
 /** Profile photo from a link, falling back to initials when there is none or it fails to load. */
-function Portrait({ url, name }) {
+function Portrait({ url, name, size = 64 }) {
     const [broken, setBroken] = useState(false);
     useEffect(() => { setBroken(false); }, [url]);
     const initials = (name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
     const ok = url && /^https?:\/\//i.test(url.trim()) && !broken;
     return ok ? (
         <img src={url.trim()} alt="Your profile picture" onError={() => setBroken(true)} referrerPolicy="no-referrer"
-            className="h-16 w-16 flex-none rounded-full border border-[var(--color-border)] object-cover" />
+            style={{ width: size, height: size }} className="flex-none rounded-full border border-[var(--color-border)] object-cover" />
     ) : (
-        <span aria-hidden="true" className="flex h-16 w-16 flex-none items-center justify-center rounded-full bg-[var(--color-primary-soft)] font-display text-[22px] font-semibold text-[var(--color-primary)]">{initials}</span>
+        <span aria-hidden="true" style={{ width: size, height: size, fontSize: size * 0.34 }} className="flex flex-none items-center justify-center rounded-full bg-[var(--color-primary-soft)] font-display font-semibold text-[var(--color-primary)]">{initials}</span>
     );
 }
 
@@ -116,10 +119,16 @@ export default function Profile() {
         staleTime: 30_000,
     });
     const profile = response?.data;
+    // The profile response has no groups; students get them from the home page data (usually cached).
+    const isStudentRole = !!response?.data && !(response.data.role === ROLES.ADMIN || response.data.role === ROLES.SUPER_ADMIN);
+    const { data: dashRes } = useQuery({ queryKey: ['student-dashboard'], queryFn: getStudentDashboard, enabled: isStudentRole, staleTime: 60_000 });
+    const dashGroups = dashRes?.data?.myGroups;
     const isAdmin = profile?.role === ROLES.ADMIN || profile?.role === ROLES.SUPER_ADMIN;
 
     /* ── Profile form ── */
-    const [editing, setEditing] = useState(false);
+    const [, setEditing] = useState(false);
+    const [picOpen, setPicOpen] = useState(false);
+    const [picUrl, setPicUrl] = useState('');
     const [showPw, setShowPw] = useState(false);
     const [showNewPw, setShowNewPw] = useState(false);
 
@@ -206,6 +215,18 @@ export default function Profile() {
         });
     };
 
+    const nameChanged = (watch('fullName') ?? '').trim() !== (profile?.fullName ?? '') && (watch('fullName') ?? '').trim().length > 0;
+    const picValid = !picUrl.trim() || /^https?:\/\/\S+$/i.test(picUrl.trim());
+    const openPic = () => { setPicUrl(profile?.profilePictureUrl ?? ''); setPicOpen(true); };
+    const savePic = (url) => {
+        updateMut.mutate({
+            fullName: profile.fullName,
+            displayName: profile.displayName || '',
+            bio: profile.bio || '',
+            profilePictureUrl: url,
+        }, { onSuccess: () => setPicOpen(false) });
+    };
+
     /* ── Render ── */
     const logout = () => {
         markSignedOut();
@@ -223,7 +244,7 @@ export default function Profile() {
         );
     }
 
-    const groups = profile.groups ?? profile.groupNames ?? [];
+    const groups = profile.groups ?? profile.groupNames ?? dashGroups ?? [];
     const since = profile.createdAt ? new Date(profile.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : null;
     const roleWord = isAdmin ? 'Admin' : 'Student';
     const field = (id, label, props, error) => (
@@ -239,42 +260,66 @@ export default function Profile() {
         <div className="flex flex-col gap-5">
             <PageHeader title="Profile" subtitle="Your details and password." />
 
-            <div className="grid max-w-[1000px] items-start gap-6" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(420px, 100%), 1fr))' }}>
+            <div className="grid max-w-[1000px] items-start gap-6" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))' }}>
                 <form onSubmit={handleSubmit(onSaveProfile)} className={`${CARD} flex flex-col gap-[18px] p-6`} noValidate>
-                    <div className="flex items-start gap-4">
-                        <Portrait url={editing ? watch('profilePictureUrl') : profile.profilePictureUrl} name={profile.fullName || profile.email} />
+                    <div className="flex items-center gap-4">
+                        <div className="relative flex-none">
+                            <Portrait url={profile.profilePictureUrl} name={profile.fullName || profile.email} />
+                            <button type="button" onClick={openPic} aria-label="Change profile picture" title="Change profile picture"
+                                className="absolute -bottom-1 -right-1 grid h-6 w-6 place-items-center rounded-full border-2 border-[var(--color-bg-card)] bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-hover)] before:absolute before:-inset-2.5 before:content-['']">
+                                <Pencil size={11} aria-hidden="true" />
+                            </button>
+                        </div>
                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                             <h2 className="truncate text-lg">{profile.fullName}</h2>
                             <p className="truncate font-medium text-[var(--color-slate)]" title={profile.email}>{profile.email}</p>
                             <p className="text-[13px] text-[var(--color-text-secondary)]">{since ? `${roleWord} since ${since}` : roleWord}</p>
                         </div>
-                        {!editing && <Button type="button" variant="outline" onClick={() => setEditing(true)}>Edit</Button>}
                     </div>
-                    {field('pname', 'Full name', { type: 'text', autoComplete: 'name', readOnly: !editing, ...register('fullName') }, errors.fullName)}
-                    {field('purl', 'Profile picture link', { type: 'url', inputMode: 'url', readOnly: !editing, placeholder: editing ? 'https://example.com/photo.jpg' : 'No picture yet', ...register('profilePictureUrl') }, errors.profilePictureUrl)}
+                    <div className="flex flex-col gap-1.5">
+                        <label htmlFor="pname" className="font-medium">Full name</label>
+                        <div className="flex gap-2">
+                            <input id="pname" type="text" autoComplete="name" {...register('fullName')} aria-invalid={!!errors.fullName}
+                                aria-describedby={errors.fullName ? 'pname-err' : undefined} className={`${FIELD} min-w-0 flex-1`} />
+                            <Button type="submit" loading={updateMut.isPending} disabled={!nameChanged}>Save</Button>
+                        </div>
+                        {errors.fullName && <p id="pname-err" className="text-[13px] text-[var(--color-danger)]">{errors.fullName.message}</p>}
+                    </div>
                     {!isAdmin && (
                         <div className="flex flex-col gap-2">
                             <span className="font-medium">Your groups</span>
                             {groups.length > 0 ? (
                                 <div className="flex flex-wrap gap-2">
                                     {groups.map((g) => (
-                                        <span key={g.uuid ?? g.name ?? g} className="rounded-lg bg-[var(--color-bg-subtle)] px-3 py-1.5 font-medium text-[var(--color-slate)]">{g.name ?? g}</span>
+                                        <span key={g.groupUuid ?? g.uuid ?? g.name ?? g} className="rounded-lg bg-[var(--color-bg-subtle)] px-3 py-1.5 font-medium text-[var(--color-slate)]">{g.name ?? g.groupName ?? g}</span>
                                     ))}
                                 </div>
                             ) : <p>You are not in a group yet.</p>}
                             <p className="text-[13px] text-[var(--color-text-secondary)]">Groups are set by your admin. Only an admin can change your email.</p>
                         </div>
                     )}
-                    {editing && (
-                        <div className="flex gap-3">
-                            <Button type="submit" loading={updateMut.isPending}>Save changes</Button>
-                            <Button type="button" variant="ghost" disabled={updateMut.isPending} onClick={() => {
-                                reset({ fullName: profile.fullName ?? '', displayName: profile.displayName ?? '', bio: profile.bio ?? '', profilePictureUrl: profile.profilePictureUrl ?? '' });
-                                setEditing(false);
-                            }}>Cancel</Button>
-                        </div>
-                    )}
                 </form>
+
+                <Modal isOpen={picOpen} onClose={() => setPicOpen(false)} title="Profile picture" size="sm"
+                    footer={<>
+                        {profile.profilePictureUrl && (
+                            <Button variant="ghost" className="mr-auto text-[var(--color-danger)]" disabled={updateMut.isPending} onClick={() => savePic('')}>Remove picture</Button>
+                        )}
+                        <Button variant="outline" onClick={() => setPicOpen(false)}>Cancel</Button>
+                        <Button loading={updateMut.isPending} disabled={!picValid || picUrl.trim() === (profile.profilePictureUrl ?? '')} onClick={() => savePic(picUrl.trim())}>Save picture</Button>
+                    </>}>
+                    <div className="flex flex-col items-center gap-4">
+                        <Portrait url={picValid ? picUrl : ''} name={profile.fullName || profile.email} size={96} />
+                        <div className="flex w-full flex-col gap-1.5">
+                            <label htmlFor="purl" className="font-medium">Picture link</label>
+                            <input id="purl" type="url" inputMode="url" autoFocus value={picUrl} onChange={(e) => setPicUrl(e.target.value)}
+                                placeholder="https://example.com/photo.jpg" className={`${FIELD} w-full`} aria-invalid={!!picUrl && !picValid} />
+                            <p className={`text-[13px] ${picUrl && !picValid ? 'text-[var(--color-danger)]' : 'text-[var(--color-text-secondary)]'}`}>
+                                {picUrl && !picValid ? 'Enter a full link that starts with http:// or https://' : 'Paste a link to an image. The preview above updates as you type.'}
+                            </p>
+                        </div>
+                    </div>
+                </Modal>
 
                 <div className="flex flex-col gap-5">
                     <form onSubmit={handleSubmitPw(onChangePw)} className={`${CARD} flex flex-col gap-[18px] p-6`} noValidate>
@@ -282,7 +327,7 @@ export default function Profile() {
                         {field('pcur', 'Current password', { type: 'password', autoComplete: 'current-password', ...registerPw('currentPassword') }, pwErrors.currentPassword)}
                         {field('pnew', 'New password', { type: 'password', autoComplete: 'new-password', placeholder: 'At least 8 characters', ...registerPw('newPassword') }, pwErrors.newPassword)}
                         {field('pconf', 'New password again', { type: 'password', autoComplete: 'new-password', ...registerPw('confirmPassword') }, pwErrors.confirmPassword)}
-                        <Button type="submit" variant="outline" loading={pwMut.isPending} className="self-start">Update password</Button>
+                        <Button type="submit" loading={pwMut.isPending} className="self-start">Update password</Button>
                     </form>
 
                     <section className={`${CARD} flex flex-wrap items-center justify-between gap-4 p-6`}>

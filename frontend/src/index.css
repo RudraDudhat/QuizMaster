@@ -347,7 +347,8 @@ input.qm-bare-field:focus {
 .skeleton {
     background: linear-gradient(90deg, var(--color-bg-muted-2) 25%, var(--color-border-soft) 50%, var(--color-bg-muted-2) 75%);
     background-size: 200% 100%;
-    animation: shimmer 1.5s infinite;
+    /* Placeholders wait 150ms before appearing, so a fast load never flashes them. */
+    animation: qm-skeleton-in 120ms ease-out 150ms both, shimmer 1.5s infinite;
     border-radius: var(--radius-md);
 }
 
@@ -437,8 +438,9 @@ select:focus, textarea:focus { box-shadow: 0 0 0 3px var(--color-primary-soft) !
 /* Every page's first block (its title, or breadcrumb + title) shares a line
    with the bell and profile that the layout renders at the top right. */
 @media (min-width: 768px) {
-    .qm-content { margin-top: -56px; }
-    .qm-content > * > :first-child { padding-right: 17rem; min-height: 56px; }
+    /* Pull the page title up beside the bell row (20px top + 44px bar) so its top lines up with the bell. */
+    .qm-content { margin-top: -64px; }
+    .qm-content > * > :first-child { padding-right: 17rem; min-height: 44px; }
 }
 .qm-content h1 { font-size: 26px; line-height: 1.2; }
 
@@ -447,3 +449,17 @@ nav[aria-label="Admin"] a, nav[aria-label="Admin"] a:hover { color: #C9D1DA; }
 nav[aria-label="Admin"] a:hover, nav[aria-label="Admin"] a[aria-current="page"], nav[aria-label="Admin"] a[aria-current="page"]:hover { color: #FFFFFF; }
 nav[aria-label="Main"] a:hover { color: var(--color-text-primary); }
 nav[aria-label="Main"] a[aria-current="page"], nav[aria-label="Main"] a[aria-current="page"]:hover { color: var(--color-primary); }
+
+/* ─── Page change ─────────────────────────────────────
+   The menu and top bar stay put; only the page content fades in with a
+   small rise, so a change of page is noticeable without slowing anything.
+   Reduced-motion users get an instant switch (rule above). */
+@keyframes qm-page-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: none; }
+}
+@keyframes qm-skeleton-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+.qm-content { animation: qm-page-in 180ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }

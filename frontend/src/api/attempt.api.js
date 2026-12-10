@@ -67,7 +67,7 @@ export const getStudentDashboard = async () => {
         api.get('/student/analytics/me'),
         api.get('/auth/me'),
         api.get('/student/groups/me'),
-        api.get('/student/quizzes', { params: { page: 0, size: 3 } }),
+        api.get('/student/quizzes', { params: { page: 0, size: 10 } }),
     ]);
 
     const stats = statsRes.status === 'fulfilled' ? pick(statsRes.value, {}) : {};
@@ -87,7 +87,8 @@ export const getStudentDashboard = async () => {
             groupsError: groupsRes.status === 'rejected'
                 ? "Your groups couldn't be loaded right now. Refresh the page to try again."
                 : null,
-            upcomingQuizzes: (upcoming ?? []).slice(0, 3),
+            upcomingQuizzes: upcoming ?? [],
+            upcomingTotal: quizzesPayload.totalElements ?? (upcoming ?? []).length,
         },
     };
 };

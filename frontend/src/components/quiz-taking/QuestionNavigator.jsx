@@ -36,7 +36,6 @@ function QuestionNavigator({ questions, answers, currentIndex, answeredCount, fl
                     {answeredCount} answered · {flaggedCount} flagged{lockedCount > 0 && ` · ${lockedCount} locked`}
                 </p>
             </div>
-            {children}
             <div className={`grid grid-cols-5 gap-2 ${questions.length > 25 ? 'max-h-[232px] overflow-y-auto pr-1' : ''}`}>
                 {questions.map((q, idx) => {
                     let state = getNavState(answers, questions, idx, currentIndex);
@@ -44,6 +43,7 @@ function QuestionNavigator({ questions, answers, currentIndex, answeredCount, fl
                     return <NavButton key={q.quizQuestionUuid ?? idx} idx={idx} state={state} onSelect={onSelect} />;
                 })}
             </div>
+            {children}
             <ul className="m-0 grid list-none grid-cols-2 gap-2.5 border-t border-[var(--color-border-soft)] p-0 pt-3.5 text-[13px] text-[var(--color-slate)]">
                 {LEGEND.map(([state, label]) => (
                     <li key={state} className="flex items-center gap-2">

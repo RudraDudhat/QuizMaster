@@ -151,7 +151,7 @@ export default function QuizList() {
                 </div>
             ) : (
                 <section className={`${CARD}`}>
-                    <div className="overflow-x-auto md:overflow-visible">
+                    <div className="relative overflow-x-auto lg:overflow-visible">
                         <div className="min-w-[820px]" role="table" aria-label="Quizzes">
                             <div role="row" className="grid items-center gap-4 border-b border-[var(--color-border)] px-5 py-3 text-xs font-semibold text-[var(--color-text-secondary)]" style={{ gridTemplateColumns: COLS }}>
                                 <span>Quiz</span><span>Status</span><span>Questions</span><span>Marks</span><span>Time limit</span><span>Created</span><span />
