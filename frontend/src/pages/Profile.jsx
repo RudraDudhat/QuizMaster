@@ -237,7 +237,7 @@ export default function Profile() {
                                     className="self-start"
                                     icon={<Save size={16} />}
                                 >
-                                    Save changes
+                                    Update profile
                                 </Button>
                                 <Button
                                     type="button"
