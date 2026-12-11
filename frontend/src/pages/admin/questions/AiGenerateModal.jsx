@@ -398,8 +398,8 @@ export default function AiGenerateModal({ isOpen, onClose, onAdded, quiz, startO
                                                 </span>
                                                 {timed && (
                                                     <span className="inline-flex items-center gap-1.5">
-                                                        <input type="number" min={10} step={5} value={q.seconds ?? ''} aria-label={`Seconds for question ${i + 1}`}
-                                                            onChange={(e) => setDraft(i, 'seconds', Number(e.target.value) || 0)}
+                                                        <input type="number" min={10} step={5} value={q.seconds || ''} placeholder="No limit" aria-label={`Seconds for question ${i + 1} (leave empty for no limit)`}
+                                                            onChange={(e) => setDraft(i, 'seconds', Number(e.target.value) || null)}
                                                             className="w-20 rounded-lg border-2 border-[var(--color-border)] bg-[var(--color-bg-card)] px-2 py-1 text-sm" />
                                                         seconds
                                                     </span>
