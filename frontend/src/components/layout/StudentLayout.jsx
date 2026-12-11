@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useNavigate, useLocation, NavLink } from 'react-router-dom';
 import { Home, ClipboardList, Sparkles, Clock, User } from 'lucide-react';
 import Logo, { LogoMark } from '../common/Logo';
+import BackToTop from '../common/BackToTop';
 import UserMenu from './UserMenu';
 
 // Main destinations. `match` decides which item is highlighted, so a quiz's
@@ -60,6 +61,8 @@ export default function StudentLayout({ children }) {
                     {children}
                 </div>
             </main>
+            {/* The study chat has its own question box pinned to the bottom, so it skips this button. */}
+            {!/^\/student\/practice\/study\/[^/]+$/.test(location.pathname) && <BackToTop bottomClass="bottom-20 md:bottom-8" />}
 
             {/* Phone navigation: a tab bar within thumb reach */}
             <nav aria-label="Main"

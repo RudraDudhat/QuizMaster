@@ -5,6 +5,7 @@ import {
     LineChart, Users, Layers, SlidersHorizontal,
 } from 'lucide-react';
 import Logo, { LogoMark } from '../common/Logo';
+import BackToTop from '../common/BackToTop';
 import UserMenu from './UserMenu';
 
 const navItems = [
@@ -101,6 +102,7 @@ export default function AdminLayout({ children }) {
                     {children}
                 </div>
             </main>
+            <BackToTop bottomClass="bottom-6 md:bottom-8" />
         </div>
     );
 }
